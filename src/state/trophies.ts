@@ -412,6 +412,7 @@ export function buildTrophyContext(state: GameState): TrophySummaryContext {
 }
 
 export interface NewlyEarnedCup {
+  trackId: string;
   trackName: string;
   tierIdx: number;
   grade: RarityTier;
@@ -444,6 +445,7 @@ export function evaluateAndAwardTrophies(state: GameState): {
         const expCells = LEVEL_CHARGE[cup.grade];
         levelsGained += addExpCharge(state, expCells, cup.grade);
         unlockedCups.push({
+          trackId: track.id,
           trackName: track.name,
           tierIdx: idx + 1,
           grade: cup.grade,

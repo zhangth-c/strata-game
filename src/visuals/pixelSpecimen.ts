@@ -1,6 +1,7 @@
 import type { LithStyle, SpecimenCard, SpriteArchetype } from '../data/types.ts';
 import { randomFor } from '../engine/bigintRNG.ts';
 import { encodeSpecimenSeal, sealToBits } from '../engine/giftCodec.ts';
+import { localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 
 export const PX_W = 112;
 export const PX_H = 68;
@@ -583,7 +584,8 @@ export function paintPixelSpecimen(canvas: HTMLCanvasElement, card: SpecimenCard
 }
 
 // Export a shareable 600x840 Museum Specimen Card PNG containing the 12x12 binary pixel seal
-export function renderShareCardPng(card: SpecimenCard): { canvas: HTMLCanvasElement; code: string } {
+export function renderShareCardPng(card: SpecimenCard, lang: Lang = 'en'): { canvas: HTMLCanvasElement; code: string } {
+  const disp = localizeSpecimen(card, lang);
   const code = encodeSpecimenSeal(card.speciesId, card.grade);
   const W = 600, H = 840;
   const c = document.createElement('canvas');
@@ -623,16 +625,27 @@ export function renderShareCardPng(card: SpecimenCard): { canvas: HTMLCanvasElem
   // Labels
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
-  g.font = 'italic bold 34px Georgia, serif';
-  g.fillText(`${card.extinct ? '† ' : ''}${card.binomial}`, W / 2, 405, 520);
+  g.font = 'italic bold 31px Georgia, "Noto Serif SC", serif';
+  g.fillText(`${disp.extinct ? '† ' : ''}${disp.binomial}`, W / 2, 396, 520);
 
-  g.font = 'bold 24px ui-monospace, Menlo, Consolas, monospace';
-  g.fillStyle = '#fde68a';
-  g.fillText(`${card.tierKey} · ${card.score}  |  ${card.period} (${card.fadMa} Ma)`, W / 2, 445, 520);
-
-  g.font = '500 17px system-ui, sans-serif';
-  g.fillStyle = '#cbd5e1';
-  g.fillText(`${card.specimenElement} · ${card.modernOutcrop}`, W / 2, 480, 520);
+  if (lang === 'zh' && disp.commonName) {
+    g.font = 'bold 20px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    g.fillStyle = '#f1f5f9';
+    g.fillText(disp.commonName, W / 2, 426, 520);
+    g.font = 'bold 21px ui-monospace, "Noto Sans SC", monospace';
+    g.fillStyle = '#fde68a';
+    g.fillText(`${disp.tierKey} · ${disp.score}  |  ${disp.period}（${disp.fadMa} 百万年前）`, W / 2, 458, 520);
+    g.font = '500 16px "Noto Sans SC", system-ui, sans-serif';
+    g.fillStyle = '#cbd5e1';
+    g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 488, 520);
+  } else {
+    g.font = 'bold 24px ui-monospace, Menlo, Consolas, monospace';
+    g.fillStyle = '#fde68a';
+    g.fillText(`${disp.tierKey} · ${disp.score}  |  ${disp.period} (${disp.fadMa} Ma)`, W / 2, 442, 520);
+    g.font = '500 17px system-ui, sans-serif';
+    g.fillStyle = '#cbd5e1';
+    g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 478, 520);
+  }
 
   // 12x12 Binary Seal Matrix (with 1-cell black frame + 2-cell white quiet zone for readSealFromImage!)
   const cell = 16, n = 12, size = cell * n;
@@ -657,9 +670,15 @@ export function renderShareCardPng(card: SpecimenCard): { canvas: HTMLCanvasElem
   g.fillStyle = '#f8fafc';
   g.font = 'bold 18px ui-monospace, Menlo, Consolas, monospace';
   g.fillText(code, W / 2, 792);
-  g.font = '500 13px system-ui, sans-serif';
+  g.font = '500 13px "Noto Sans SC", system-ui, sans-serif';
   g.fillStyle = '#94a3b8';
-  g.fillText('STRATA: 1 IN 5 BILLION · SPECIMEN ARCHIVE SEAL', W / 2, 815);
+  g.fillText(
+    lang === 'zh'
+      ? '地层志：五十亿分之一 · 古生物标本数字印章'
+      : 'STRATA: 1 IN 5 BILLION · SPECIMEN ARCHIVE SEAL',
+    W / 2,
+    815
+  );
 
   return { canvas: c, code };
 }

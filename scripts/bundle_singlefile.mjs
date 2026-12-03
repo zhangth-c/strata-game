@@ -22,7 +22,10 @@ html = html.replace(/<script[^>]+src="([^"]+)"[^>]*><\/script>/g, (_, src) => {
 
 html = html.replace('</body>', `${inlinedScripts}  </body>`);
 
-const outPath = path.join(distDir, 'strata-standalone.html');
-fs.writeFileSync(outPath, html, 'utf8');
-const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
-console.log(`Bundled standalone file: ${outPath} (${kb} KB)`);
+const outEnZh = path.join(distDir, 'strata-standalone.html');
+const outZhNamed = path.join(distDir, '地层志-五十亿分之一.html');
+fs.writeFileSync(outEnZh, html, 'utf8');
+fs.writeFileSync(outZhNamed, html, 'utf8');
+
+const kb = (fs.statSync(outEnZh).size / 1024).toFixed(1);
+console.log(`Bundled standalone files:\n  - ${outEnZh} (${kb} KB)\n  - ${outZhNamed} (${kb} KB)`);

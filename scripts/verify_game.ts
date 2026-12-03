@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
+import { ADAPTATIONS } from '../src/data/adaptations.ts';
 import { CURATED_TAXA } from '../src/data/curatedTaxa.ts';
-import { TOTAL_SPECIES } from '../src/data/epochs.ts';
+import { INTERVALS, TOTAL_SPECIES } from '../src/data/epochs.ts';
 import { FORMATIONS } from '../src/data/formations.ts';
 import { BANNED_REAL_GENERA, MORPHOGROUPS } from '../src/data/morphogroups.ts';
 import { speciesIdInGiftBlock } from '../src/engine/bigintRNG.ts';
 import { computeRawSpecimen, loadSpecimenByKey, resolveSpecimen } from '../src/engine/generator.ts';
 import { bitsToSeal, decodeSpecimenSeal, encodeSpecimenSeal, sealToBits } from '../src/engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, PACK_KINDS } from '../src/engine/packs.ts';
+import {
+  ADAPTATION_ZH,
+  CURATED_ZH,
+  FORMATION_ZH,
+  INTERVAL_ZH,
+  localizeSpecimen,
+  MORPHOGROUP_ZH,
+} from '../src/i18n/paleoZh.ts';
+import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
+import { TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { PX_H, PX_W, renderPixelSpecimenBuffer } from '../src/visuals/pixelSpecimen.ts';
 
 // Polyfill browser ImageData in Node so we can test pixel buffer generation directly
@@ -167,4 +178,49 @@ for (const lv of [1, 10, 50, 100, 150]) {
   );
 }
 
-console.log('\nALL PALEOBIOLOGY & ENGINE VERIFICATION CHECKS PASSED!');
+// 7. Simplified Chinese (zh-CN) 100% Translation Coverage Audit
+console.log('[7/7] Auditing 100% Simplified Chinese (zh-CN) paleobiology & UI coverage...');
+for (const iv of INTERVALS) {
+  assert(INTERVAL_ZH[iv.id], `Missing INTERVAL_ZH for ${iv.id}`);
+}
+for (const fm of FORMATIONS) {
+  assert(FORMATION_ZH[fm.id], `Missing FORMATION_ZH for ${fm.id}`);
+}
+for (const mg of MORPHOGROUPS) {
+  assert(MORPHOGROUP_ZH[mg.code], `Missing MORPHOGROUP_ZH for ${mg.code}`);
+  assert.equal(MORPHOGROUP_ZH[mg.code].elements.length, 5, `Invalid elements length on ${mg.code}`);
+}
+for (const ad of ADAPTATIONS) {
+  assert(ADAPTATION_ZH[ad.name], `Missing ADAPTATION_ZH for procedural adaptation: ${ad.name}`);
+}
+for (const ct of CURATED_TAXA) {
+  assert(CURATED_ZH[ct.speciesId], `Missing CURATED_ZH for ${ct.binomial} (${ct.speciesId})`);
+  for (const [sigName] of ct.signatureTags) {
+    assert(ADAPTATION_ZH[sigName], `Missing ADAPTATION_ZH for curated tag: ${sigName} on ${ct.binomial}`);
+  }
+  const enCard = resolveSpecimen(ct.speciesId);
+  const zhCard = localizeSpecimen(enCard, 'zh');
+  assert.equal(zhCard.key, enCard.key);
+  assert.equal(zhCard.score, enCard.score);
+  assert(/[\u4e00-\u9fff]/.test(zhCard.commonName ?? ''), `Expected Chinese commonName on ${ct.binomial}`);
+  assert(/[\u4e00-\u9fff]/.test(zhCard.vignette), `Expected Chinese vignette on ${ct.binomial}`);
+}
+for (const pk of Object.values(PACK_KINDS)) {
+  assert(PACK_ZH[pk.id], `Missing PACK_ZH for ${pk.id}`);
+}
+for (const tr of TROPHY_TRACKS) {
+  assert(TROPHY_ZH[tr.id], `Missing TROPHY_ZH for ${tr.id}`);
+}
+for (let i = 0; i < 200; i++) {
+  const sid = Math.floor(((i + 0.5) / 200) * TOTAL_SPECIES) + 1;
+  const enC = resolveSpecimen(sid);
+  const zhC = localizeSpecimen(enC, 'zh');
+  assert.equal(zhC.score, enC.score);
+  assert(/[\u4e00-\u9fff]/.test(zhC.period), `Expected Chinese period on ID ${sid}`);
+  assert(/[\u4e00-\u9fff]/.test(zhC.vignette), `Expected Chinese procedural vignette on ID ${sid}`);
+}
+console.log(
+  `  ✓ 100% zh-CN coverage verified across ${INTERVALS.length} intervals, ${FORMATIONS.length} formations, ${MORPHOGROUPS.length} clades, ${ADAPTATIONS.length} adaptations, ${CURATED_TAXA.length} holotypes, ${Object.keys(PACK_KINDS).length} packs, and ${TROPHY_TRACKS.length} trophy tracks.`
+);
+
+console.log('\nALL PALEOBIOLOGY, BILINGUAL & ENGINE VERIFICATION CHECKS PASSED!');

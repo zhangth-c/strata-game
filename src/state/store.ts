@@ -38,6 +38,7 @@ export interface PlayerStats {
 
 export interface GameState {
   version: 1;
+  lang: 'zh' | 'en';
   theme: 'dark' | 'light';
   muted: boolean;
   packs: Record<string, number>;
@@ -109,6 +110,7 @@ export function createInitialState(): GameState {
   const epoch = Math.floor(Date.now() / MARKET_REFRESH_MS);
   return {
     version: 1,
+    lang: 'zh',
     theme: 'dark',
     muted: false,
     packs: {
@@ -214,6 +216,7 @@ export function loadGameState(): GameState {
     const merged: GameState = {
       ...fallback,
       ...parsed,
+      lang: parsed.lang === 'en' ? 'en' : 'zh',
       packs: { ...(parsed.packs ?? fallback.packs) },
       level: { ...fallback.level, ...(parsed.level ?? {}) },
       stats: { ...fallback.stats, ...(parsed.stats ?? {}) },

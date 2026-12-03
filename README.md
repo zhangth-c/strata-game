@@ -1,6 +1,6 @@
-# STRATA: 1 in 5 Billion
+# STRATA: 1 in 5 Billion · 地层志：五十亿分之一
 
-**STRATA: 1 in 5 Billion** is an original, MIT-licensed pixel-art paleobiology and deep-time fossil collection game for the web. Inspired by combinatorial rarity card archives, *Strata* maps every integer species ID in `[1, 5,000,000,000]` bijectively onto 4.0 billion years of Earth history—from Archean stromatolitic cherts (`4000 Ma`) to Late Pleistocene permafrost and tar seeps (`0.01 Ma`).
+**STRATA: 1 in 5 Billion**（**地层志：五十亿分之一**）is an original, MIT-licensed bilingual (**简体中文 / English**) pixel-art paleobiology and deep-time fossil collection game for the web. Inspired by combinatorial rarity card archives, *Strata* maps every integer species ID in `[1, 5,000,000,000]` bijectively onto 4.0 billion years of Earth history—from Archean stromatolitic cherts (`4000 Ma`) to Late Pleistocene permafrost and tar seeps (`0.01 Ma`).
 
 Players cleave sedimentary **Rock Nodules & Cores** (limestone, pyritic black shale, siderite concretions, fossiliferous amber, chert, chalk, coal balls, sandstone bonebeds, and crystal geodes) to uncover pixel-art **Museum Specimen Plates** graded from diagnostic micro-elements (`Grade 0`) to Konservat-Lagerstätte soft-tissue marvels (`Grade 4`).
 
@@ -27,6 +27,7 @@ Players cleave sedimentary **Rock Nodules & Cores** (limestone, pyritic black sh
 - **True-Grid Procedural Pixel Art (`112×68` & `80×80`):** Bayer-dithered rock slabs across 9 lithologies, 30 clade & holotype pixel sprite renderers, and dynamic `Grade 0–4` taphonomic clipping, pyrite glints, and soft-tissue carbon halos.
 - **39 Geological Nodule & Pack Types:** Includes 8 famous Lagerstätten windows (*Burgess Black Shale*, *Fossiliferous Amber*, *Mazon Siderite Concretion*, *Solnhofen Plattenkalk*, *Jehol Tuff*), 8 clade packs, 5 era packs, 10 regional bedrock packs, *Holotype Vault Slabs*, and *Type-Species Dedications* (`sp. nov.` named after the player using ICZN gender inflection).
 - **Field Outcrop Supply & Progression:** Charge your 10-cell Stratigraphic Core to earn Level-Up Geode Chests, claim free 5-minute Field Talus restocks, collect 6 rotating free outcrop nodules every 15 minutes, and unlock **36 Paleobiology Trophy Tracks**.
+- **Bilingual Paleobiology Localization (`简体中文 / EN`):** Instant one-click `EN / 简体` switcher in the top bar translating all 13 ICS intervals, 68 formations, 26 morphogroups, 59 adaptations, 44 PBDB holotypes, 39 rock packs, 36 trophy tracks, burial vignettes, and shareable PNG plates, with bilingual catalog search.
 - **125-Bit Specimen Seal & PNG Scanner:** Export `600×840` Museum Specimen Plates embedded with a `12×12` binary pixel matrix seal (or 25-character Base32 code) and scan shared PNGs directly in the browser via flood-fill computer vision.
 
 ---
