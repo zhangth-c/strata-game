@@ -1,0 +1,82 @@
+import type { AdaptationDef } from './types.ts';
+
+// Phylogenetically & Temporally Gated Adaptation Catalog with Mutual-Exclusion Groups
+const RAW_ADAPTATIONS: Omit<AdaptationDef, 'id'>[] = [
+  // Guild A: Bauplan & Key Innovations
+  { name: 'Oxygenic Photosynthesis', guild: 'Bauplan', fadMa: 3500, ladMa: 0, morphogroups: ['stromatolite', 'plant'], exclGroup: 'trophic_auto', desc: 'Splits water with Photosystem II, oxygenating Earth’s atmosphere.' },
+  { name: 'Concentric Opal-A Silica Lattice', guild: 'Bauplan', fadMa: 530, ladMa: 0, morphogroups: ['radiolarian', 'sponge'], desc: 'Geometrically symmetric glassy skeleton precipitated from dissolved marine silicic acid.' },
+  { name: 'Microgranular Fusiform Septa', guild: 'Bauplan', fadMa: 330, ladMa: 251.9, morphogroups: ['foram_paleo'], desc: 'Intricately fluted calcareous chambers housing photosynthetic algal endosymbionts.' },
+  { name: 'Perforate Hyaline Calcite Test', guild: 'Bauplan', fadMa: 195, ladMa: 0, morphogroups: ['foram_modern'], desc: 'Optically radial low-Mg calcite wall pierced by gas-exchange micropores.' },
+  { name: 'Self-Similar Fractal Frondlets', guild: 'Bauplan', fadMa: 580, ladMa: 538.8, morphogroups: ['ediacaran'], desc: 'Four-tiered branching modules maximizing surface area for direct epidermal osmotrophy.' },
+  { name: 'Quadripartite Rugose Septa', guild: 'Bauplan', fadMa: 485, ladMa: 251.9, morphogroups: ['coral_paleo'], desc: 'Serial four-quadrant calcitic septal insertion diagnostic of Paleozoic horn corals.' },
+  { name: 'Hexameral Aragonitic Corallites', guild: 'Bauplan', fadMa: 244, ladMa: 0, morphogroups: ['coral_modern'], desc: 'Six-fold cyclic aragonite septa building high-growth Mesozoic–Cenozoic reefs.' },
+  { name: 'Coiled Calcitic Spiralium', guild: 'Bauplan', fadMa: 465, ladMa: 180, morphogroups: ['spiriferid'], desc: 'Twin mineralized calcareous spires supporting a vast ciliated lophophore.' },
+  { name: 'Concavo-Convex Quasi-Infaunal Valve', guild: 'Bauplan', fadMa: 415, ladMa: 251.9, morphogroups: ['productid'], desc: 'Cup-shaped ventral valve floating iceberg-like in soft Paleozoic lime mud.' },
+  { name: 'Fused Mantle & Muscular Siphons', guild: 'Bauplan', fadMa: 255, ladMa: 0, morphogroups: ['bivalve'], desc: 'Extendable inhalant/exhalant snorkels unlocking deep infaunal refuge from predators.' },
+  { name: 'Interlocking Heterodont Hinge', guild: 'Bauplan', fadMa: 490, ladMa: 0, morphogroups: ['bivalve'], desc: 'Cardinal and lateral hinge teeth preventing shear displacement under claw attack.' },
+  { name: 'Mineralized Radular Rasping Ribbon', guild: 'Bauplan', fadMa: 510, ladMa: 0, morphogroups: ['gastropod', 'ammonoid', 'nautiloid'], desc: 'Chitinous conveyor belt of denticles for grazing, scraping, or boring prey.' },
+  { name: 'Fractal Ammonitic Septal Sutures', guild: 'Bauplan', fadMa: 260, ladMa: 66.0, morphogroups: ['ammonoid'], desc: 'Complexly corrugated chamber walls resisting hydrostatic implosion at depth.' },
+  { name: 'Ventral Siphuncle Buoyancy Pump', guild: 'Bauplan', fadMa: 490, ladMa: 0, morphogroups: ['ammonoid', 'nautiloid'], desc: 'Osmotic ion-pumping tissue emptying cameral liquid for neutral buoyancy.' },
+  { name: 'Calcitic Holochroal Compound Eyes', guild: 'Bauplan', fadMa: 521, ladMa: 251.9, morphogroups: ['trilobite_camb', 'trilobite_post'], exclGroup: 'eye_trilo', desc: 'Thousands of oriented calcite crystal lenses aligned along the optical c-axis.' },
+  { name: 'Achromatic Schizochroal Doublet Eyes', guild: 'Bauplan', fadMa: 485, ladMa: 359, morphogroups: ['trilobite_post'], exclGroup: 'eye_trilo', desc: 'Refractive intralensar doublet correcting spherical aberration underwater.' },
+  { name: 'Biramous Gill-And-Walking Limbs', guild: 'Bauplan', fadMa: 521, ladMa: 251.9, morphogroups: ['trilobite_camb', 'trilobite_post'], desc: 'Paired respiratory exopodite filaments coupled to jointed gnathobasic legs.' },
+  { name: 'Pentameral Stereom & Water-Vascular Ring', guild: 'Bauplan', fadMa: 515, ladMa: 0, morphogroups: ['crinoid', 'echinoid'], desc: 'Hydraulic tube-foot network housed inside porous single-crystal calcite plates.' },
+  { name: 'Five-Jawed Aristotle’s Lantern', guild: 'Bauplan', fadMa: 445, ladMa: 0, morphogroups: ['echinoid'], desc: 'Self-sharpening pentaradial calcitic dental mill for scraping algae and hardgrounds.' },
+  { name: 'Corrugated Pterygote Flight Wings', guild: 'Bauplan', fadMa: 350, ladMa: 0, morphogroups: ['insect'], desc: 'Articulated cuticular wings with rigid costal veins—first powered flight on Earth.' },
+  { name: 'Complete Holometabolous Pupation', guild: 'Bauplan', fadMa: 310, ladMa: 0, morphogroups: ['insect'], desc: 'Decouples larval feeding from winged adult dispersal via a metamorphic pupa.' },
+  { name: 'Ball-And-Socket Cranio-Thoracic Joint', guild: 'Bauplan', fadMa: 418, ladMa: 358.9, morphogroups: ['placoderm'], desc: 'Allows the dorsal headshield to rock upward, widening gape for powerful shear.' },
+  { name: 'Polyphyodont Conveyor Dentition', guild: 'Bauplan', fadMa: 405, ladMa: 0, morphogroups: ['chondrichthyes'], desc: 'Continuous whorl replacement shedding thousands of fluorapatite teeth over a lifetime.' },
+  { name: 'Hydrostatic Swim-Bladder Control', guild: 'Bauplan', fadMa: 405, ladMa: 0, morphogroups: ['osteichthyes'], desc: 'Gas-filled dorsal diverticulum achieving effortless midwater suspension.' },
+  { name: 'Perforate Acetabulum Erect Gait', guild: 'Bauplan', fadMa: 235, ladMa: 0, morphogroups: ['dinosaur', 'avialae'], desc: 'Parasagittal limbs positioned directly beneath the trunk, decoupling breathing from stride.' },
+  { name: 'Pneumatized Cervical Air-Sac Sinuses', guild: 'Bauplan', fadMa: 230, ladMa: 0, morphogroups: ['dinosaur', 'avialae'], desc: 'Unidirectional respiratory air sacs invading hollow vertebrae to lighten giant skeletons.' },
+  { name: 'Asymmetric Aerodynamic Flight Remiges', guild: 'Bauplan', fadMa: 155, ladMa: 0, morphogroups: ['avialae'], desc: 'Interlocking barbule vanes with asymmetric leading edges generating lift.' },
+  { name: 'Tribosphenic Mortar-And-Pestle Molar', guild: 'Bauplan', fadMa: 145, ladMa: 0, morphogroups: ['synapsid'], desc: 'Protocone-talonid occlusion simultaneously slicing and crushing food.' },
+  { name: 'Lignified Tracheid Vascular Conduit', guild: 'Bauplan', fadMa: 420, ladMa: 0, morphogroups: ['plant'], desc: 'Reinforced water-conducting xylem permitting tall terrestrial canopies.' },
+  { name: 'Angiosperm Double Fertilization & Carpel', guild: 'Bauplan', fadMa: 135, ladMa: 0, morphogroups: ['plant'], desc: 'Enclosed ovules and rapid endosperm synthesis fueling the Cretaceous Terrestrial Revolution.' },
+
+  // Guild B: Vermeij Escalation — Functional, Locomotor & Defensive
+  { name: 'Tubular Mud-Stabilizing Spines', guild: 'Functional', fadMa: 415, ladMa: 251.9, morphogroups: ['productid'], desc: 'Long hollow calcitic spines preventing burial or overturning in soupy substrates.' },
+  { name: 'Zigzag Anti-Silt Commissure', guild: 'Functional', fadMa: 455, ladMa: 0, morphogroups: ['spiriferid', 'productid', 'bivalve'], desc: 'Plicated valve margin lengthening the gape slit while excluding coarse grit.' },
+  { name: 'Acid-Radula Durophagous Drilling', guild: 'Functional', fadMa: 125, ladMa: 0, morphogroups: ['gastropod'], desc: 'Accessory boring organ + radula excavating neat countersunk holes through prey shells.' },
+  { name: 'Thickened Anti-Crushing Shell Varix', guild: 'Functional', fadMa: 225, ladMa: 0, morphogroups: ['gastropod', 'bivalve', 'ammonoid'], desc: 'Periodic rib thickenings thwarting crab chelae and durophagous fish jaws.' },
+  { name: 'Hyponome Funnel Jet Propulsion', guild: 'Functional', fadMa: 490, ladMa: 0, morphogroups: ['ammonoid', 'nautiloid'], desc: 'Muscular mantle contractions expelling high-velocity water jets.' },
+  { name: 'Locked Sphaeroidal Enrollment', guild: 'Functional', fadMa: 505, ladMa: 251.9, morphogroups: ['trilobite_camb', 'trilobite_post'], desc: 'Coaptative tucking of pygidium beneath cephalon into an armored calcite sphere.' },
+  { name: 'Hypertrophied Anti-Predator Genal Spines', guild: 'Functional', fadMa: 515, ladMa: 265, morphogroups: ['trilobite_camb', 'trilobite_post'], desc: 'Swept-back cephalic spines increasing effective gape diameter against predators.' },
+  { name: 'Raptorial Serrated Chelae', guild: 'Functional', fadMa: 445, ladMa: 0, morphogroups: ['chelicerate'], desc: 'Enlarged grasping appendages capable of shearing early fishes and arthropods.' },
+  { name: 'Mutable Catch-Collagen Ligaments', guild: 'Functional', fadMa: 485, ladMa: 0, morphogroups: ['crinoid', 'echinoid'], desc: 'Nervously controlled connective tissue locking filtration fans rigid without ATP cost.' },
+  { name: 'Self-Sharpening Bone Gnathal Blades', guild: 'Functional', fadMa: 418, ladMa: 358.9, morphogroups: ['placoderm'], desc: 'Opposing semidentine jaw plates honing razor edges with every bite.' },
+  { name: 'Protrusible Suction-Feeding Premaxilla', guild: 'Functional', fadMa: 155, ladMa: 0, morphogroups: ['osteichthyes'], desc: 'Four-bar cranial kinesis projecting a tubular mouth to vacuum evasive prey.' },
+  { name: 'Thunniform Lunate Caudal Hydrofoil', guild: 'Functional', fadMa: 242, ladMa: 0, morphogroups: ['chondrichthyes', 'osteichthyes', 'marine_reptile'], desc: 'High-aspect-ratio tail fluke sustained by regional or full endothermy.' },
+  { name: 'Giant Deep-Diving Sclerotic Ring', guild: 'Functional', fadMa: 245, ladMa: 66.0, morphogroups: ['marine_reptile'], desc: 'Bony eye plates supporting enormous corneas to hunt squid in mesopelagic twilight.' },
+  { name: 'Serrated Ziphodont Blade Dentition', guild: 'Functional', fadMa: 240, ladMa: 66.0, morphogroups: ['dinosaur', 'synapsid'], exclGroup: 'dino_diet', desc: 'Laterally compressed crowns with microscopic denticles that rip muscle fibers.' },
+  { name: 'Multi-Row Occlusal Dental Battery', guild: 'Functional', fadMa: 115, ladMa: 66.0, morphogroups: ['dinosaur'], exclGroup: 'dino_diet', desc: 'Hundreds of stacked self-grinding teeth pulverizing fibrous conifers and horsetails.' },
+  { name: 'Dermal Osteoderm Armor Shield', guild: 'Functional', fadMa: 235, ladMa: 0, morphogroups: ['dinosaur', 'synapsid'], desc: 'Ossified skin scutes forming a flexible lattice of impact-absorbing bone.' },
+  { name: 'Maxilloturbinate Endothermy', guild: 'Functional', fadMa: 258, ladMa: 0, morphogroups: ['synapsid', 'avialae'], desc: 'Scroll-like nasal bones conserving heat and moisture during rapid aerobic respiration.' },
+  { name: 'Ultrasonic Biosonar Echolocation', guild: 'Functional', fadMa: 50, ladMa: 0, morphogroups: ['synapsid'], desc: 'High-frequency acoustic pulses resolving prey in dark skies or turbid waters.' },
+  { name: 'C4 Kranz Carbon-Concentrating Pathway', guild: 'Functional', fadMa: 25, ladMa: 0, morphogroups: ['plant'], desc: 'Suppresses photorespiration under low-CO2 Miocene aridity, driving grassland expansion.' },
+
+  // Guild C: Macroecological & Life-History Strategies
+  { name: 'Planktotrophic Larval Dispersal', guild: 'Ecological', fadMa: 510, ladMa: 0, morphogroups: ['bivalve', 'gastropod', 'echinoid', 'chelicerate'], exclGroup: 'larval_mode', desc: 'Long-drifting feeding larvae maintaining gene flow across entire ocean basins (Jablonski 1986).' },
+  { name: 'Direct-Developing Lecithotrophic Brood', guild: 'Ecological', fadMa: 510, ladMa: 0, morphogroups: ['spiriferid', 'productid', 'gastropod', 'trilobite_post'], exclGroup: 'larval_mode', desc: 'Low-dispersal yolky larvae driving rapid local speciation and provincial endemism.' },
+  { name: 'Photosymbiotic Reef Framework', guild: 'Ecological', fadMa: 465, ladMa: 0, morphogroups: ['coral_paleo', 'coral_modern', 'sponge', 'bivalve'], desc: 'Solar-powered carbonate secretion constructing three-dimensional biodiversity hotspots.' },
+  { name: 'Post-Extinction Disaster Opportunist', guild: 'Ecological', fadMa: 500, ladMa: 0, morphogroups: ['stromatolite', 'bivalve', 'productid', 'synapsid', 'plant'], desc: 'Explodes into vacant ecospace across devastated post-crisis landscapes and seas.' },
+  { name: 'Bradytelic Morphological Stasis', guild: 'Ecological', fadMa: 500, ladMa: 0, morphogroups: ['stromatolite', 'productid', 'nautiloid', 'chelicerate', 'plant'], desc: 'Persists across tens of millions of years with minimal skeletal divergence.' },
+  { name: 'High-Turnover Biostratigraphic Zone Marker', guild: 'Ecological', fadMa: 515, ladMa: 0, morphogroups: ['ammonoid', 'trilobite_camb', 'foram_paleo', 'foram_modern', 'radiolarian'], desc: 'Cosmopolitan spread paired with rapid speciation pins rock ages to <1 Myr.' },
+  { name: 'Floral Pollination Mutualism', guild: 'Ecological', fadMa: 130, ladMa: 0, morphogroups: ['insect', 'avialae'], desc: 'Co-evolved mouthparts and sensory cues transferring angiosperm pollen.' },
+  { name: 'Eusocial Caste Division', guild: 'Ecological', fadMa: 105, ladMa: 0, morphogroups: ['insect'], desc: 'Reproductive queens and sterile worker castes dominating terrestrial biomass.' },
+  { name: 'Viviparous Pelagic Live Birth', guild: 'Ecological', fadMa: 245, ladMa: 66.0, morphogroups: ['marine_reptile', 'placoderm'], desc: 'Frees air-breathing marine reptiles or arthrodires from ever returning to shore.' },
+  { name: 'High-Latitude Polar-Winter Deciduousness', guild: 'Ecological', fadMa: 280, ladMa: 0, morphogroups: ['plant'], desc: 'Sheds entire leaf canopy synchronously to endure months of polar greenhouse night.' },
+];
+
+export const ADAPTATIONS: AdaptationDef[] = RAW_ADAPTATIONS.map((item, id) => ({ id, ...item }));
+
+export const TAPHONOMIC_SIGNATURES: Record<string, [string, string]> = {
+  amber: ['3D Resin Bioinclusion', 'Polymerized tree resin preserved sub-micron cuticular setae and cellular tissues in three dimensions.'],
+  pyrite: ['Pyritized Labile Soft Tissue', 'Early diagenetic iron monosulfide replicated unmineralized appendages and gill filaments in golden pyrite.'],
+  bst: ['Burgess-Type Carbonaceous Film', 'Authigenic aluminosilicate clays arrested decay, preserving gut diverticula and neural traces.'],
+  siderite: ['Authigenic Siderite Concretion Halo', 'Rapid iron-carbonate precipitation formed a protective nodule around the carcass within days of burial.'],
+  phosphatic: ['3D Phosphatized Subcellular Fidelity', 'Calcium phosphate encrusted membranes prior to compaction, locking embryonic/cuticular geometry in 3D.'],
+  chert: ['Pertrified Cellular Silicification', 'Microcrystalline quartz infiltrated cell walls molecule-by-molecule in silica-saturated waters.'],
+  plumage: ['Melanosome Feather / Pelage Halo', 'Eumelanin and phaeomelanin organelles outline the living integument around the articulated skeleton.'],
+  obrution: ['Articulated Rapid-Obrution Pose', 'Instantaneous storm tempestite or volcanic ashfall buried the individual alive or immediately post-mortem.'],
+};

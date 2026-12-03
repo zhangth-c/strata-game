@@ -1,0 +1,667 @@
+import type { LithStyle, SpecimenCard, SpriteArchetype } from '../data/types.ts';
+import { randomFor } from '../engine/bigintRNG.ts';
+import { encodeSpecimenSeal, sealToBits } from '../engine/giftCodec.ts';
+
+export const PX_W = 112;
+export const PX_H = 68;
+
+type RGB = [number, number, number];
+
+function hexRgb(hex: string): RGB {
+  const v = parseInt(hex.replace('#', ''), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+function mixRgb(a: RGB, b: RGB, t: number): RGB {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+
+// 4x4 Bayer matrix for authentic pixel-art dithering
+const BAYER4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+
+const LITH_PALETTES: Record<LithStyle, { dark: RGB; mid: RGB; light: RGB; accent: RGB; fossilMain: RGB; fossilShade: RGB; fossilHi: RGB }> = {
+  blackShale: { dark:[18,22,30], mid:[33,39,51], light:[52,60,76], accent:[222,184,72], fossilMain:[188,196,210], fossilShade:[106,116,134], fossilHi:[238,242,250] },
+  limestone:  { dark:[74,71,64], mid:[118,113,102], light:[158,152,138], accent:[214,208,192], fossilMain:[228,221,204], fossilShade:[148,140,124], fossilHi:[250,246,236] },
+  chalk:      { dark:[124,117,102], mid:[182,174,155], light:[218,211,194], accent:[92,78,60], fossilMain:[96,82,64], fossilShade:[62,52,40], fossilHi:[142,126,104] },
+  sandstone:  { dark:[88,48,34], mid:[138,80,56], light:[182,116,82], accent:[218,164,118], fossilMain:[234,218,196], fossilShade:[162,134,108], fossilHi:[252,244,230] },
+  siderite:   { dark:[58,28,24], mid:[110,54,42], light:[168,98,76], accent:[218,176,148], fossilMain:[238,222,204], fossilShade:[156,118,98], fossilHi:[255,245,235] },
+  amber:      { dark:[92,36,6], mid:[186,92,12], light:[245,168,28], accent:[255,228,118], fossilMain:[54,22,6], fossilShade:[28,10,2], fossilHi:[112,52,14] },
+  chert:      { dark:[32,44,48], mid:[56,78,84], light:[92,122,128], accent:[178,92,72], fossilMain:[216,230,228], fossilShade:[128,154,156], fossilHi:[246,252,252] },
+  coal:       { dark:[14,14,16], mid:[28,28,32], light:[48,48,54], accent:[116,138,104], fossilMain:[164,176,154], fossilShade:[92,102,86], fossilHi:[214,224,204] },
+  asphalt:    { dark:[20,17,16], mid:[42,35,32], light:[68,58,52], accent:[118,156,184], fossilMain:[198,172,136], fossilShade:[124,98,68], fossilHi:[234,214,182] },
+};
+
+class PixelSurface {
+  data: Uint8ClampedArray;
+  mask: Uint8Array; // 1 = inside irregular rock slab
+
+  constructor() {
+    this.data = new Uint8ClampedArray(PX_W * PX_H * 4);
+    this.mask = new Uint8Array(PX_W * PX_H);
+  }
+
+  set(x: number, y: number, rgb: RGB, respectMask = true): void {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || ix >= PX_W || iy < 0 || iy >= PX_H) return;
+    const idx = iy * PX_W + ix;
+    if (respectMask && !this.mask[idx]) return;
+    const o = idx * 4;
+    this.data[o] = rgb[0];
+    this.data[o + 1] = rgb[1];
+    this.data[o + 2] = rgb[2];
+    this.data[o + 3] = 255;
+  }
+
+  disc(cx: number, cy: number, r: number, rgb: RGB): void {
+    const r2 = r * r;
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+        if (dx * dx + dy * dy <= r2) this.set(cx + dx, cy + dy, rgb);
+      }
+    }
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, fill: RGB | null, stroke: RGB | null): void {
+    const x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 1);
+    const y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 1);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+        if (d <= 1.0) {
+          if (stroke && d >= 0.72) this.set(x, y, stroke);
+          else if (fill) this.set(x, y, fill);
+        }
+      }
+    }
+  }
+
+  line(x0: number, y0: number, x1: number, y1: number, rgb: RGB, thick = 1): void {
+    let ix0 = Math.round(x0), iy0 = Math.round(y0);
+    const ix1 = Math.round(x1), iy1 = Math.round(y1);
+    const dx = Math.abs(ix1 - ix0), sx = ix0 < ix1 ? 1 : -1;
+    const dy = -Math.abs(iy1 - iy0), sy = iy0 < iy1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      if (thick <= 1) this.set(ix0, iy0, rgb);
+      else this.disc(ix0, iy0, (thick - 0.4) * 0.5, rgb);
+      if (ix0 === ix1 && iy0 === iy1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; ix0 += sx; }
+      if (e2 <= dx) { err += dx; iy0 += sy; }
+    }
+  }
+}
+
+export function renderPixelSpecimenBuffer(card: SpecimenCard, animTick = 0): ImageData {
+  const S = new PixelSurface();
+  const rng = randomFor(card.speciesId, 0x4419a + card.grade * 31);
+  const pal = LITH_PALETTES[card.lithStyle] ?? LITH_PALETTES.limestone;
+  const isAmber = card.lithStyle === 'amber';
+  const isPyrite = /Pyritic/i.test(card.lithology) || (card.lithStyle === 'blackShale' && card.grade === 4);
+
+  const fMain: RGB = isPyrite ? [232, 194, 82] : pal.fossilMain;
+  const fShade: RGB = isPyrite ? [154, 114, 34] : pal.fossilShade;
+  const fHi: RGB = isPyrite ? [255, 238, 158] : pal.fossilHi;
+
+  // 1. Dark museum felt background
+  for (let i = 0; i < PX_W * PX_H; i++) {
+    const o = i * 4;
+    S.data[o] = 15; S.data[o + 1] = 17; S.data[o + 2] = 23; S.data[o + 3] = 255;
+  }
+
+  // 2. Irregular Chiseled Rock Slab Polygon Mask (smaller shard for Grade 0-1!)
+  const rxSlab = card.grade === 0 ? 34 : card.grade === 1 ? 42 : 50;
+  const rySlab = card.grade === 0 ? 22 : card.grade === 1 ? 26 : 30;
+  const jitter = Array.from({ length: 24 }, () => 0.86 + rng() * 0.22);
+
+  for (let y = 2; y < PX_H - 2; y++) {
+    for (let x = 3; x < PX_W - 3; x++) {
+      const dx = (x - PX_W / 2) / rxSlab;
+      const dy = (y - PX_H / 2) / rySlab;
+      const ang = ((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * jitter.length;
+      const i0 = Math.floor(ang) % jitter.length;
+      const i1 = (i0 + 1) % jitter.length;
+      const lim = jitter[i0] + (jitter[i1] - jitter[i0]) * (ang - Math.floor(ang));
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= lim) {
+        const idx = y * PX_W + x;
+        S.mask[idx] = 1;
+
+        // Bayer-dithered slab shading + bedding strata
+        const bayer = BAYER4[y & 3][x & 3] / 16;
+        let t: number;
+        if (isAmber) {
+          // Radial glowing cabochon gradient
+          t = Math.max(0, Math.min(1, 1.08 - dist * 0.92 + Math.sin((x + animTick * 2) * 0.14) * 0.08));
+        } else {
+          const strata = Math.sin((y * 0.55 + x * 0.08) + rng() * 0.25) * 0.14;
+          t = Math.max(0, Math.min(1, 0.55 - dy * 0.22 + strata));
+        }
+
+        let col: RGB;
+        if (dist > lim - 0.09) {
+          // Chiseled 3D rock rim bevel (top-left lit, bottom-right shadowed)
+          col = dx + dy < 0 ? pal.light : pal.dark;
+        } else if (t > 0.62 + (bayer - 0.5) * 0.28) {
+          col = pal.light;
+        } else if (t > 0.30 + (bayer - 0.5) * 0.28) {
+          col = pal.mid;
+        } else {
+          col = pal.dark;
+        }
+        S.set(x, y, col, false);
+      }
+    }
+  }
+
+  // Siderite concretion central halo OR Grade 4 soft-tissue carbonaceous aura
+  if (card.lithStyle === 'siderite' && card.grade >= 2) {
+    for (let y = 12; y < PX_H - 12; y++) {
+      for (let x = 22; x < PX_W - 22; x++) {
+        const d = ((x - PX_W / 2) / 34) ** 2 + ((y - PX_H / 2) / 19) ** 2;
+        if (d < 0.95 && BAYER4[y & 3][x & 3] / 16 > d * 0.85) {
+          S.set(x, y, pal.accent);
+        }
+      }
+    }
+  } else if (card.grade === 4 && !isAmber) {
+    for (let y = 14; y < PX_H - 14; y++) {
+      for (let x = 24; x < PX_W - 24; x++) {
+        const d = ((x - PX_W / 2) / 36) ** 2 + ((y - PX_H / 2) / 20) ** 2;
+        if (d < 0.9 && BAYER4[y & 3][x & 3] / 16 > d + 0.15) {
+          S.set(x, y, mixRgb(pal.dark, [10, 12, 16], 0.45));
+        }
+      }
+    }
+  }
+
+  // Matrix inclusions: amber bubbles, pyrite cubes, or limestone dendrites
+  for (let i = 0; i < 12; i++) {
+    const mx = 16 + Math.floor(rng() * (PX_W - 32));
+    const my = 10 + Math.floor(rng() * (PX_H - 20));
+    if (isAmber) {
+      S.set(mx, my, pal.accent);
+      if (i % 3 === 0) S.set(mx + 1, my, [255, 250, 210]);
+    } else if (card.lithStyle === 'blackShale') {
+      const glint = (animTick + i) % 7 === 0 ? [255, 244, 170] as RGB : pal.accent;
+      S.set(mx, my, glint);
+      if (i % 4 === 0) S.set(mx + 1, my + 1, pal.accent);
+    } else if (card.lithStyle === 'chalk' && i < 4) {
+      S.line(mx, my, mx + (rng() > 0.5 ? 5 : -5), my + 4, pal.accent);
+    }
+  }
+
+  // 3. Draw Pixel-Art Fossil Specimen (Grade 0 draws magnified diagnostic micro-element; Grades 1-4 draw clade anatomy!)
+  const cx = Math.round(PX_W / 2);
+  const cy = Math.round(PX_H / 2);
+
+  // For Grade 1 (disarticulated partial), mask off one side with a jagged break!
+  if (card.grade === 1) {
+    const side = rng() < 0.5 ? 1 : -1;
+    const cutX = cx + side * 8;
+    for (let y = 0; y < PX_H; y++) {
+      const wave = Math.round(Math.sin(y * 0.25) * 4);
+      for (let x = 0; x < PX_W; x++) {
+        if (side > 0 ? x > cutX + wave : x < cutX + wave) {
+          // Only mask fossil drawing in this half while keeping rock visible: handled via helper
+        }
+      }
+    }
+  }
+
+  const fRng = randomFor(card.speciesId, 0x88b21);
+  if (card.grade === 0) {
+    drawGrade0Element(S, cx, cy, card.art, fMain, fShade, fHi, fRng);
+  } else {
+    // Save slab background copy on clipped side if Grade 1
+    const saved = card.grade === 1 ? new Uint8ClampedArray(S.data) : null;
+    drawCladeSprite(S, cx, cy, card.art, card.grade, fMain, fShade, fHi, pal.accent, fRng);
+    if (saved) {
+      const cutSign = fRng() < 0.5 ? 1 : -1;
+      for (let y = 0; y < PX_H; y++) {
+        const edge = cx + cutSign * (6 + Math.round(Math.sin(y * 0.31) * 4));
+        for (let x = 0; x < PX_W; x++) {
+          if ((cutSign > 0 && x > edge) || (cutSign < 0 && x < edge)) {
+            const o = (y * PX_W + x) * 4;
+            S.data[o] = saved[o];
+            S.data[o + 1] = saved[o + 1];
+            S.data[o + 2] = saved[o + 2];
+          }
+        }
+      }
+    }
+  }
+
+  // Pixel scale-bar tick in bottom-right corner
+  const barCol: RGB = isAmber || card.lithStyle === 'chalk' ? [45, 36, 26] : [215, 220, 228];
+  for (let x = PX_W - 22; x <= PX_W - 8; x++) S.set(x, PX_H - 5, barCol, false);
+  S.set(PX_W - 22, PX_H - 6, barCol, false);
+  S.set(PX_W - 8, PX_H - 6, barCol, false);
+
+  return new ImageData(new Uint8ClampedArray(S.data), PX_W, PX_H);
+}
+
+function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteArchetype, main: RGB, shade: RGB, hi: RGB, rng: () => number): void {
+  if (['shark', 'theropod', 'ichthyosaur', 'placoderm', 'fish', 'synapsid', 'tiktaalik', 'helicoprion'].includes(art)) {
+    // Pixelated Serrated Tooth / Molar Crown + Root
+    S.line(cx - 8, cy + 7, cx + 8, cy + 7, shade, 3);
+    for (let y = -10; y <= 5; y++) {
+      const w = Math.max(1, Math.round(((y + 11) / 16) * 7));
+      S.line(cx - w + Math.round((y + 10) * 0.15), cy + y, cx + w, cy + y, y < -4 ? hi : main);
+      if (y % 2 === 0) S.set(cx + w + 1, cy + y, hi); // serrations!
+    }
+  } else if (['crinoid', 'echinoid'].includes(art)) {
+    // Pentagonal Star Columnal Ossicle
+    S.disc(cx, cy, 8, shade);
+    S.disc(cx, cy, 7, main);
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      S.line(cx, cy, cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, shade);
+    }
+    S.set(cx, cy, shade);
+  } else if (['trilobite', 'anomalocaris', 'opabinia', 'eurypterid', 'insect'].includes(art)) {
+    // Genal Spine / Serrated Appendage Claw
+    S.line(cx - 10, cy - 6, cx + 4, cy - 2, main, 3);
+    S.line(cx + 4, cy - 2, cx + 12, cy + 9, hi, 2);
+    for (let k = -8; k <= 2; k += 3) S.line(cx + k, cy - 2, cx + k - 1, cy + 4, main);
+  } else {
+    // Microfossil / Spore / Shell Hinge Fragment
+    S.disc(cx, cy, 7, shade);
+    S.disc(cx, cy, 5, main);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + rng() * 0.2;
+      S.line(cx, cy, cx + Math.cos(a) * 10, cy + Math.sin(a) * 10, hi);
+    }
+  }
+}
+
+function drawCladeSprite(
+  S: PixelSurface, cx: number, cy: number, art: SpriteArchetype, grade: number,
+  main: RGB, shade: RGB, hi: RGB, accent: RGB, rng: () => number
+): void {
+  switch (art) {
+    case 'ammonite':
+    case 'helicoprion': {
+      const turns = art === 'helicoprion' ? 2.6 : 2.9 + rng() * 0.5;
+      let px0 = cx, py0 = cy;
+      for (let t = 0; t <= turns * Math.PI * 2; t += 0.08) {
+        const r = 1.5 + Math.pow(t, 1.38) * 1.15;
+        const x = cx + Math.cos(t) * r * 1.15;
+        const y = cy + Math.sin(t) * r;
+        const thick = Math.max(1, r * 0.34);
+        S.disc(x, y, thick, main);
+        if (Math.floor(t * 3) % 2 === 0) S.set(x, y - thick * 0.5, hi);
+        px0 = x; py0 = y;
+      }
+      // Septal ribs / buzzsaw teeth
+      for (let t = 2.0; t <= turns * Math.PI * 2; t += 0.52) {
+        const r = 1.5 + Math.pow(t, 1.38) * 1.15;
+        const x = cx + Math.cos(t) * r * 1.15;
+        const y = cy + Math.sin(t) * r;
+        if (art === 'helicoprion') {
+          S.line(x, y, cx + Math.cos(t) * (r + 4.5) * 1.15, cy + Math.sin(t) * (r + 4.5), hi);
+        } else {
+          S.line(cx + Math.cos(t) * (r * 0.68) * 1.15, cy + Math.sin(t) * (r * 0.68), x, y, shade);
+        }
+      }
+      void px0; void py0;
+      break;
+    }
+
+    case 'trilobite': {
+      const segs = 7 + Math.floor(rng() * 5);
+      // Soft antennae + gill legs in Grade 4!
+      if (grade === 4) {
+        S.line(cx - 6, cy - 16, cx - 18, cy - 25, accent);
+        S.line(cx + 6, cy - 16, cx + 18, cy - 25, accent);
+        for (let y = -8; y <= 14; y += 4) {
+          S.line(cx - 14, cy + y, cx - 22, cy + y + 3, accent);
+          S.line(cx + 14, cy + y, cx + 22, cy + y + 3, accent);
+        }
+      }
+      S.ellipse(cx, cy + 1, 15, 20, shade, main);
+      // Cephalon + genal spines
+      S.ellipse(cx, cy - 11, 16, 8, main, hi);
+      S.line(cx - 15, cy - 9, cx - 18, cy + 4, hi);
+      S.line(cx + 15, cy - 9, cx + 18, cy + 4, hi);
+      // Crescent compound eyes
+      S.line(cx - 8, cy - 13, cx - 7, cy - 9, shade, 2);
+      S.line(cx + 8, cy - 13, cx + 7, cy - 9, shade, 2);
+      S.set(cx - 8, cy - 12, hi); S.set(cx + 8, cy - 12, hi);
+      // Thoracic pleurae + axial lobe
+      for (let i = 0; i < segs; i++) {
+        const y = cy - 4 + i * Math.floor(20 / segs);
+        const hw = Math.round(Math.sqrt(Math.max(0.1, 1 - ((y - cy) / 22) ** 2)) * 15);
+        S.line(cx - hw, y, cx + hw, y, main);
+        S.set(cx - hw, y + 1, shade); S.set(cx + hw, y + 1, shade);
+      }
+      S.ellipse(cx, cy + 1, 5, 17, main, shade);
+      break;
+    }
+
+    case 'anomalocaris':
+    case 'opabinia': {
+      // Segmented swimming lobes
+      for (let i = -4; i <= 4; i++) {
+        const x = cx + i * 5;
+        const span = 12 - Math.abs(i) * 1.4;
+        S.ellipse(x, cy, 3.2, span, shade, main);
+      }
+      S.ellipse(cx, cy, 24, 6, main, hi);
+      // Tail fan
+      S.line(cx - 24, cy, cx - 33, cy - 7, hi, 2);
+      S.line(cx - 24, cy, cx - 33, cy + 7, hi, 2);
+      if (art === 'opabinia') {
+        // 5 stalked eyes + long flexible nozzle
+        for (const [ex, ey] of [[18, -7], [21, -5], [20, -2], [23, -3], [22, 0]]) {
+          S.disc(cx + ex, cy + ey, 1.5, hi);
+        }
+        S.line(cx + 24, cy + 1, cx + 35, cy + 6, main, 2);
+        S.line(cx + 35, cy + 6, cx + 39, cy + 3, hi);
+      } else {
+        // Stalked compound eyes + dual spiny raptorial appendages
+        S.line(cx + 18, cy - 4, cx + 22, cy - 11, main); S.disc(cx + 22, cy - 12, 2.5, hi);
+        S.line(cx + 18, cy + 4, cx + 22, cy + 11, main); S.disc(cx + 22, cy + 12, 2.5, hi);
+        S.line(cx + 23, cy - 2, cx + 35, cy - 7, hi, 2);
+        S.line(cx + 23, cy + 2, cx + 35, cy + 7, hi, 2);
+        for (let sx = 26; sx <= 34; sx += 3) {
+          S.line(cx + sx, cy - 5, cx + sx - 1, cy - 2, main);
+          S.line(cx + sx, cy + 5, cx + sx - 1, cy + 2, main);
+        }
+      }
+      break;
+    }
+
+    case 'tullimonstrum': {
+      S.ellipse(cx - 4, cy, 20, 7, main, hi);
+      for (let x = cx - 20; x <= cx + 12; x += 4) S.line(x, cy - 5, x, cy + 5, shade);
+      // Diamond tail fin
+      S.line(cx - 24, cy, cx - 34, cy - 6, main, 2);
+      S.line(cx - 24, cy, cx - 34, cy + 6, main, 2);
+      // Transverse eyestalk bar
+      S.line(cx + 8, cy - 13, cx + 8, cy + 13, hi, 1);
+      S.disc(cx + 8, cy - 14, 2, hi); S.disc(cx + 8, cy + 14, 2, hi);
+      // Long clawed proboscis
+      S.line(cx + 16, cy, cx + 34, cy - 3, main, 2);
+      S.line(cx + 34, cy - 3, cx + 39, cy - 6, hi);
+      S.line(cx + 34, cy - 3, cx + 39, cy, hi);
+      break;
+    }
+
+    case 'brachiopod':
+    case 'bivalve': {
+      const rx = art === 'brachiopod' ? 21 : 19;
+      const ry = art === 'brachiopod' ? 16 : 18;
+      S.ellipse(cx, cy + 2, rx, ry, main, hi);
+      // Umbo / Hinge line
+      if (art === 'brachiopod') S.line(cx - rx - 3, cy - 8, cx + rx + 3, cy - 8, hi, 2);
+      S.disc(cx, cy - ry + 3, 3, hi);
+      const ribs = 9 + Math.floor(rng() * 6);
+      for (let i = 0; i < ribs; i++) {
+        const a = -1.05 + (2.1 * i) / (ribs - 1);
+        S.line(cx, cy - ry + 3, cx + Math.sin(a) * rx, cy - ry + 3 + Math.cos(a) * (ry * 1.85), shade);
+      }
+      break;
+    }
+
+    case 'gastropod':
+    case 'nautiloid': {
+      const len = art === 'nautiloid' ? 34 : 24;
+      for (let i = 0; i < 6; i++) {
+        const x = cx - len * 0.5 + i * (len / 5.2);
+        const r = 2 + i * (art === 'nautiloid' ? 1.5 : 2.3);
+        S.ellipse(x, cy, r * 0.85, r, main, hi);
+        S.line(x - r * 0.5, cy - r + 1, x - r * 0.5, cy + r - 1, shade);
+      }
+      if (art === 'nautiloid' && grade === 4) {
+        for (let dy = -6; dy <= 6; dy += 3) S.line(cx + 22, cy + dy * 0.5, cx + 34, cy + dy, accent);
+      }
+      break;
+    }
+
+    case 'crinoid': {
+      // Stalk + Calyx + Pinnulate arms
+      S.line(cx - 2, cy + 26, cx, cy + 6, main, 3);
+      for (let y = cy + 8; y <= cy + 25; y += 3) S.line(cx - 3, y, cx + 2, y, shade);
+      S.ellipse(cx, cy + 3, 7, 5, hi, main);
+      for (let i = -2; i <= 2; i++) {
+        const xEnd = cx + i * 8;
+        S.line(cx + i * 2, cy, xEnd, cy - 20, hi, 2);
+        for (let y = cy - 4; y >= cy - 19; y -= 4) {
+          const xMid = cx + i * 2 + ((cy - y) / 20) * (i * 6);
+          S.line(xMid, y, xMid - 3, y - 2, main);
+          S.line(xMid, y, xMid + 3, y - 2, main);
+        }
+      }
+      break;
+    }
+
+    case 'echinoid':
+    case 'radiolarian':
+    case 'foram':
+    case 'coral':
+    case 'sponge':
+    case 'stromatolite': {
+      if (art === 'stromatolite') {
+        for (let r = 22; r >= 4; r -= 3) {
+          for (let a = Math.PI; a <= Math.PI * 2; a += 0.08) {
+            S.set(cx + Math.cos(a) * r * 1.3, cy + 12 + Math.sin(a) * r, r % 6 === 0 ? hi : main);
+          }
+        }
+      } else {
+        S.disc(cx, cy, 15, shade);
+        S.disc(cx, cy, 13, main);
+        const rays = art === 'echinoid' ? 5 : 8;
+        for (let i = 0; i < rays; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI * 2) / rays;
+          S.line(cx, cy, cx + Math.cos(a) * (art === 'radiolarian' ? 23 : 17), cy + Math.sin(a) * (art === 'radiolarian' ? 23 : 17), hi);
+        }
+        S.disc(cx, cy, 4, hi);
+      }
+      break;
+    }
+
+    case 'eurypterid':
+    case 'insect': {
+      S.ellipse(cx, cy + 2, 6, 17, main, hi);
+      S.disc(cx, cy - 16, 5, hi);
+      for (let y = cy - 10; y <= cy + 14; y += 4) S.line(cx - 5, y, cx + 5, y, shade);
+      if (art === 'insect') {
+        // 4 veined wings
+        S.ellipse(cx - 17, cy - 6, 13, 5, shade, hi);
+        S.ellipse(cx + 17, cy - 6, 13, 5, shade, hi);
+        S.ellipse(cx - 14, cy + 3, 10, 4, shade, main);
+        S.ellipse(cx + 14, cy + 3, 10, 4, shade, main);
+        S.line(cx - 2, cy - 20, cx - 9, cy - 26, hi);
+        S.line(cx + 2, cy - 20, cx + 9, cy - 26, hi);
+      } else {
+        // Eurypterid swimming paddles + pincers + telson spike
+        S.line(cx - 6, cy - 8, cx - 22, cy - 4, hi, 3);
+        S.line(cx + 6, cy - 8, cx + 22, cy - 4, hi, 3);
+        S.line(cx - 4, cy - 18, cx - 10, cy - 25, hi, 2);
+        S.line(cx + 4, cy - 18, cx + 10, cy - 25, hi, 2);
+        S.line(cx, cy + 18, cx, cy + 27, hi, 2);
+      }
+      break;
+    }
+
+    case 'fern':
+    case 'frond': {
+      S.line(cx - 2, cy + 24, cx + 2, cy - 23, hi, 2);
+      for (let y = -20; y <= 18; y += 5) {
+        const span = Math.round((1 - Math.abs(y) / 26) * 20) + 4;
+        S.line(cx, cy + y, cx - span, cy + y - 3, main, art === 'frond' ? 2 : 1);
+        S.line(cx, cy + y, cx + span, cy + y - 3, main, art === 'frond' ? 2 : 1);
+      }
+      if (art === 'frond') S.disc(cx - 2, cy + 24, 4, shade);
+      break;
+    }
+
+    case 'placoderm':
+    case 'fish':
+    case 'shark':
+    case 'ichthyosaur':
+    case 'tiktaalik': {
+      if (grade === 4) S.ellipse(cx, cy, 34, 11, shade, null);
+      // Spine
+      S.line(cx - 32, cy + 1, cx + 18, cy - 1, hi, 2);
+      // Tail fin
+      S.line(cx - 32, cy + 1, cx - 41, cy - 9, main, 2);
+      S.line(cx - 32, cy + 1, cx - 40, cy + 9, main, 2);
+      // Ribs
+      for (let x = cx - 20; x <= cx + 10; x += 4) S.line(x, cy, x - 2, cy + 9, main);
+      // Cranial armor / rostrum
+      const snout = art === 'ichthyosaur' ? 42 : 34;
+      S.line(cx + 14, cy - 7, cx + snout, cy + 1, hi, 2);
+      S.line(cx + 14, cy + 6, cx + snout - 2, cy + 3, hi, 2);
+      S.line(cx + 14, cy - 7, cx + 14, cy + 6, main, 3);
+      S.disc(cx + 21, cy - 2, art === 'ichthyosaur' ? 3.5 : 2, shade);
+      if (art === 'tiktaalik' || art === 'ichthyosaur') {
+        S.line(cx + 10, cy + 6, cx + 16, cy + 17, hi, 3);
+        S.line(cx - 14, cy + 5, cx - 10, cy + 15, main, 2);
+      }
+      break;
+    }
+
+    case 'theropod':
+    case 'sauropod':
+    case 'synapsid':
+    case 'bird': {
+      // Grade 4 feather / fur halo!
+      if (grade === 4 || art === 'bird') {
+        S.ellipse(cx - 2, cy - 2, 26, 13, shade, null);
+        if (art === 'bird') {
+          for (let k = -8; k <= 10; k += 3) S.line(cx + k, cy - 2, cx + k - 6, cy - 18, accent);
+        }
+      }
+      // Tail -> Spine -> S-Neck -> Skull
+      S.line(cx - 38, cy - 2, cx - 6, cy - 4, main, 2);
+      S.line(cx - 6, cy - 4, cx + 12, cy - 5, hi, 3);
+      const neckX = art === 'sauropod' ? cx + 28 : cx + 20;
+      const neckY = art === 'sauropod' ? cy - 20 : cy - 15;
+      S.line(cx + 12, cy - 5, neckX, neckY, hi, 2);
+      // Skull & Jaws
+      const jawLen = art === 'sauropod' ? 8 : 14;
+      S.line(neckX, neckY - 3, neckX + jawLen, neckY - 1, hi, 3);
+      S.line(neckX, neckY + 2, neckX + jawLen - 1, neckY + 2, main, 2);
+      S.set(neckX + 4, neckY - 2, shade);
+      // Ribs + Neural spines
+      for (let x = cx - 6; x <= cx + 11; x += 3) {
+        S.line(x, cy - 5, x - 1, cy + 6, main);
+        if (art === 'synapsid' && rng() < 0.45) S.line(x, cy - 5, x, cy - 15, hi); // dorsal sail!
+      }
+      // Hindlimb & Forelimb
+      S.line(cx - 5, cy - 3, cx - 8, cy + 10, hi, 2);
+      S.line(cx - 8, cy + 10, cx - 3, cy + 20, hi, 2);
+      if (art === 'sauropod' || art === 'synapsid') {
+        S.line(cx + 10, cy - 3, cx + 11, cy + 20, hi, 2);
+      } else {
+        S.line(cx + 11, cy - 3, cx + 17, cy + 7, main, 2);
+      }
+      break;
+    }
+  }
+}
+
+export function paintPixelSpecimen(canvas: HTMLCanvasElement, card: SpecimenCard, tick = 0): void {
+  canvas.width = PX_W;
+  canvas.height = PX_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.putImageData(renderPixelSpecimenBuffer(card, tick), 0, 0);
+}
+
+// Export a shareable 600x840 Museum Specimen Card PNG containing the 12x12 binary pixel seal
+export function renderShareCardPng(card: SpecimenCard): { canvas: HTMLCanvasElement; code: string } {
+  const code = encodeSpecimenSeal(card.speciesId, card.grade);
+  const W = 600, H = 840;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+
+  const tierBg: Record<number, [string, string]> = {
+    0: ['#272a35', '#171922'],
+    1: ['#1d4ed8', '#0f235c'],
+    2: ['#6d28d9', '#2e1065'],
+    3: ['#d97706', '#5c2804'],
+    4: ['#be185d', '#311042'],
+  };
+  const [cTop, cBot] = tierBg[card.tier];
+  const grad = g.createLinearGradient(0, 0, W * 0.5, H);
+  grad.addColorStop(0, cTop);
+  grad.addColorStop(1, cBot);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  // ICS Stratigraphic Top Bar
+  g.fillStyle = card.icsColor;
+  g.fillRect(0, 0, W, 16);
+  g.fillRect(0, H - 16, W, 16);
+
+  // Pixel Specimen Art scaled 4.5x crisp
+  const pxCanvas = document.createElement('canvas');
+  paintPixelSpecimen(pxCanvas, card, 2);
+  g.fillStyle = '#0f1117';
+  g.fillRect(42, 42, 516, 316);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(pxCanvas, 48, 48, 504, 304);
+  g.strokeStyle = card.icsColor;
+  g.lineWidth = 4;
+  g.strokeRect(44, 44, 512, 312);
+
+  // Labels
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.font = 'italic bold 34px Georgia, serif';
+  g.fillText(`${card.extinct ? '† ' : ''}${card.binomial}`, W / 2, 405, 520);
+
+  g.font = 'bold 24px ui-monospace, Menlo, Consolas, monospace';
+  g.fillStyle = '#fde68a';
+  g.fillText(`${card.tierKey} · ${card.score}  |  ${card.period} (${card.fadMa} Ma)`, W / 2, 445, 520);
+
+  g.font = '500 17px system-ui, sans-serif';
+  g.fillStyle = '#cbd5e1';
+  g.fillText(`${card.specimenElement} · ${card.modernOutcrop}`, W / 2, 480, 520);
+
+  // 12x12 Binary Seal Matrix (with 1-cell black frame + 2-cell white quiet zone for readSealFromImage!)
+  const cell = 16, n = 12, size = cell * n;
+  const mx = Math.round((W - size) / 2);
+  const my = 540;
+  g.fillStyle = '#ffffff';
+  g.fillRect(mx - cell * 2, my - cell * 2, size + cell * 4, size + cell * 4);
+  g.fillStyle = '#000000';
+  g.fillRect(mx - cell, my - cell, size + cell * 2, size + cell * 2);
+  g.fillStyle = '#ffffff';
+  g.fillRect(mx, my, size, size);
+
+  const bits = sealToBits(code);
+  g.fillStyle = '#000000';
+  for (let i = 0; i < n * n; i++) {
+    const bit = i < 125 ? bits[i] : i % 2;
+    if (bit) {
+      g.fillRect(mx + (i % n) * cell, my + Math.floor(i / n) * cell, cell, cell);
+    }
+  }
+
+  g.fillStyle = '#f8fafc';
+  g.font = 'bold 18px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText(code, W / 2, 792);
+  g.font = '500 13px system-ui, sans-serif';
+  g.fillStyle = '#94a3b8';
+  g.fillText('STRATA: 1 IN 5 BILLION · SPECIMEN ARCHIVE SEAL', W / 2, 815);
+
+  return { canvas: c, code };
+}
+
+export { hexRgb };

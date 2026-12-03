@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { CURATED_TAXA } from '../src/data/curatedTaxa.ts';
+import { TOTAL_SPECIES } from '../src/data/epochs.ts';
+import { FORMATIONS } from '../src/data/formations.ts';
+import { BANNED_REAL_GENERA, MORPHOGROUPS } from '../src/data/morphogroups.ts';
+import { speciesIdInGiftBlock } from '../src/engine/bigintRNG.ts';
+import { computeRawSpecimen, loadSpecimenByKey, resolveSpecimen } from '../src/engine/generator.ts';
+import { bitsToSeal, decodeSpecimenSeal, encodeSpecimenSeal, sealToBits } from '../src/engine/giftCodec.ts';
+import { drawFromPackKind, getLevelWeights, PACK_KINDS } from '../src/engine/packs.ts';
+import { PX_H, PX_W, renderPixelSpecimenBuffer } from '../src/visuals/pixelSpecimen.ts';
+
+// Polyfill browser ImageData in Node so we can test pixel buffer generation directly
+if (typeof globalThis.ImageData === 'undefined') {
+  (globalThis as unknown as { ImageData: unknown }).ImageData = class NodeImageData {
+    data: Uint8ClampedArray;
+    width: number;
+    height: number;
+    constructor(data: Uint8ClampedArray, width: number, height: number) {
+      this.data = data;
+      this.width = width;
+      this.height = height;
+    }
+  };
+}
+
+console.log('=== STRATA: 1 IN 5 BILLION — VERIFICATION & INVARIANT SUITE ===');
+
+// 1. Curated PBDB Taxa Audit
+console.log(`[1/6] Auditing ${CURATED_TAXA.length} curated PBDB holotype/iconic taxa...`);
+const seenCuratedIds = new Set<number>();
+for (const ct of CURATED_TAXA) {
+  assert(!seenCuratedIds.has(ct.speciesId), `Duplicate curated speciesId: ${ct.speciesId}`);
+  seenCuratedIds.add(ct.speciesId);
+  assert(ct.speciesId >= 1 && ct.speciesId <= TOTAL_SPECIES, `Out-of-range curated ID: ${ct.speciesId}`);
+  assert(ct.fadMa >= ct.ladMa && ct.ladMa >= 0, `Invalid curated FAD/LAD on ${ct.binomial}`);
+  const card = resolveSpecimen(ct.speciesId);
+  assert.equal(card.isCurated, true);
+  assert.equal(card.binomial, ct.binomial);
+  const reloaded = loadSpecimenByKey(card.key);
+  assert(reloaded && reloaded.binomial === card.binomial && reloaded.score === card.score);
+}
+console.log(`  ✓ All ${CURATED_TAXA.length} curated taxa resolved & round-tripped cleanly.`);
+
+// 2. Specimen Seal 125-bit Codec & Bit-Matrix Round-Trip
+console.log('[2/6] Verifying 125-bit Base32 Specimen Seal & 12x12 Bit Matrix round-trips...');
+const testIds = [1, 2, 42, 999_999, 123_456_789, 2_500_000_000, 4_999_999_999, TOTAL_SPECIES];
+for (const sid of testIds) {
+  for (let gr = 0; gr <= 4; gr++) {
+    const code = encodeSpecimenSeal(sid, gr);
+    assert.equal(code.length, 29); // XXXXX-XXXXX-XXXXX-XXXXX-XXXXX
+    const dec = decodeSpecimenSeal(code);
+    assert(dec, `Failed to decode valid seal ${code}`);
+    assert.equal(dec.speciesId, sid);
+    assert.equal(dec.grade, gr);
+
+    const bits = sealToBits(code);
+    assert.equal(bits.length, 125);
+    const codeFromBits = bitsToSeal(bits);
+    assert.equal(codeFromBits, code);
+
+    // Tamper check: flipping a character must fail 48-bit FNV checksum
+    const flippedChar = code[0] === 'A' ? 'B' : 'A';
+    const tampered = flippedChar + code.slice(1);
+    assert.equal(decodeSpecimenSeal(tampered), null, 'Tampered seal should be rejected');
+  }
+}
+console.log('  ✓ 40 boundary & grade seals + checksum tamper detection passed 100%.');
+
+// 3. Gift Block Bijective Inverse Check
+console.log('[3/6] Verifying O(1) coprime modular Gift Block sampling across R/SR/SSR/UR...');
+for (const tier of [1, 2, 3, 4] as const) {
+  for (let k = 0; k < 50; k++) {
+    const sid = speciesIdInGiftBlock(tier, k / 50);
+    assert(sid >= 1 && sid <= TOTAL_SPECIES, `Gift block ID out of bounds: ${sid}`);
+    const card = resolveSpecimen(sid);
+    assert(card.tier >= 1, `Expected R+ specimen from GiftBlock tier ${tier}, got N (${card.score}) for ID ${sid}`);
+  }
+}
+console.log('  ✓ 200 GiftBlock inverse draws verified.');
+
+// 4. Paleobiological Invariants Across 5,000 Procedural Specimens
+console.log('[4/6] Auditing 5,000 procedural specimens across [1 .. 5,000,000,000]...');
+const mgMap = new Map(MORPHOGROUPS.map(m => [m.code, m]));
+const fmByOutcrop = new Map(FORMATIONS.map(f => [`${f.intervalId}|${f.modernOutcrop}|${f.lithology}`, f]));
+
+const tierCounts = [0, 0, 0, 0, 0];
+const eraCounts: Record<string, number> = { Precambrian: 0, Paleozoic: 0, Mesozoic: 0, Cenozoic: 0 };
+
+for (let i = 0; i < 5000; i++) {
+  const sid = Math.floor(((i + 0.37) / 5000) * TOTAL_SPECIES) + 1;
+  const raw = computeRawSpecimen(sid);
+  const card = resolveSpecimen(sid);
+
+  // Stratigraphic chronology
+  assert(card.fadMa >= card.ladMa && card.ladMa >= 0, `Chronology inversion on ID ${sid}: ${card.fadMa} -> ${card.ladMa}`);
+  assert(card.durationMyr > 0, `Non-positive duration on ID ${sid}`);
+
+  // Salinity & Amber size invariants on procedural draws
+  if (!card.isCurated) {
+    const genus = card.binomial.split(' ')[0];
+    assert(!BANNED_REAL_GENERA.has(genus), `Banned real genus collision: ${genus}`);
+    assert(raw.mg.salinity.includes(raw.fm.salinity), `Salinity mismatch: ${raw.mg.code} in ${raw.fm.salinity} (${raw.fm.id})`);
+    if (raw.fm.isAmber) {
+      assert(raw.logV <= 3.5, `Oversized organism in amber: logV=${raw.logV} on ID ${sid}`);
+      assert.equal(card.grade, 4, 'Amber inclusions must be Grade 4');
+    }
+  }
+
+  // Deterministic key reload check on subset
+  if (i % 25 === 0) {
+    const again = loadSpecimenByKey(card.key);
+    assert(again);
+    assert.equal(again.binomial, card.binomial);
+    assert.equal(again.score, card.score);
+    assert.equal(again.tier, card.tier);
+    assert.equal(again.tags.length, card.tags.length);
+  }
+
+  tierCounts[card.tier] += 1;
+  eraCounts[card.era] = (eraCounts[card.era] ?? 0) + 1;
+  void mgMap;
+  void fmByOutcrop;
+}
+console.log('  ✓ Zero salinity mismatches, zero oversized amber inclusions, zero genus collisions.');
+console.log('  ✓ Uniform 5B Pool Era split:', eraCounts);
+
+// 5. All 42 Pack Kinds Draw & Filter Verification
+const packList = Object.values(PACK_KINDS);
+console.log(`[5/6] Drawing specimens from all ${packList.length} rock nodule pack types...`);
+const dummyOwned = new Set<string>();
+let pixelTests = 0;
+
+for (const pk of packList) {
+  for (let j = 0; j < 8; j++) {
+    const c = drawFromPackKind(pk, 15, dummyOwned, pk.eponymous ? 'Huxley' : undefined);
+    assert(c.score >= 1 && c.score <= 185, `Unexpected score ${c.score} from pack ${pk.id}`);
+    if (pk.curatedOnly) {
+      assert.equal(c.isCurated, true, `Expected curated holotype from ${pk.id}`);
+    }
+    if (pk.eponymous && !c.isCurated) {
+      assert(c.binomial.toLowerCase().includes('huxley'), `Expected eponymous epithet on ${c.binomial}`);
+    }
+    if (j === 0) {
+      const img = renderPixelSpecimenBuffer(c, 1);
+      assert.equal(img.width, PX_W);
+      assert.equal(img.height, PX_H);
+      // Ensure non-background pixels were painted
+      let nonBg = 0;
+      for (let p = 0; p < PX_W * PX_H; p++) {
+        if (img.data[p * 4] !== 15 || img.data[p * 4 + 1] !== 17) nonBg++;
+      }
+      assert(nonBg > 400, `Pixel slab too sparse (${nonBg} px) on ${c.binomial}`);
+      pixelTests++;
+    }
+  }
+}
+console.log(`  ✓ All ${packList.length} pack types & ${pixelTests} pixel specimen buffers rendered cleanly.`);
+
+// 6. Level Progression Curve Sanity Check
+console.log('[6/6] Checking Lv.1 -> Lv.150 rarity progression weights...');
+for (const lv of [1, 10, 50, 100, 150]) {
+  const w = getLevelWeights(lv);
+  const sum = w.reduce((a, b) => a + b, 0);
+  assert(Math.abs(sum - 1) < 1e-6, `Weights at Lv.${lv} do not sum to 1: ${sum}`);
+  console.log(
+    `  Lv.${String(lv).padEnd(3)} -> N:${(w[0] * 100).toFixed(2)}%  R:${(w[1] * 100).toFixed(2)}%  SR:${(w[2] * 100).toFixed(3)}%  SSR:${(w[3] * 100).toFixed(4)}%  UR:${(w[4] * 100).toFixed(5)}%`
+  );
+}
+
+console.log('\nALL PALEOBIOLOGY & ENGINE VERIFICATION CHECKS PASSED!');

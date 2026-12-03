@@ -1,0 +1,102 @@
+import type { FormationDef } from './types.ts';
+
+// 68 Global Fossiliferous Formations & Lagerstatten across all 13 Intervals & 10 Modern Regions
+// Region indices: 0=NAm, 1=EAsia, 2=Eur, 3=SAm, 4=CNEur, 5=NAfr, 6=SSAfr, 7=SSEA, 8=Oce, 9=Ant
+export const FORMATIONS: FormationDef[] = [
+  // Archean
+  { id:'apex_chert', intervalId:'archean', paleoEnv:'Pilbara Hydrothermal Shallow Basin', modernOutcrop:'Pilbara Craton, Western Australia', regionIndex:8, lithology:'Laminated Black Chert', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'fig_tree', intervalId:'archean', paleoEnv:'Barberton Tidal Greenstone Flat', modernOutcrop:'Barberton Belt, South Africa', regionIndex:6, lithology:'Carbonaceous Banded Chert', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'steep_rock', intervalId:'archean', paleoEnv:'Superior Craton Stromatolite Platform', modernOutcrop:'Atikokan, Ontario, Canada', regionIndex:0, lithology:'Archean Stromatolitic Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Paleoproterozoic
+  { id:'gunflint', intervalId:'paleoprot', paleoEnv:'Animikie Iron-Silica Foreland Shelf', modernOutcrop:'Gunflint Range, Ontario', regionIndex:0, lithology:'Stromatolitic Banded Chert', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'francevillian', intervalId:'paleoprot', paleoEnv:'Franceville Oxygenated Epicontinental Basin', modernOutcrop:'Haut-Ogooué, Gabon', regionIndex:6, lithology:'Pyritic Black Siltstone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'belcher', intervalId:'paleoprot', paleoEnv:'Circum-Superior Peritidal Dolomite Flat', modernOutcrop:'Belcher Islands, Nunavut', regionIndex:0, lithology:'Silicified Dolostone', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Neoproterozoic
+  { id:'bitter_springs', intervalId:'mesoneo', paleoEnv:'Amadeus Intracratonic Evaporitic Lagoon', modernOutcrop:'Central Australia', regionIndex:8, lithology:'Silicified Cherty Dolomite', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'svalbard_draken', intervalId:'mesoneo', paleoEnv:'North Rodinia Carbonate Ramp', modernOutcrop:'Spitsbergen, Svalbard', regionIndex:2, lithology:'Oolitic Cherty Dolostone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'chuar', intervalId:'mesoneo', paleoEnv:'Western Laurentian Intracratonic Sea', modernOutcrop:'Grand Canyon, Arizona', regionIndex:0, lithology:'Organic-Rich Mudstone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Ediacaran
+  { id:'mistaken_point', intervalId:'ediacaran', paleoEnv:'Avalonian Deep-Water Volcaniclastic Slope', modernOutcrop:'Mistaken Point, Newfoundland', regionIndex:0, lithology:'Ash-Draped Siltstone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'white_sea', intervalId:'ediacaran', paleoEnv:'Baltican Shallow Subtidal Microbial Sand Sheet', modernOutcrop:'Zimnie Gory, White Sea, Russia', regionIndex:4, lithology:'Fine Quartzose Sandstone', lithStyle:'sandstone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'ediacara_hills', intervalId:'ediacaran', paleoEnv:'Flinders Storm-Winnowed Quartz Sandflat', modernOutcrop:'Nilpena, South Australia', regionIndex:8, lithology:'Ferruginous Quartzite', lithStyle:'sandstone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'doushantuo', intervalId:'ediacaran', paleoEnv:'Yangtze Outer-Shelf Phosphogenic Upwelling', modernOutcrop:'Weng’an, Guizhou, China', regionIndex:1, lithology:'3D Phosphatic Dolostone', lithStyle:'chert', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'nama', intervalId:'ediacaran', paleoEnv:'Kalahari Foreland Carbonate-Clastic Ramp', modernOutcrop:'Zaris Basin, Southern Namibia', regionIndex:6, lithology:'Bioclastic Limestone & Siltstone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Cambrian
+  { id:'burgess', intervalId:'cambrian', paleoEnv:'Laurentian Cathedral Escarpment Mud Apron', modernOutcrop:'Yoho National Park, British Columbia', regionIndex:0, lithology:'Calcareous Aluminosilicate Black Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'chengjiang', intervalId:'cambrian', paleoEnv:'Yangtze Storm-Influenced Offshore Shelf', modernOutcrop:'Maotianshan, Eastern Yunnan, China', regionIndex:1, lithology:'Weathered Buff Claystone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'orsten', intervalId:'cambrian', paleoEnv:'Baltoscandian Dysoxic Alum Epicontinental Sea', modernOutcrop:'Kinnekulle, Västergötland, Sweden', regionIndex:2, lithology:'Bituminous Anthraconiitic Limestone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'emu_bay', intervalId:'cambrian', paleoEnv:'East Gondwanan Tectonic Coastal Basin', modernOutcrop:'Kangaroo Island, South Australia', regionIndex:8, lithology:'Laminated Ferruginous Siltstone', lithStyle:'siderite', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'wheeler', intervalId:'cambrian', paleoEnv:'Great Basin Carbonate-Shale Trough', modernOutcrop:'House Range, Utah', regionIndex:0, lithology:'Platy Calcareous Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'siberian_lena', intervalId:'cambrian', paleoEnv:'Siberian Tropical Archaeocyathan Reef', modernOutcrop:'Lena Pillars, Yakutia', regionIndex:4, lithology:'Reefal Vuggy Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Ordovician
+  { id:'cincinnatian', intervalId:'ordovician', paleoEnv:'Laurentian Hurricane-Swept Carbonate Ramp', modernOutcrop:'Cincinnati Arch, Ohio–Kentucky', regionIndex:0, lithology:'Bioclastic Tempestite Packstone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'fezouata', intervalId:'ordovician', paleoEnv:'Polar Gondwanan Glaciomarine Offshore Shelf', modernOutcrop:'Zagora, Anti-Atlas, Morocco', regionIndex:5, lithology:'Chloritic Siltstone & Argillite', lithStyle:'siderite', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'soom_shale', intervalId:'ordovician', paleoEnv:'Post-Hirnantian Anoxic Glaciomarine Basin', modernOutcrop:'Cederberg Mountains, South Africa', regionIndex:6, lithology:'Black Laminated Siltstone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'orthoceratite', intervalId:'ordovician', paleoEnv:'Baltoscandian Condensed Epeiric Sea', modernOutcrop:'Öland, Southern Sweden', regionIndex:2, lithology:'Red Orthoceratite Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'wufeng', intervalId:'ordovician', paleoEnv:'South China Deep Graptolitic Shelf', modernOutcrop:'Yichang, Hubei, China', regionIndex:1, lithology:'Siliceous Graptolitic Black Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Silurian–Devonian
+  { id:'rhynie', intervalId:'sildev', paleoEnv:'Old Red Continent Silica Hot-Spring Sinter', modernOutcrop:'Rhynie, Aberdeenshire, Scotland', regionIndex:2, lithology:'Hydrothermal Botryoidal Chert', lithStyle:'chert', salinity:'terrestrial', isAmber:false, isLagerstatte:true },
+  { id:'hunsruck', intervalId:'sildev', paleoEnv:'Rhenish Intrabasinal Anoxic Mud Trough', modernOutcrop:'Bundenbach, Hunsrück, Germany', regionIndex:2, lithology:'Pyritic Roofing Slate', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'gogo', intervalId:'sildev', paleoEnv:'Canning Inter-Reef Fore-Slope Basin', modernOutcrop:'Kimberley, Western Australia', regionIndex:8, lithology:'Early Diagenetic Limestone Nodule', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'fram_ellesmere', intervalId:'sildev', paleoEnv:'Equatorial Laurussian Meandering River', modernOutcrop:'Ellesmere Island, Nunavut', regionIndex:0, lithology:'Devonian Fluvial Siltstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'cleveland_shale', intervalId:'sildev', paleoEnv:'Appalachian Foreland Dysoxic Epeiric Sea', modernOutcrop:'Rocky River, Ohio', regionIndex:0, lithology:'Pyritic Carbonaceous Black Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'eifel', intervalId:'sildev', paleoEnv:'South Laurussian Stromatoporoid-Coral Reef', modernOutcrop:'Gerolstein, Eifel, Germany', regionIndex:2, lithology:'Biostromal Reef Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'xiaoxi', intervalId:'sildev', paleoEnv:'South China Sheltered Littoral Embayment', modernOutcrop:'Qujing, Yunnan, China', regionIndex:1, lithology:'Silty Argillaceous Mudstone', lithStyle:'sandstone', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Carboniferous
+  { id:'mazon_creek', intervalId:'carbonif', paleoEnv:'Equatorial Euramerican Glacial Braid-Delta', modernOutcrop:'Grundy County, Illinois', regionIndex:0, lithology:'Authigenic Siderite (FeCO3) Concretion', lithStyle:'siderite', salinity:'brackish', isAmber:false, isLagerstatte:true },
+  { id:'joggins', intervalId:'carbonif', paleoEnv:'Equatorial Lycopsid Floodplain Forest', modernOutcrop:'Joggins Fossil Cliffs, Nova Scotia', regionIndex:0, lithology:'Carbonaceous Coal-Measure Sandstone', lithStyle:'coal', salinity:'terrestrial', isAmber:false, isLagerstatte:false },
+  { id:'lancashire_coal', intervalId:'carbonif', paleoEnv:'Variscan Paralic Peat-Swamp Mire', modernOutcrop:'Lancashire / Ruhr Coal Basin, Europe', regionIndex:2, lithology:'Coal-Ball & Roof Shale', lithStyle:'coal', salinity:'terrestrial', isAmber:false, isLagerstatte:true },
+  { id:'bear_gulch', intervalId:'carbonif', paleoEnv:'Tropical Monsoon-Stratified Marine Bay', modernOutcrop:'Fergus County, Montana', regionIndex:0, lithology:'Platy Silty Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'moscow_carb', intervalId:'carbonif', paleoEnv:'East European Warm Crinoid-Brachiopod Shoal', modernOutcrop:'Podolsk, Moscow Basin', regionIndex:4, lithology:'White Fusulinid-Crinoid Grainstone', lithStyle:'chalk', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Permian
+  { id:'karoo_beaufort', intervalId:'permian', paleoEnv:'Southern Gondwanan Semi-Arid Floodplain', modernOutcrop:'Karoo Basin, South Africa', regionIndex:6, lithology:'Caliche-Nodular Purple Mudstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'glass_mts', intervalId:'permian', paleoEnv:'Delaware Basin Sponge-Brachiopod Reef', modernOutcrop:'Guadalupe Mountains, West Texas', regionIndex:0, lithology:'Silicified Reef Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'bowen_glossop', intervalId:'permian', paleoEnv:'High-Latitude Gondwanan Glossopteris Mire', modernOutcrop:'Bowen Basin, Queensland, Australia', regionIndex:8, lithology:'Tuffaceous Coal Siltstone', lithStyle:'coal', salinity:'terrestrial', isAmber:false, isLagerstatte:false },
+  { id:'transantarctic_perm', intervalId:'permian', paleoEnv:'Polar Gondwanan Deciduous Swamp Forest', modernOutcrop:'Beardmore Glacier, Antarctica', regionIndex:9, lithology:'Permian Carbonaceous Shale', lithStyle:'coal', salinity:'terrestrial', isAmber:false, isLagerstatte:false },
+  { id:'meishan', intervalId:'permian', paleoEnv:'Paleo-Tethys Carbonate Ramp (P–Tr GSSP)', modernOutcrop:'Meishan, Zhejiang, China', regionIndex:1, lithology:'Cherty Ash-Bedded Limestone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'irui_mangrullo', intervalId:'permian', paleoEnv:'Paraná Intracratonic Mesosaur Sea', modernOutcrop:'Paraná Basin, Southern Brazil', regionIndex:3, lithology:'Bituminous Laminated Shale', lithStyle:'blackShale', salinity:'brackish', isAmber:false, isLagerstatte:true },
+
+  // Triassic
+  { id:'monte_san_giorgio', intervalId:'triassic', paleoEnv:'Western Tethys Anoxic Carbonate Lagoon', modernOutcrop:'Ticino / Lombardy Alps, Europe', regionIndex:2, lithology:'Bituminous Laminite Dolostone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'ischigualasto', intervalId:'triassic', paleoEnv:'SW Pangaean Seasonal Volcaniclastic River', modernOutcrop:'Valle de la Luna, San Juan, Argentina', regionIndex:3, lithology:'Tuffaceous Fluvial Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'guanling', intervalId:'triassic', paleoEnv:'Eastern Tethys Stagnant Outer Basin', modernOutcrop:'Guanling, Guizhou, China', regionIndex:1, lithology:'Black Micritic Limestone', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'chinle', intervalId:'triassic', paleoEnv:'Tropical Monsoonal Conifer River System', modernOutcrop:'Petrified Forest, Arizona', regionIndex:0, lithology:'Agatized Volcaniclastic Mudstone', lithStyle:'chert', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'katberg', intervalId:'triassic', paleoEnv:'Post-Extinction Drought-Stricken Plain', modernOutcrop:'Eastern Cape, Karoo, South Africa', regionIndex:6, lithology:'Drought-Cracked Red Siltstone', lithStyle:'sandstone', salinity:'terrestrial', isAmber:false, isLagerstatte:false },
+
+  // Jurassic
+  { id:'solnhofen', intervalId:'jurassic', paleoEnv:'Franconian Back-Reef Hypersaline Lagoon', modernOutcrop:'Solnhofen–Eichstätt, Bavaria, Germany', regionIndex:2, lithology:'Lithographic Plattenkalk Limestone', lithStyle:'chalk', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'posidonia', intervalId:'jurassic', paleoEnv:'Toarcian OAE Anoxic Epicontinental Sea', modernOutcrop:'Holzmaden, Baden-Württemberg, Germany', regionIndex:2, lithology:'Bituminous Posidonia Oil Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'morrison', intervalId:'jurassic', paleoEnv:'Seasonal Savannah-Floodplain Braided Channels', modernOutcrop:'Colorado Plateau, Western USA', regionIndex:0, lithology:'Fluvial Cross-Bedded Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'yanliao', intervalId:'jurassic', paleoEnv:'Cool-Temperate Volcanic Montane Lake', modernOutcrop:'Daohugou, Inner Mongolia–Liaoning', regionIndex:1, lithology:'Tuffaceous Lacustrine Paper-Shale', lithStyle:'limestone', salinity:'freshwater_lacustrine', isAmber:false, isLagerstatte:true },
+  { id:'tendaguru', intervalId:'jurassic', paleoEnv:'East Gondwanan Tidally Influenced Coastal Plain', modernOutcrop:'Lindi Region, Southeastern Tanzania', regionIndex:6, lithology:'Calcareous Estuarine Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'hanson_ant', intervalId:'jurassic', paleoEnv:'High-Latitude Gondwanan Rift Woodland', modernOutcrop:'Mt. Kirkpatrick, Antarctica', regionIndex:9, lithology:'Tuffaceous Siltstone', lithStyle:'sandstone', salinity:'terrestrial', isAmber:false, isLagerstatte:false },
+  { id:'vaca_muerta', intervalId:'jurassic', paleoEnv:'Neuquén Back-Arc Anoxic Marine Embayment', modernOutcrop:'Neuquén Basin, Patagonia, Argentina', regionIndex:3, lithology:'Calcareous Concretionary Black Shale', lithStyle:'blackShale', salinity:'marine', isAmber:false, isLagerstatte:false },
+
+  // Cretaceous
+  { id:'jehol_yixian', intervalId:'cretaceous', paleoEnv:'Rift-Valley Volcanic Conifer Maar Lake', modernOutcrop:'Sihetun, Liaoning, NE China', regionIndex:1, lithology:'Tuffaceous Laminated Lacustrine Shale', lithStyle:'limestone', salinity:'freshwater_lacustrine', isAmber:false, isLagerstatte:true },
+  { id:'burmite', intervalId:'cretaceous', paleoEnv:'West Burma Tropical Coastal Araucarian Forest', modernOutcrop:'Hukawng Valley, Northern Myanmar', regionIndex:7, lithology:'Cenomanian Burmite Amber', lithStyle:'amber', salinity:'terrestrial', isAmber:true, isLagerstatte:true },
+  { id:'niobrara', intervalId:'cretaceous', paleoEnv:'Western Interior Warm Pelagic Chalk Seaway', modernOutcrop:'Smoky Hill, Western Kansas', regionIndex:0, lithology:'Coccolith Pelagic Chalk', lithStyle:'chalk', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'hell_creek', intervalId:'cretaceous', paleoEnv:'Subtropical Sub-Andean/Laramide Coastal Plain', modernOutcrop:'Hell Creek, Montana–Dakotas', regionIndex:0, lithology:'Fluvial Mudstone & Channel Sand', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'kem_kem', intervalId:'cretaceous', paleoEnv:'North African Giant Braided River Delta', modernOutcrop:'Tafilalt, Southeastern Morocco', regionIndex:5, lithology:'Ferruginous Cross-Bedded Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'santana', intervalId:'cretaceous', paleoEnv:'South Atlantic Rift Hypersaline Lagoon', modernOutcrop:'Araripe Basin, Ceará, NE Brazil', regionIndex:3, lithology:'3D Early-Diagenetic Carbonate Nodule', lithStyle:'siderite', salinity:'brackish', isAmber:false, isLagerstatte:true },
+  { id:'yezo', intervalId:'cretaceous', paleoEnv:'Northwest Pacific Forearc Outer Shelf', modernOutcrop:'Mikasa, Hokkaido, Japan', regionIndex:1, lithology:'Calcareous Ammonite Concretion', lithStyle:'siderite', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'chubut_patagonia', intervalId:'cretaceous', paleoEnv:'Patagonian Braided Floodplain & Nesting Ground', modernOutcrop:'Neuquén–Chubut, Argentina', regionIndex:3, lithology:'Oxidized Fluvial Red Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+
+  // Cenozoic
+  { id:'messel', intervalId:'cenozoic', paleoEnv:'Eocene Subtropical Meromictic Maar Crater Lake', modernOutcrop:'Messel Pit, Hesse, Germany', regionIndex:2, lithology:'Bituminous Oil Shale', lithStyle:'blackShale', salinity:'freshwater_lacustrine', isAmber:false, isLagerstatte:true },
+  { id:'baltic_amber', intervalId:'cenozoic', paleoEnv:'Eocene Fennoscandian Conifer Resin Forest', modernOutcrop:'Samland Peninsula, Baltic Coast', regionIndex:2, lithology:'Eocene Succinite Baltic Amber', lithStyle:'amber', salinity:'terrestrial', isAmber:true, isLagerstatte:true },
+  { id:'green_river', intervalId:'cenozoic', paleoEnv:'Eocene Intermontane Alkaline Lake System', modernOutcrop:'Fossil Butte, Wyoming', regionIndex:0, lithology:'Kerogen Laminated Buff Marlstone', lithStyle:'chalk', salinity:'freshwater_lacustrine', isAmber:false, isLagerstatte:true },
+  { id:'wadi_al_hitan', intervalId:'cenozoic', paleoEnv:'Tethyan Shallow Mangrove & Nummulite Shelf', modernOutcrop:'Fayum Depression, Northern Egypt', regionIndex:5, lithology:'Glauconitic Calcareous Sandstone', lithStyle:'sandstone', salinity:'marine', isAmber:false, isLagerstatte:false },
+  { id:'pisco', intervalId:'cenozoic', paleoEnv:'Humboldt Coastal Upwelling Diatom Basin', modernOutcrop:'Ica Desert, Pisco Basin, Peru', regionIndex:3, lithology:'Tuffaceous Diatomite & Dolomite Nodule', lithStyle:'chalk', salinity:'marine', isAmber:false, isLagerstatte:true },
+  { id:'siwalik', intervalId:'cenozoic', paleoEnv:'Himalayan Foreland Monsoonal Megafan', modernOutcrop:'Potwar–Siwalik Hills, South Asia', regionIndex:7, lithology:'Fluvial Conglomeratic Sandstone', lithStyle:'sandstone', salinity:'freshwater_fluvial', isAmber:false, isLagerstatte:false },
+  { id:'la_brea', intervalId:'cenozoic', paleoEnv:'Pleistocene Coastal Hydrocarbon Asphalt Seep', modernOutcrop:'Rancho La Brea / Beringia Permafrost', regionIndex:0, lithology:'Bituminous Asphalt-Saturated Sand', lithStyle:'asphalt', salinity:'terrestrial', isAmber:false, isLagerstatte:true },
+  { id:'seymour_ant', intervalId:'cenozoic', paleoEnv:'Warm Eocene High-Latitude Antarctic Estuary', modernOutcrop:'La Meseta, Seymour Island, Antarctica', regionIndex:9, lithology:'Glauconitic Shelly Siltstone', lithStyle:'limestone', salinity:'marine', isAmber:false, isLagerstatte:false },
+];
