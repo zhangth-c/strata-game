@@ -1,4 +1,3 @@
-import { CURATED_TAXA } from './data/curatedTaxa.ts';
 import { RARITY_META, TOTAL_SPECIES } from './data/epochs.ts';
 import type { RarityTier, SpecimenCard } from './data/types.ts';
 import { decodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
@@ -504,8 +503,8 @@ function openScienceAndOddsModal(): void {
       <p style="font-size:12px; color:var(--ink-1); margin-top:0;">
         ${
           zh
-            ? `<strong>地层志：五十亿分之一</strong> 将 <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> 中的每一个物种编号双射至跨越 40 亿年的地球生命史，融合 Foote &amp; Sepkoski 埋藏学保存率滤波、Payne 大气氧分压（<em>p</em>O<sub>2</sub>）体型上限、Bambach 生态空间矩阵以及 ${CURATED_TAXA.length} 种古生物学数据库（PBDB）真实经典正模物种。`
-            : `<strong>STRATA: 1 in 5 Billion</strong> maps every integer species ID in <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> bijectively across 4.0 Gyr of Earth history using Foote &amp; Sepkoski preservation filters, Payne <em>p</em>O<sub>2</sub> biovolume ceilings, Bambachian ecospace guilds, and ${CURATED_TAXA.length} real Paleobiology Database (PBDB) holotype species.`
+            ? `<strong>地层志：五十亿分之一</strong> 将 <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> 中的每一个物种编号双射至跨越 40 亿年的地球生命史，融合 Foote &amp; Sepkoski 埋藏学保存率滤波、Payne 大气氧分压（<em>p</em>O<sub>2</sub>）体型上限、Bambach 生态空间矩阵以及古生物学数据库（PBDB）真实经典正模物种。`
+            : `<strong>STRATA: 1 in 5 Billion</strong> maps every integer species ID in <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> bijectively across 4.0 Gyr of Earth history using Foote &amp; Sepkoski preservation filters, Payne <em>p</em>O<sub>2</sub> biovolume ceilings, Bambachian ecospace guilds, and real Paleobiology Database (PBDB) holotype species.`
         }
       </p>
 
@@ -1409,7 +1408,7 @@ function renderBinderView(main: HTMLElement): void {
         <option value="all" ${binderSpecialFilter === 'all' ? 'selected' : ''}>${zh ? '全部馆藏标本' : 'All Specimens'}</option>
         <option value="fav" ${binderSpecialFilter === 'fav' ? 'selected' : ''}>${zh ? '★ 星标典藏' : '★ Favorites'}</option>
         <option value="curated" ${binderSpecialFilter === 'curated' ? 'selected' : ''}>${
-    zh ? `PBDB 经典正模 (${curatedOwned}/${CURATED_TAXA.length})` : `PBDB Holotypes (${curatedOwned}/${CURATED_TAXA.length})`
+    zh ? `PBDB 经典正模 (${curatedOwned.toLocaleString()})` : `PBDB Iconic Taxa (${curatedOwned.toLocaleString()})`
   }</option>
         <option value="grade4" ${binderSpecialFilter === 'grade4' ? 'selected' : ''}>${zh ? '4级特异埋藏标本' : 'Grade 4 Konservat'}</option>
         <option value="living" ${binderSpecialFilter === 'living' ? 'selected' : ''}>${zh ? '现存活化石谱系' : 'Extant Living Fossils'}</option>
@@ -1426,8 +1425,8 @@ function renderBinderView(main: HTMLElement): void {
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:var(--ink-2);">
       <span>${
         zh
-          ? `共筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件标本图版 · PBDB 经典代表种：<strong>${curatedOwned}/${CURATED_TAXA.length}</strong>`
-          : `Showing <strong>${filtered.length.toLocaleString()}</strong> specimen plates · PBDB Iconic Taxa: <strong>${curatedOwned}/${CURATED_TAXA.length}</strong>`
+          ? `共筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件标本图版 · PBDB 经典代表种：<strong>${curatedOwned.toLocaleString()}</strong>`
+          : `Showing <strong>${filtered.length.toLocaleString()}</strong> specimen plates · PBDB Iconic Taxa: <strong>${curatedOwned.toLocaleString()}</strong>`
       }</span>
       <div style="display:flex; gap:6px; align-items:center;">
         <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
