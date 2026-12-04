@@ -7,5 +7,6 @@ export default defineConfig({
     outDir: 'dist',
     assetsInlineLimit: 100000,
     cssCodeSplit: false,
+    chunkSizeWarningLimit: 2500,
   },
 });
