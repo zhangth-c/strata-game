@@ -48,6 +48,33 @@ function formatOddsRank(rank: number, lang: Lang): string {
   return pct < 1 ? `Top ${pct.toFixed(2)}%` : `Top ${Math.round(pct)}%`;
 }
 
+const AXIS_EXPLANATIONS: Record<string, { zh: string; en: string }> = {
+  biovolume: {
+    zh: '衡量成体三维体积与体重规模。受所处地质年代大气含氧量上限与支系体型演化共同塑造，越接近巨型极值评分越高。',
+    en: 'Measures adult 3D body volume and mass relative to geological oxygen ceilings and clade allometry—giants score highest.',
+  },
+  persistence: {
+    zh: '衡量物种在地层记录中从首现（FAD）到末现（LAD）延续的百万年跨度。穿越环境剧变与大灭绝的长寿谱系得分最高。',
+    en: 'Measures stratigraphic lifespan from first to last appearance (FAD–LAD)—long-ranging survivors score highest.',
+  },
+  preservation: {
+    zh: '衡量化石从散落微体/单齿（0级）到软躯体印痕/三维琥珀（4级）的保存完整度；极易腐烂的无矿化生物若完整留存将获极高加成。',
+    en: 'Grades taphonomic fidelity from isolated shards/teeth (G0) to soft-tissue/amber inclusions (G4), with bonus weight for fragile unmineralized clades.',
+  },
+  abundance: {
+    zh: '衡量该物种在远古生物圈中的种群丰度与跨大陆沉积盆地分布广度；广布全球多盆地的标准化石得分更高。',
+    en: 'Reflects ancient population density and multi-basin geographic spread—cosmopolitan index fossils score highest.',
+  },
+  ecospace: {
+    zh: '综合栖息空间高度、主动运动能力与食物链营养级；高速巡航游泳/飞行者及顶级掠食者得分最高。',
+    en: 'Combines tiering, active motility, and trophic level—pelagic/aerial cruisers and apex predators score highest.',
+  },
+  distinctiveness: {
+    zh: '衡量身体构型（Bauplan）的演化独创性与稀缺度；孤立早期干群、奇异演化实验支系或身兼多项特化性状者得分最高。',
+    en: 'Captures morphological and evolutionary uniqueness—isolated stem lineages, bizarre bauplans, and multi-trait specialists score highest.',
+  },
+};
+
 function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
   const cx = 95;
   const cy = 90;
@@ -73,7 +100,7 @@ function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
     spokes += `<line x1="${cx}" y1="${cy}" x2="${xEnd.toFixed(1)}" y2="${yEnd.toFixed(1)}" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" />`;
     const [lx, ly] = pt(i, 1.25);
     const lbl = lang === 'zh' ? (AXIS_NAMES_ZH[ax.key]?.short ?? ax.name) : (shortEn[i] ?? ax.name.slice(0, 3));
-    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="${lang === 'zh' ? '10.5' : '9.5'}" font-weight="800" fill="currentColor" opacity="0.88">${lbl}</text>`;
+    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" data-radar-axis="${i}" style="cursor:pointer;" text-anchor="middle" font-size="${lang === 'zh' ? '10.5' : '9.5'}" font-weight="800" fill="currentColor" opacity="0.9">${lbl}</text>`;
   });
 
   const dataPoly = card.axes
@@ -173,21 +200,50 @@ export function mountSpecimenPlate(
       </dl>
 
       <div class="radar-panel">
+        <div class="radar-head">
+          <span class="radar-hint">${zh ? '点击任意维度展开评分详解' : 'Click any axis to expand'}</span>
+          <button type="button" class="radar-expand-btn" data-role="toggle-all-axes">${
+            zh ? '展开全部' : 'Expand All'
+          }</button>
+        </div>
         ${buildRadarSvg(card, lang)}
         <div class="axes-bars">
           ${card.axes
-            .map(
-              ax => `
-            <div class="axis-row" title="${escapeHtml(ax.detail)} (${formatOddsRank(ax.rank, lang)})">
-              <span>${escapeHtml(ax.name)}</span>
-              <strong style="color:${tierColors[ax.tier]}; text-align:right;">${ax.score}</strong>
-              <div class="axis-bar-track">
-                <div class="axis-bar-fill" style="width:${Math.min(100, Math.round((ax.score / 160) * 100))}%; background:${tierColors[ax.tier]}"></div>
-              </div>
-            </div>
-          `
-            )
+            .map((ax, idx) => {
+              const axTierKey = RARITY_META[ax.tier]?.key ?? 'N';
+              const explain = AXIS_EXPLANATIONS[ax.key]
+                ? zh
+                  ? AXIS_EXPLANATIONS[ax.key].zh
+                  : AXIS_EXPLANATIONS[ax.key].en
+                : '';
+              return `
+                <div class="axis-item" data-axis-item="${idx}">
+                  <button type="button" class="axis-row" data-axis-toggle="${idx}" aria-expanded="false">
+                    <span><span class="axis-chevron" data-axis-chev="${idx}">▸</span>${escapeHtml(ax.name)}</span>
+                    <strong style="color:${tierColors[ax.tier]}; text-align:right;">${ax.score}</strong>
+                    <div class="axis-bar-track">
+                      <div class="axis-bar-fill" style="width:${Math.min(100, Math.round((ax.score / 160) * 100))}%; background:${tierColors[ax.tier]}"></div>
+                    </div>
+                  </button>
+                  <div class="axis-detail-drawer">
+                    <div style="margin-bottom:3px;">
+                      <span class="tier-${ax.tier}" style="font-weight:900; padding:0 4px; border:1px solid currentColor; font-size:10px;">${axTierKey}</span>
+                      <strong style="color:var(--ink-0); margin-left:4px;">${escapeHtml(ax.detail)}</strong>
+                      <span style="color:var(--brass); margin-left:6px;">(${formatOddsRank(ax.rank, lang)})</span>
+                    </div>
+                    <div>${escapeHtml(explain)}</div>
+                  </div>
+                </div>
+              `;
+            })
             .join('')}
+        </div>
+        <div class="radar-formula-note" data-role="formula-note">
+          ${
+            zh
+              ? `综合评分（<strong>${card.score}</strong>）由全部六维稀有排位与高阶演化词条共同折算（100=R · 120=SR · 140=SSR · 160+=UR）。`
+              : `Total Score (<strong>${card.score}</strong>) combines all 6 axis ranks plus rare adaptation traits (100=R · 120=SR · 140=SSR · 160+=UR).`
+          }
         </div>
       </div>
     </section>
@@ -266,6 +322,49 @@ export function mountSpecimenPlate(
   });
   tiltWrap.addEventListener('pointerleave', () => {
     tiltWrap.style.transform = 'none';
+  });
+
+  // 6-Axis Expandable Dimension Explanations
+  const axisItems = Array.from(el.querySelectorAll<HTMLElement>('[data-axis-item]'));
+  const toggleAllBtn = el.querySelector<HTMLButtonElement>('[data-role="toggle-all-axes"]')!;
+  const formulaNote = el.querySelector<HTMLElement>('[data-role="formula-note"]')!;
+
+  const syncAxisUi = () => {
+    let openCount = 0;
+    axisItems.forEach((item, idx) => {
+      const isOpen = item.classList.contains('expanded');
+      if (isOpen) openCount += 1;
+      const chev = el.querySelector<HTMLElement>(`[data-axis-chev="${idx}"]`);
+      const btn = el.querySelector<HTMLButtonElement>(`[data-axis-toggle="${idx}"]`);
+      if (chev) chev.textContent = isOpen ? '▾' : '▸';
+      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    });
+    const allOpen = openCount === axisItems.length;
+    toggleAllBtn.textContent = allOpen ? (zh ? '收起全部' : 'Collapse All') : zh ? '展开全部' : 'Expand All';
+    formulaNote.classList.toggle('visible', openCount > 0);
+  };
+
+  const toggleSingleAxis = (idx: number) => {
+    const item = axisItems[idx];
+    if (!item) return;
+    sfx.nav();
+    item.classList.toggle('expanded');
+    syncAxisUi();
+  };
+
+  el.querySelectorAll<HTMLButtonElement>('[data-axis-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => toggleSingleAxis(Number(btn.dataset.axisToggle)));
+  });
+
+  el.querySelectorAll<SVGElement>('[data-radar-axis]').forEach(lbl => {
+    lbl.addEventListener('click', () => toggleSingleAxis(Number(lbl.dataset.radarAxis)));
+  });
+
+  toggleAllBtn.addEventListener('click', () => {
+    sfx.nav();
+    const shouldOpen = axisItems.some(it => !it.classList.contains('expanded'));
+    axisItems.forEach(it => it.classList.toggle('expanded', shouldOpen));
+    syncAxisUi();
   });
 
   // Tag description inspector

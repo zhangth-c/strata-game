@@ -714,6 +714,35 @@ select {
   align-items: center;
 }
 
+.radar-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.radar-hint {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.radar-expand-btn {
+  background: var(--bg-1);
+  border: 1px solid var(--line-hi);
+  color: var(--brass);
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.radar-expand-btn:hover {
+  border-color: var(--brass);
+}
+
 .axes-bars {
   width: 100%;
   display: grid;
@@ -721,12 +750,68 @@ select {
   margin-top: 6px;
 }
 
+.axis-item {
+  border: 1px solid transparent;
+  background: transparent;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.axis-item.expanded {
+  border-color: var(--line-hi);
+  background: var(--bg-1);
+}
+
 .axis-row {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
   display: grid;
-  grid-template-columns: 96px 34px 1fr;
+  grid-template-columns: 104px 34px 1fr;
   align-items: center;
   gap: 6px;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.axis-row:hover {
+  background: rgba(224, 166, 70, 0.08);
+}
+
+.axis-chevron {
+  display: inline-block;
+  width: 11px;
+  color: var(--brass);
+  font-weight: 900;
+}
+
+.axis-detail-drawer {
+  display: none;
+  padding: 6px 8px 8px;
+  border-top: 1px dashed var(--line);
   font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-1);
+}
+
+.axis-item.expanded .axis-detail-drawer {
+  display: block;
+}
+
+.radar-formula-note {
+  display: none;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: var(--bg-1);
+  border-left: 3px solid var(--brass);
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+
+.radar-formula-note.visible {
+  display: block;
 }
 
 .axis-bar-track {
