@@ -121,6 +121,12 @@ export const PACK_KINDS: Record<string, PackKindDef> = {
   pyriteNodule:    { id:'pyriteNodule', name:'Auriferous Pyrite Replacement Nodule', subtitle:'Fool’s-gold soft-tissue limbs, sutures & crinoids', shelf:'gold', noduleStyle:'blackShale', minGrade:4, morphFilter:['trilobite_camb','trilobite_post','ammonoid','crinoid','graptolite'], weights:[0, 180, 240, 55, 8], defaultCards:2 },
   lazarusVault:    { id:'lazarusVault', name:'Bradytelic Living-Fossil Vault', subtitle:'Coelacanths, lamp shells, ginkgos & dawn redwoods', shelf:'gold', noduleStyle:'geode', minGrade:3, morphFilter:['osteichthyes','productid','nautiloid','chelicerate','plant'], weights:[0, 80, 260, 75, 14], defaultCards:1 },
   screenWash:      { id:'screenWash', name:'8× Microfossil Screen-Wash Sieve', subtitle:'8 acid-sieved microfossils, conodonts & tiny teeth', shelf:'blue', noduleStyle:'chert', morphFilter:['radiolarian','foram_paleo','foram_modern','conodont_agnatha','bryozoa_ssfs','synapsid'], weights:[450, 380, 90, 12, 2], defaultCards:8 },
+
+  // 4 Modern & Near-Modern Biosphere Expansion Packs
+  modernBio:         { id:'modernBio', name:'Living Biosphere Core', subtitle:'Extant wildlife, giant flora & Holocene survivors', shelf:'blue', noduleStyle:'limestone', intervalFilter:['modern'], weights:[150, 440, 145, 25, 5], defaultCards:3 },
+  anthropocene:      { id:'anthropocene', name:'Human Origins & Anthropocene Slab', subtitle:'Homo sapiens, hominins, primates & hearth fauna', shelf:'purple', noduleStyle:'sandstone', intervalFilter:['modern','cenozoic'], morphFilter:['synapsid','avialae','ichnofossil','plant'], weights:[80, 390, 170, 30, 6], defaultCards:2 },
+  modernOcean:       { id:'modernOcean', name:'Living Abyss & Coral Reef Core', subtitle:'Blue whales, great whites, giant squids & reefs', shelf:'blue', noduleStyle:'chalk', intervalFilter:['modern'], morphFilter:['synapsid','chondrichthyes','osteichthyes','coral_modern','nautiloid','bivalve','gastropod','turtle_croc','chelicerate','bryozoa_ssfs'], weights:[150, 440, 145, 24, 4], defaultCards:3 },
+  holoceneSubfossil: { id:'holoceneSubfossil', name:'Holocene Peat & Cave Subfossil', subtitle:'Near-modern island, cave & peatland subfossils', shelf:'normal', noduleStyle:'coal', intervalFilter:['modern'], defaultCards:3 },
 };
 
 // Add 10 Regional Bedrock Packs dynamically
@@ -175,7 +181,11 @@ export function drawFromPackKind(
     : [0, 0.30, 0.54, 0.76, 0.90][targetTier];
   if (cryptoUniform() < curatedChance) {
     const matchesPackFilters = (t: (typeof CURATED_TAXA)[number]): boolean => {
-      if (kind.intervalFilter && !kind.intervalFilter.includes(t.intervalId)) return false;
+      if (kind.intervalFilter) {
+        const inInterval = kind.intervalFilter.includes(t.intervalId);
+        const inModernBiosphere = kind.intervalFilter.includes('modern') && (!t.extinct || t.ladMa <= 0.015);
+        if (!inInterval && !inModernBiosphere) return false;
+      }
       if (kind.regionFilter !== undefined && t.regionIndex !== kind.regionFilter) return false;
       if (kind.morphFilter && !kind.morphFilter.includes(t.morphogroup)) return false;
       if (kind.amberMode && t.lithStyle !== 'amber') return false;

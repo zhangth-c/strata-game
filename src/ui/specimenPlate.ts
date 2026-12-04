@@ -3,6 +3,9 @@ import type { SpecimenCard } from '../data/types.ts';
 import {
   AXIS_NAMES_ZH,
   ERA_ZH,
+  formatMaSpanEn,
+  formatMaSpanZh,
+  formatMyrZh,
   GUILD_ZH,
   localizeSpecimen,
   RARITY_META_ZH,
@@ -138,16 +141,16 @@ export function mountSpecimenPlate(
   const el = document.createElement('article');
   el.className = `specimen-plate tier-border-${card.tier} reveal-Flash`;
 
-  const commonPart = card.commonName ? ` · <strong style="color:var(--ink-0)">${escapeHtml(card.commonName)}</strong>` : '';
-  const statusDagger = card.extinct ? '† ' : zh ? '现存 · ' : ' extant · ';
+  const primaryTitle = card.commonName || card.binomial;
+  const statusDagger = card.extinct ? '† ' : zh ? '🌿 现存 · ' : '🌿 Extant · ';
   const eraDisp = zh ? (ERA_ZH[card.era] ?? card.era) : card.era;
 
   el.innerHTML = `
     <div class="ics-ribbon" style="background:${escapeHtml(card.icsColor)}"></div>
     <header class="plate-top-bar">
       <div>
-        <h2 class="binomial-heading">${card.extinct ? '† ' : ''}${escapeHtml(card.binomial)}</h2>
-        <div class="authority-line">${escapeHtml(card.authority)}${commonPart} · ${zh ? '编号' : 'Specimen'} <code>#${card.speciesId.toLocaleString()}</code> (G${card.grade})</div>
+        <h2 class="plate-common-heading">${escapeHtml(primaryTitle)}</h2>
+        <div class="authority-line">${card.extinct ? '† ' : '🌿 '}<em class="binomial-sub-em">${escapeHtml(card.binomial)}</em> · ${escapeHtml(card.authority)} · ${zh ? '编号' : 'Specimen'} <code>#${card.speciesId.toLocaleString()}</code> (G${card.grade})</div>
         <div class="breadcrumb-line">${escapeHtml(card.breadcrumb)}</div>
       </div>
       <div class="rarity-score-box">
@@ -166,7 +169,7 @@ export function mountSpecimenPlate(
       </div>
       <div class="slab-badges-overlay">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <span class="pill-chip" style="border-left:4px solid ${escapeHtml(card.icsColor)}">${escapeHtml(card.period)} · ${card.fadMa}–${card.ladMa} ${zh ? '百万年前' : 'Ma'}</span>
+          <span class="pill-chip" style="border-left:4px solid ${escapeHtml(card.icsColor)}">${escapeHtml(card.period)} · ${escapeHtml(zh ? formatMaSpanZh(card.fadMa, card.ladMa) : formatMaSpanEn(card.fadMa, card.ladMa))}</span>
           <span class="pill-chip">${escapeHtml(card.gradeLabel)}</span>
           ${opts.isNew ? `<span class="pill-chip pill-new">${zh ? '新收录图版' : 'NEW CATALOG ENTRY'}</span>` : ''}
           ${card.isCurated ? `<span class="pill-chip pill-holotype">${zh ? 'PBDB 经典正模种' : 'PBDB ICONIC TAXON'}</span>` : ''}
@@ -180,7 +183,7 @@ export function mountSpecimenPlate(
     <section class="plate-body-grid">
       <dl class="meta-dl">
         <dt>${zh ? '年代地层' : 'Chronology'}</dt>
-        <dd>${escapeHtml(eraDisp)} · ${escapeHtml(card.stage)}（${zh ? `延续 ${card.durationMyr} 百万年` : `${card.durationMyr} Myr span`}）</dd>
+        <dd>${escapeHtml(eraDisp)} · ${escapeHtml(card.stage)}（${escapeHtml(zh ? `延续 ${formatMyrZh(card.durationMyr)}` : `${card.durationMyr} Myr span`)}）</dd>
         <dt>${zh ? '古沉积环境' : 'Paleolocality'}</dt>
         <dd>${escapeHtml(card.paleoLocality)}</dd>
         <dt>${zh ? '现代出露地' : 'Modern Outcrop'}</dt>

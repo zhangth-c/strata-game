@@ -11,7 +11,7 @@ import {
 import type { RarityTier, SpecimenCard } from './data/types.ts';
 import { decodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, LEVEL_CELLS, parsePackKey } from './engine/packs.ts';
-import { localizeSpecimen, RARITY_META_ZH } from './i18n/paleoZh.ts';
+import { formatMaEn, formatMaZh, localizeSpecimen, RARITY_META_ZH } from './i18n/paleoZh.ts';
 import { CUP_GRADE_NAMES_ZH, localizePackKind, localizeTrophyTrack } from './i18n/uiZh.ts';
 import {
   addPackToQueue,
@@ -102,9 +102,25 @@ let previewGlowTier: RarityTier = 0;
 let isCleaving = false;
 let benchTick = 0;
 
-// Binder filter & view-mode state
+// Binder filter, grid-density & view-mode state
 type BinderViewMode = 'grid' | 'categories' | 'phylogeny' | 'bedrock';
+type BinderGridSize = 'large' | 'medium' | 'small';
+const GRID_SIZE_STORAGE_KEY = 'strata_grid_size_v1';
+const GRID_PAGE_SIZES: Record<BinderGridSize, number> = {
+  large: 24,
+  medium: 36,
+  small: 60,
+};
 let binderViewMode: BinderViewMode = 'grid';
+let binderGridSize: BinderGridSize = (() => {
+  try {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(GRID_SIZE_STORAGE_KEY) : null;
+    if (saved === 'small' || saved === 'medium' || saved === 'large') return saved;
+  } catch {
+    // ignore
+  }
+  return 'large';
+})();
 let binderCategoryDim: CategoryDimension = 'matrix';
 let binderQuery = '';
 let binderTierFilter = 'all';
@@ -116,7 +132,6 @@ let binderSpecialFilter = 'all';
 let binderSort = 'acquired';
 let binderSortAsc = false; // false = descending (highest/newest/oldest-Ma first), true = ascending (lowest/earliest/youngest-Ma first)
 let binderPage = 0;
-const BINDER_PAGE_SIZE = 24;
 
 const appRoot = document.getElementById('app')!;
 const toastStack = document.createElement('div');
@@ -1357,8 +1372,8 @@ function renderMarketView(main: HTMLElement): void {
       <p style="color:var(--ink-1); max-width:460px; margin:0 auto 14px;">
         ${
           zh
-            ? '先在露头工作台劈开几枚初始结核，将地层勘探等级提升至 <strong>Lv.2</strong>，即可免费领取每 5 分钟刷新的野外坡积结核与每 15 分钟轮换的全球特异埋藏岩包！'
-            : 'Split a few starter nodules on the Outcrop Bench to charge your Stratigraphic Core to <strong>Lv. 2</strong> and unlock free 5-minute Field Talus restocks and 15-minute global Lagerstätte rotations!'
+            ? '先在露头工作台劈开几枚初始结核，将地层勘探等级提升至 <strong>Lv.2</strong>，即可免费领取每 2 分钟刷新的野外坡积结核与每 5 分钟轮换的全球特异埋藏岩包！'
+            : 'Split a few starter nodules on the Outcrop Bench to charge your Stratigraphic Core to <strong>Lv. 2</strong> and unlock free 2-minute Field Talus restocks and 5-minute global Lagerstätte rotations!'
         }
       </p>
       <button type="button" class="px-btn primary" data-go-bench="1">${zh ? '← 返回露头工作台' : '← Back to Outcrop Bench'}</button>
@@ -1402,7 +1417,7 @@ function renderMarketView(main: HTMLElement): void {
           <canvas class="pixel-canvas" data-supply-canvas="talus"></canvas>
           <div style="flex:1; min-width:0;">
             <div style="font-weight:800; font-size:15px;">${zh ? '5× 野外坡积结核' : '5× Field Talus Nodules'}</div>
-            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${zh ? '每 5 分钟免费补充一次' : 'Restocks every 5 minutes'}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${zh ? '每 2 分钟免费补充一次' : 'Restocks every 2 minutes'}</div>
             <button type="button" class="px-btn ${talusReady ? 'primary' : ''}" data-role="claim-talus" ${talusReady ? '' : 'disabled'}>
               ${
                 talusReady
@@ -1671,6 +1686,7 @@ function renderBinderView(main: HTMLElement): void {
       if (binderSpecialFilter === 'curated' && !c.isCurated) return false;
       if (binderSpecialFilter === 'grade4' && c.grade !== 4) return false;
       if (binderSpecialFilter === 'living' && c.extinct) return false;
+      if (binderSpecialFilter === 'modern' && c.intervalId !== 'modern' && c.extinct && c.ladMa > 0.015) return false;
       if (qTokens.length > 0) {
         const hay = getSpecimenBilingualSearchText(c);
         for (const tok of qTokens) {
@@ -1801,7 +1817,8 @@ function renderBinderView(main: HTMLElement): void {
     zh ? `PBDB 经典正模 (${curatedOwned.toLocaleString()})` : `PBDB Iconic Taxa (${curatedOwned.toLocaleString()})`
   }</option>
         <option value="grade4" ${binderSpecialFilter === 'grade4' ? 'selected' : ''}>${zh ? '4级特异埋藏标本' : 'Grade 4 Konservat'}</option>
-        <option value="living" ${binderSpecialFilter === 'living' ? 'selected' : ''}>${zh ? '现存活化石谱系' : 'Extant Living Fossils'}</option>
+        <option value="living" ${binderSpecialFilter === 'living' ? 'selected' : ''}>${zh ? '🌿 现存物种与活化石' : '🌿 Extant & Living Species'}</option>
+        <option value="modern" ${binderSpecialFilter === 'modern' ? 'selected' : ''}>${zh ? '🌍 全新世–现代生物圈' : '🌍 Holocene–Modern Biosphere'}</option>
       </select>
 
       ${
@@ -1810,17 +1827,17 @@ function renderBinderView(main: HTMLElement): void {
         <select class="px-select" data-role="sort">
           <option value="acquired" ${binderSort === 'acquired' ? 'selected' : ''}>${zh ? '排序：收录时间' : 'Sort: Collected'}</option>
           <option value="score" ${binderSort === 'score' ? 'selected' : ''}>${zh ? '排序：综合评分' : 'Sort: Score'}</option>
-          <option value="age" ${binderSort === 'age' ? 'selected' : ''}>${zh ? '排序：地质年代 (Ma)' : 'Sort: Age (FAD Ma)'}</option>
-          <option value="duration" ${binderSort === 'duration' ? 'selected' : ''}>${zh ? '排序：地层延续 (Myr)' : 'Sort: Persistence'}</option>
+          <option value="age" ${binderSort === 'age' ? 'selected' : ''}>${zh ? '排序：地质年代' : 'Sort: Age (FAD Ma)'}</option>
+          <option value="duration" ${binderSort === 'duration' ? 'selected' : ''}>${zh ? '排序：地层延续' : 'Sort: Persistence'}</option>
           <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：生物体积' : 'Sort: Biovolume'}</option>
-          <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级 (G0–4)' : 'Sort: Grade (G0–4)'}</option>
+          <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级' : 'Sort: Grade (G0–4)'}</option>
         </select>
         <button type="button" class="px-btn" data-role="sort-dir" title="${
           zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
         }">${escapeHtml(sortDirLabel)}</button>
       `
           : `<div style="grid-column: span 2; font-size:13px; color:var(--brass); font-weight:800; align-self:center; padding:4px;">${
-              zh ? '▼ 按岩床埋深 (Ma) 自然叠覆' : '▼ Ordered by Stratum Depth (Ma)'
+              zh ? '▼ 按岩床埋深由浅入深自然叠覆' : '▼ Ordered by Stratum Depth (Ma)'
             }</div>`
       }
     </section>
@@ -1838,9 +1855,10 @@ function renderBinderView(main: HTMLElement): void {
     resetBtn.style.display = hasActive ? 'inline-flex' : 'none';
 
     if (binderViewMode === 'grid') {
-      const totalPages = Math.max(1, Math.ceil(filtered.length / BINDER_PAGE_SIZE));
+      const pageSize = GRID_PAGE_SIZES[binderGridSize];
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
       if (binderPage >= totalPages) binderPage = totalPages - 1;
-      const slice = filtered.slice(binderPage * BINDER_PAGE_SIZE, (binderPage + 1) * BINDER_PAGE_SIZE);
+      const slice = filtered.slice(binderPage * pageSize, (binderPage + 1) * pageSize);
 
       resultsZone.innerHTML = `
         <div class="catalog-summary-bar">
@@ -1849,10 +1867,17 @@ function renderBinderView(main: HTMLElement): void {
               ? `筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件图版 · PBDB 正模：<strong>${curatedOwned.toLocaleString()}</strong>`
               : `Showing <strong>${filtered.length.toLocaleString()}</strong> plates · PBDB Iconic: <strong>${curatedOwned.toLocaleString()}</strong>`
           }</span>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
-            <span style="font-weight:700;">${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `${binderPage + 1}/${totalPages}`}</span>
-            <button type="button" class="px-btn icon-only" data-page="1" ${binderPage + 1 >= totalPages ? 'disabled' : ''}>▶</button>
+          <div class="catalog-grid-controls">
+            <div class="grid-size-group" role="group" aria-label="${zh ? '网格尺寸' : 'Grid Size'}">
+              <button type="button" class="grid-size-btn ${binderGridSize === 'large' ? 'active' : ''}" data-grid-size="large" title="${zh ? '大格视图' : 'Large Grid'}">${zh ? '大' : 'Large'}</button>
+              <button type="button" class="grid-size-btn ${binderGridSize === 'medium' ? 'active' : ''}" data-grid-size="medium" title="${zh ? '中格视图' : 'Medium Grid'}">${zh ? '中' : 'Medium'}</button>
+              <button type="button" class="grid-size-btn ${binderGridSize === 'small' ? 'active' : ''}" data-grid-size="small" title="${zh ? '小格高密视图' : 'Small Grid'}">${zh ? '小' : 'Small'}</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
+              <span style="font-weight:700;">${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `${binderPage + 1}/${totalPages}`}</span>
+              <button type="button" class="px-btn icon-only" data-page="1" ${binderPage + 1 >= totalPages ? 'disabled' : ''}>▶</button>
+            </div>
           </div>
         </div>
 
@@ -1865,29 +1890,27 @@ function renderBinderView(main: HTMLElement): void {
                     : 'No fossil plates match these filters. Click "↺ Reset" above or head to the Outcrop Bench to split nodules!'
                 }
               </div>`
-            : `<div class="binder-grid">
+            : `<div class="binder-grid grid-${binderGridSize}">
                 ${slice
                   .map((rawC, i) => {
                     const c = localizeSpecimen(rawC, state.lang);
+                    const titleMain = c.commonName || c.binomial;
+                    const ageStr = zh ? formatMaZh(c.fadMa) : formatMaEn(c.fadMa);
                     return `
                       <article class="binder-card" data-open-idx="${i}">
                         <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
                         <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
                         <div class="binder-card-body">
-                          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
-                            <span class="tier-${c.tier}" style="font-size:12px; font-weight:900; padding:1px 6px; border:1px solid currentColor;">${c.tierKey} · ${c.score}</span>
-                            <span style="font-size:12px; font-weight:700; color:var(--ink-2);">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
+                          <div class="binder-card-badges">
+                            <span class="tier-${c.tier} binder-tier-pill">${c.tierKey} · ${c.score}</span>
+                            <span class="binder-grade-pill">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
                           </div>
-                          <div class="binder-binomial">${c.extinct ? '† ' : ''}${escapeHtml(c.binomial)}</div>
-                          ${
-                            zh && c.commonName
-                              ? `<div class="binder-common-zh">${escapeHtml(c.commonName)}</div>`
-                              : ''
-                          }
+                          <div class="binder-title-main" title="${escapeHtml(titleMain)}">${escapeHtml(titleMain)}</div>
+                          <div class="binder-binomial-sub" title="${escapeHtml(c.binomial)}">${c.extinct ? '† ' : '🌿 '}<em>${escapeHtml(c.binomial)}</em></div>
                           <div class="binder-sub-line">
-                            ${escapeHtml(c.period)} (${c.fadMa} Ma) · ${escapeHtml(c.lithology)}
+                            ${escapeHtml(c.period)} (${escapeHtml(ageStr)})${binderGridSize === 'small' ? '' : ` · ${escapeHtml(c.lithology)}`}
                           </div>
-                          <div class="binder-sub-line" title="${escapeHtml(`${c.mineralogy} · ${c.specimenElement}`)}">
+                          <div class="binder-sub-line binder-sub-extra" title="${escapeHtml(`${c.mineralogy} · ${c.specimenElement}`)}">
                             ${escapeHtml(c.specimenElement)}
                           </div>
                         </div>
@@ -1909,6 +1932,23 @@ function renderBinderView(main: HTMLElement): void {
           sfx.nav();
           binderInspectCard = slice[Number(el.dataset.openIdx)];
           renderApp();
+        });
+      });
+
+      resultsZone.querySelectorAll<HTMLButtonElement>('[data-grid-size]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextSz = btn.dataset.gridSize as BinderGridSize;
+          if (binderGridSize !== nextSz) {
+            sfx.nav();
+            binderGridSize = nextSz;
+            binderPage = 0;
+            try {
+              localStorage.setItem(GRID_SIZE_STORAGE_KEY, nextSz);
+            } catch {
+              // ignore
+            }
+            updateBinderResults();
+          }
         });
       });
 

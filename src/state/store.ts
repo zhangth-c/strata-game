@@ -1,11 +1,11 @@
 import type { SpecimenCard } from '../data/types.ts';
 import { cryptoUniform, weightedPick } from '../engine/bigintRNG.ts';
 import { loadSpecimenByKey } from '../engine/generator.ts';
-import { LEVEL_CELLS, PACK_KINDS, parsePackKey, type PackKindDef, type ShelfTier } from '../engine/packs.ts';
+import { LEVEL_CELLS, LEVEL_CHARGE, PACK_KINDS, parsePackKey, type PackKindDef, type ShelfTier } from '../engine/packs.ts';
 
 export const SAVE_STORAGE_KEY = 'strata_save_v1';
-export const MARKET_REFRESH_MS = 15 * 60 * 1000; // 15 minutes
-export const FREE_TALUS_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+export const MARKET_REFRESH_MS = 5 * 60 * 1000; // 5 minutes
+export const FREE_TALUS_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
 export const DAILY_GIFT_LIMIT = 3;
 
 export interface MarketSlot {
@@ -121,6 +121,7 @@ export function createInitialState(): GameState {
       'burgess:2': 1,
       'trilobites:3': 1,
       'ichnoPack:3': 1,
+      'modernBio:3': 1,
     },
     selectedPackKey: 'talus:1',
     collected: [],
@@ -230,6 +231,12 @@ export function loadGameState(): GameState {
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
       giftedKeys: Array.isArray(parsed.giftedKeys) ? parsed.giftedKeys : [],
     };
+    if (merged.level.charge >= LEVEL_CELLS) {
+      const carryLv = Math.floor(merged.level.charge / LEVEL_CELLS);
+      merged.level.charge %= LEVEL_CELLS;
+      merged.level.lv += carryLv;
+      merged.geodes += carryLv;
+    }
     ensureValidSelectedPack(merged);
     rebuildRuntimeSets(merged);
     return merged;
@@ -290,11 +297,8 @@ export function talusSingleCount(state: GameState): number {
   return state.packs['talus:1'] ?? 0;
 }
 
-export function cellsNeededForLevel(lv: number): number {
-  if (lv < 10) return LEVEL_CELLS; // 10
-  if (lv < 25) return 14;
-  if (lv < 50) return 18;
-  return 24;
+export function cellsNeededForLevel(_lv: number): number {
+  return LEVEL_CELLS; // Flat 10 cells per level across all levels (matching 100 Billion Cards)
 }
 
 export function addExpCharge(state: GameState, cells: number, tint: number): number {
@@ -376,15 +380,9 @@ export function registerExcavatedCards(
       ownedKeySet.add(card.key);
       state.collected.push(card.key);
       newKeys.add(card.key);
-      // Scale discovery charge so early Lv.1->8 unlocks briskly while mid/late game paces smoothly
-      const bonusCells =
-        card.tier >= 4 ? 4
-        : card.tier === 3 ? 2
-        : card.tier >= 1 ? 1
-        : state.level.lv < 8 || state.collected.length % 2 === 1 ? 1 : 0;
-      if (bonusCells > 0) {
-        levelsGained += addExpCharge(state, bonusCells, card.tier);
-      }
+      // Full rarity-scaled discovery charge [1, 2, 4, 8, 16] matching 100 Billion Cards
+      const bonusCells = LEVEL_CHARGE[card.tier] ?? 1;
+      levelsGained += addExpCharge(state, bonusCells, card.tier);
     } else if (card.tier >= 2) {
       levelsGained += addExpCharge(state, 1, card.tier);
     }
@@ -483,7 +481,7 @@ export function claimGiftedSpecimen(
   state.collected.push(key);
   if (!state.giftedKeys.includes(key)) state.giftedKeys.push(key);
   cardCache.set(key, card);
-  const levelsGained = addExpCharge(state, card.tier >= 3 ? 2 : 1, card.tier);
+  const levelsGained = addExpCharge(state, LEVEL_CHARGE[card.tier] ?? 1, card.tier);
   return { status: 'claimed', card, levelsGained };
 }
 

@@ -9,7 +9,7 @@ import {
   type PropertyCategoryMeta,
 } from '../data/taphonomyCategories.ts';
 import type { SpecimenCard } from '../data/types.ts';
-import { localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import { formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelSpecimen } from '../visuals/pixelSpecimen.ts';
 
@@ -154,14 +154,10 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
                           <div class="cat-card-meta">
                             <div class="phylo-chip-badges">
                               <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} · ${rawC.score}</span>
-                              <span>${escapeHtml(loc.period)} (${rawC.fadMa} Ma) ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
+                              <span>${escapeHtml(loc.period)} (${escapeHtml(zh ? formatMaZh(rawC.fadMa) : formatMaEn(rawC.fadMa))}) ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
                             </div>
-                            <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
-                            ${
-                              zh && loc.commonName
-                                ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>`
-                                : ''
-                            }
+                            <div class="phylo-chip-name">${escapeHtml(loc.commonName || rawC.binomial)}</div>
+                            <div class="phylo-chip-sub">${rawC.extinct ? '† ' : '🌿 '}<em>${escapeHtml(rawC.binomial)}</em></div>
                             <div class="cat-prop-pill" title="${escapeHtml(propVal)}">
                               <strong>${escapeHtml(propLabel)}：</strong>${escapeHtml(propVal)}
                             </div>
@@ -191,15 +187,15 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
     <div class="cat-dim-bar" role="tablist">
       <button type="button" class="cat-dim-btn ${activeDimension === 'matrix' ? 'active' : ''}" data-dim="matrix">
         <span>🪨</span>
-        <span>${zh ? '围岩基质 (Host Matrix)' : 'Host Matrix'}</span>
+        <span>${zh ? '围岩基质' : 'Host Matrix'}</span>
       </button>
       <button type="button" class="cat-dim-btn ${activeDimension === 'skeletal' ? 'active' : ''}" data-dim="skeletal">
         <span>🦴</span>
-        <span>${zh ? '骨骼矿物相 (Skeletal Phase)' : 'Skeletal Phase'}</span>
+        <span>${zh ? '骨骼矿物相' : 'Skeletal Phase'}</span>
       </button>
       <button type="button" class="cat-dim-btn ${activeDimension === 'material' ? 'active' : ''}" data-dim="material">
         <span>🦷</span>
-        <span>${zh ? '保存材料 (Material)' : 'Material'}</span>
+        <span>${zh ? '保存材料' : 'Material'}</span>
       </button>
     </div>
 

@@ -4,7 +4,7 @@ import { CURATED_BY_ID } from '../data/curatedTaxa.ts';
 import { GRADE_LABELS, INTERVAL_ID_BOUNDS, INTERVALS, RARITY_META, REGIONS, TOTAL_SPECIES } from '../data/epochs.ts';
 import { FORMATIONS } from '../data/formations.ts';
 import { MORPHOGROUPS } from '../data/morphogroups.ts';
-import { CURATED_TAXONOMY, synthesizeTaxonIdentity, type SubcladeDef } from '../data/taxonomy.ts';
+import { buildProceduralCommonNameEn, CURATED_TAXONOMY, synthesizeTaxonIdentity, type SubcladeDef } from '../data/taxonomy.ts';
 import type { AxisStat, ExpressedTag, FormationDef, IntervalDef, MorphogroupDef, RarityKey, RarityTier, SpecimenCard } from '../data/types.ts';
 import { clamp, gauss, giftTierOf, makeCoprimeMultiplier, pick, randomFor, rankAtPerm, weightedPick } from './bigintRNG.ts';
 
@@ -24,10 +24,11 @@ export const TAG_PERMS = ADAPTATIONS.map((_, i) => makeCoprimeMultiplier(7001 + 
 // Precompute eligible morphogroup weights per interval (True biological 5B pool)
 const INTERVAL_MORPH_WEIGHTS: [number, number][][] = INTERVALS.map(iv => {
   const elig: [number, number][] = [];
+  const minSpan = Math.min(1.5, Math.max(0.05, (iv.startMa - iv.endMa) * 0.25));
   MORPHOGROUPS.forEach((mg, mi) => {
-    if (mg.fadMa >= iv.endMa + 1.5 && mg.ladMa <= iv.startMa - 1.5) {
+    if (mg.fadMa >= iv.endMa + minSpan && mg.ladMa <= iv.startMa - minSpan) {
       let w = 1.0;
-      if (mg.code === 'insect' && iv.id === 'cenozoic') w = 52.0;
+      if (mg.code === 'insect' && (iv.id === 'cenozoic' || iv.id === 'modern')) w = 52.0;
       else if (mg.code === 'insect' && iv.startMa <= 145) w = 24.0;
       else if (mg.code === 'insect' && iv.startMa <= 360) w = 6.0;
       else if ((mg.code === 'bivalve' || mg.code === 'gastropod') && iv.startMa <= 252) w = 2.6;
@@ -181,6 +182,7 @@ export interface RawLatentSpecimen {
   fad: number;
   lad: number;
   dur: number;
+  extinct: boolean;
   fate: string;
   grade: number;
   logV: number;
@@ -230,22 +232,39 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
     grade = ug < p4 ? 4 : ug < p4 + p3 ? 3 : ug < p4 + p3 + p2 ? 2 : ug < p4 + p3 + p2 + p1 ? 1 : 0;
   }
 
-  // FAD, LAD & Stratigraphic Duration (Jablonski range coupling + Big 5 truncation)
-  const hiMa = Math.min(iv.startMa - 0.15, mg.fadMa);
+  // FAD, LAD & Stratigraphic Duration (Jablonski range coupling + Big 5 truncation + Modern Extant survival!)
+  const hiMa = Math.min(iv.startMa - (iv.id === 'modern' ? 0.02 : 0.15), mg.fadMa);
   const loMa = Math.max(iv.endMa, mg.ladMa);
-  const fad = Number((loMa + 0.2 + rng() * Math.max(0.2, hiMa - loMa - 0.2)).toFixed(2));
+  const minFadFloor = iv.id === 'modern' ? 0.03 : 0.2;
+  const fad = Number((loMa + minFadFloor + rng() * Math.max(0.05, hiMa - loMa - minFadFloor)).toFixed(2));
 
   const pareto = 1 / Math.pow(Math.max(1e-5, rng()), 1 / 1.35);
   const logAbund = (Math.log10(pareto) - 0.3218) - 0.12 * Math.max(0, logV - 4.5) + gauss(rng, 0, 0.22);
   let dur = Number(Math.exp(Math.log(mg.durMed) + 0.44 * logAbund + gauss(rng, 0, 0.58)).toFixed(2));
+  let extinct = true;
+  let lad: number;
   let fate = 'Background Lineage Turnover';
-  if (fad - dur <= loMa) {
-    dur = Number(Math.max(0.08, fad - loMa).toFixed(2));
-    if (Math.abs(loMa - iv.endMa) < 1.0 && iv.crisis && rng() < iv.killProb) {
-      fate = `† ${iv.crisis}`;
+
+  if (iv.id === 'modern' && mg.ladMa === 0) {
+    if (rng() > iv.killProb) {
+      extinct = false;
+      lad = 0;
+      dur = Number(Math.max(0.03, fad).toFixed(2));
+      fate = 'Extant Modern Biosphere';
+    } else {
+      lad = Number(Math.max(0.01, Math.min(fad - 0.01, rng() * 0.12)).toFixed(2));
+      dur = Number(Math.max(0.02, fad - lad).toFixed(2));
+      fate = `† ${iv.crisis ?? 'Quaternary–Anthropocene Turnover'}`;
     }
+  } else {
+    if (fad - dur <= loMa) {
+      dur = Number(Math.max(0.08, fad - loMa).toFixed(2));
+      if (Math.abs(loMa - iv.endMa) < 1.0 && iv.crisis && rng() < iv.killProb) {
+        fate = `† ${iv.crisis}`;
+      }
+    }
+    lad = Number(Math.max(0.01, fad - dur).toFixed(2));
   }
-  const lad = Number(Math.max(0.01, fad - dur).toFixed(2));
   const sizeZ = (logV - mg.vMu) / Math.max(0.5, mg.vSd);
 
   // Temporally, ecologically & allometrically coupled Subclade + Greco-Latin Binomial on dedicated sub-RNG
@@ -322,7 +341,7 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
   const edRaw = mg.edMu + (tags.length >= 3 ? 9 : 0) + gauss(rng, 0, 11.5);
 
   return {
-    ivIdx, iv, mg, subclade, fm, binomial, gender, lat, hemi, fad, lad, dur, fate, grade, logV, logAbund,
+    ivIdx, iv, mg, subclade, fm, binomial, gender, lat, hemi, fad, lad, dur, extinct, fate, grade, logV, logAbund,
     rawAxes: [logV, dur, presRaw, logAbund, ecospaceRaw, edRaw],
     tags,
   };
@@ -475,7 +494,7 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
 
   const details = [
     phys.combined,
-    `${dur} Myr (${fad}–${lad} Ma)`,
+    `${dur} Myr (${fad}–${lad === 0 ? 'Present' : `${lad} Ma`})`,
     `Gr.${grade} · ${elem}`,
     abundDesc,
     mg.ecospace[2],
@@ -500,11 +519,15 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
 
   const { score, tier } = scoreAndTierForX(cardX);
 
-  // Sedimentologically accurate burial vignette
+  // Sedimentologically accurate burial / living-biosphere vignette
   const isMarine = fm.salinity === 'marine' || fm.salinity === 'brackish';
   let vignette: string;
-  if (fm.isAmber) {
-    vignette = `Mired in warm resin seeping down a conifer trunk in the ${fm.paleoEnv.toLowerCase()}; polymerized terpenes sealed delicate cuticular structures in three dimensions.`;
+  if (!raw.extinct) {
+    vignette = fm.isAmber
+      ? `Encased in Quaternary subfossil copal resin within the ${fm.paleoEnv.toLowerCase()} (${lat}°${hemi}) while conspecific populations continue to thrive in the living biosphere today.`
+      : `Recorded in Late Quaternary ${fm.lithology.toLowerCase()} across the ${fm.paleoEnv.toLowerCase()} (${lat}°${hemi}), bridging Pleistocene glacial cycles into the modern living biosphere.`;
+  } else if (fm.isAmber) {
+    vignette = `Mired in warm resin seeping down a tree trunk in the ${fm.paleoEnv.toLowerCase()}; polymerized terpenes sealed delicate cuticular structures in three dimensions.`;
   } else if (grade === 4) {
     vignette = `Carried below the anoxic chemocline of the ${fm.paleoEnv.toLowerCase()}; rapid authigenic mineralization replicated soft anatomy before scavengers arrived.`;
   } else if (grade === 3) {
@@ -524,8 +547,9 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
     isCurated: false,
     isEponymous: Boolean(eponymOverride),
     binomial,
-    authority: eponymOverride ? `sp. nov. (Named for ${eponymOverride})` : 'gen. et sp. indet.',
-    extinct: true,
+    commonName: buildProceduralCommonNameEn(iv.name, raw.subclade, mg.code, eponymOverride),
+    authority: eponymOverride ? `sp. nov. (Named for ${eponymOverride})` : !raw.extinct ? 'recens (Extant Lineage)' : 'gen. et sp. indet.',
+    extinct: raw.extinct,
     tier,
     tierKey: RARITY_META[tier].key as RarityKey,
     score,

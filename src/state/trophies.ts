@@ -128,10 +128,10 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
   },
   {
     id: 'living_fossils',
-    name: 'Bradytelic Survivors',
-    desc: 'Catalog extant "living fossil" lineages surviving into the modern biosphere',
-    unit: 'lineages',
-    tiers: t([[1, 2], [3, 3], [8, 3], [18, 4], [35, 4]]),
+    name: 'Living Biosphere & Relicts',
+    desc: 'Catalog extant species and "living fossil" lineages thriving in Earth’s modern biosphere',
+    unit: 'extant spp.',
+    tiers: t([[1, 1], [5, 2], [15, 3], [40, 4], [100, 4]]),
     evalValue: c => c.livingCount,
   },
   {
@@ -195,7 +195,7 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
     name: 'Chronostratigraphic Span',
     desc: 'Sample specimens across distinct deep-time geological intervals',
     unit: 'intervals',
-    tiers: t([[4, 0], [8, 1], [11, 2], [13, 4]]),
+    tiers: t([[4, 0], [8, 1], [11, 2], [14, 4]]),
     evalValue: c => c.distinctIntervals,
   },
   {

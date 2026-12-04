@@ -86,7 +86,7 @@ export const HOST_MATRIX_CATEGORIES: readonly PropertyCategoryMeta<MatrixCategor
     shortEn: 'Siderite / Ironstone',
     shortZh: '菱铁矿 / 铁磷结核',
     descEn: 'Mazon-type FeCO3 nodules, Banded Iron Formations (BIF), and phosphatic concretions.',
-    descZh: '自生菱铁矿（FeCO3）结核、条带状含铁建造（BIF）与磷酸盐结核。',
+    descZh: '自生菱铁矿结核、条带状含铁建造与磷酸盐结核。',
     searchKeywords: 'siderite ironstone bif phosphorite concretion feco3 菱铁矿 铁质 含铁建造 磷块岩 磷酸盐 结核',
   },
   {
@@ -177,7 +177,7 @@ export const SKELETAL_PHASE_CATEGORIES: readonly PropertyCategoryMeta<SkeletalCa
     shortEn: 'Opal-A Silica',
     shortZh: '生物蛋白石硅质相',
     descEn: 'Siliceous radiolarian cortical lattices and hexactinellid glass-sponge megasclere frameworks.',
-    descZh: '多囊虫放射虫镂空硅质壳与六放玻璃海绵蛋白石（Opal-A）骨针网格。',
+    descZh: '多囊虫放射虫镂空硅质壳与六放玻璃海绵非晶质蛋白石骨针网格。',
     searchKeywords: 'opal silica opaline siliceous spicule radiolarian 蛋白石 硅质 骨针 玻璃海绵 硅质骨针',
   },
   {

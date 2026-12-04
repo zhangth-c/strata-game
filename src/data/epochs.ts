@@ -95,8 +95,13 @@ export const INTERVALS: IntervalDef[] = [
   },
   {
     id: 'cenozoic', name: 'Cenozoic', era: 'Cenozoic', stage: 'Paleocene–Pleistocene',
-    icsColor: '#EB8E42', startMa: 66.0, endMa: 0.01, origPct: 41.0,
+    icsColor: '#EB8E42', startMa: 66.0, endMa: 0.12, origPct: 38.0,
     climate: 'Icehouse', maxLogV: 13.2, killProb: 0.14, crisis: 'Eocene–Oligocene Grande Coupure',
+  },
+  {
+    id: 'modern', name: 'Holocene–Modern', era: 'Cenozoic', stage: 'Late Quaternary–Present',
+    icsColor: '#F2C94C', startMa: 1.80, endMa: 0.0, origPct: 3.0,
+    climate: 'Icehouse', maxLogV: 14.3, killProb: 0.14, crisis: 'Quaternary–Anthropocene Turnover',
   },
 ];
 
@@ -129,4 +134,5 @@ export const REGION_EPOCH_WEIGHTS: number[][] = [
   [15, 16, 16, 12, 10,  9,  9,  7,  4,  2], // Jurassic
   [17, 17, 13, 14,  8, 11,  8,  7,  4,  1], // Cretaceous
   [15, 14, 13, 15,  8, 10, 11,  9,  4,  1], // Cenozoic
+  [14, 15, 12, 16,  8,  8, 13, 10,  3,  1], // Holocene–Modern Biosphere
 ];

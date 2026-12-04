@@ -78,6 +78,7 @@ export const INTERVAL_ZH: Record<string, { name: string; stage: string; crisis: 
   jurassic:   { name: '侏罗纪', stage: '赫唐阶–提通阶', crisis: '托阿尔期大洋缺氧事件' },
   cretaceous: { name: '白垩纪', stage: '贝里阿斯期–马斯特里赫特期', crisis: '白垩纪–古近纪（K–Pg）希克苏鲁伯撞击' },
   cenozoic:   { name: '新生代', stage: '古新世–更新世', crisis: '始新世–渐新世“大间断”降温事件' },
+  modern:     { name: '全新世–现代', stage: '晚第四纪–现今生物圈', crisis: '第四纪末–人类世生物演替' },
 };
 
 export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: string; lithology: string }> = {
@@ -113,7 +114,7 @@ export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: str
   cleveland_shale:    { paleoEnv: '阿巴拉契亚前陆贫氧陆表海', modernOutcrop: '美国俄亥俄州克利夫兰页岩', lithology: '黄铁矿化富碳黑色页岩' },
   eifel:              { paleoEnv: '南劳俄古陆层孔虫–珊瑚生物礁', modernOutcrop: '德国埃菲尔山脉格罗尔施泰因', lithology: '层状生物礁灰岩' },
   xiaoxi:             { paleoEnv: '华南障壁滨海浅水海湾', modernOutcrop: '中国云南曲靖潇湘–西屯剖面', lithology: '粉砂质泥岩' },
-  mazon_creek:        { paleoEnv: '赤道欧美古陆冰川融水辫状三角洲', modernOutcrop: '美国伊利诺伊州马宗溪', lithology: '自生菱铁矿（FeCO3）结核' },
+  mazon_creek:        { paleoEnv: '赤道欧美古陆冰川融水辫状三角洲', modernOutcrop: '美国伊利诺伊州马宗溪', lithology: '自生菱铁矿结核' },
   joggins:            { paleoEnv: '赤道石松类洪泛平原沼泽森林', modernOutcrop: '加拿大新斯科舍省乔金斯化石崖', lithology: '含煤系富碳砂岩' },
   lancashire_coal:    { paleoEnv: '华力西近海泥炭沼泽森林', modernOutcrop: '欧洲兰开夏–鲁尔含煤盆地', lithology: '煤核与顶板页岩' },
   bear_gulch:         { paleoEnv: '热带季风分层海湾', modernOutcrop: '美国蒙大拿州贝尔加尔奇灰岩', lithology: '薄板状粉砂质灰岩' },
@@ -172,7 +173,7 @@ export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: str
   wenlock_uk:         { paleoEnv: '威尔士边地亚热带点礁浅海陆棚', modernOutcrop: '英国什罗普郡温洛克与达德利灰岩', lithology: '瘤状海百合–珊瑚礁灰岩' },
   hamilton_ny:        { paleoEnv: '阿巴拉契亚海盆富腕足泥质陆棚', modernOutcrop: '美国纽约州五指湖汉密尔顿群', lithology: '钙质富化石泥页岩' },
   miguasha:           { paleoEnv: '劳俄古陆热带河口湾韵律层海湾', modernOutcrop: '加拿大魁北克省米瓜沙国家公园', lithology: '纹层状钙质河口粉砂岩' },
-  anti_atlas_dev:     { paleoEnv: '北冈瓦纳碳酸盐泥丘外陆棚', modernOutcrop: '摩洛哥小阿特拉斯山伊尔富德与阿lni夫', lithology: '泥质三叶虫–菊石灰岩' },
+  anti_atlas_dev:     { paleoEnv: '北冈瓦纳碳酸盐泥丘外陆棚', modernOutcrop: '摩洛哥小阿特拉斯山伊尔富德与阿勒尼夫', lithology: '泥质三叶虫–菊石灰岩' },
   crawfordsville:     { paleoEnv: '博登三角洲前缘海百合繁盛草甸', modernOutcrop: '美国印第安纳州克劳福兹维尔', lithology: '蓝灰色钙质粉砂岩' },
   muschelkalk:        { paleoEnv: '日耳曼克拉通内亚热带陆表海', modernOutcrop: '德国施瓦本–弗兰肯盆地壳灰岩统', lithology: '生物碎屑壳灰岩' },
   santa_maria_br:     { paleoEnv: '西南冈瓦纳季节性红层冲积平原', modernOutcrop: '巴西南里奥格兰德州圣玛丽亚组', lithology: '含钙质结核河流相红泥岩' },
@@ -196,6 +197,14 @@ export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: str
   pampean_lujan:      { paleoEnv: '更新世潘帕斯草原与黄土河岸', modernOutcrop: '阿根廷布宜诺斯艾利斯卢汉河潘帕斯层', lithology: '钙质潘帕斯风成粉砂黄土' },
   riversleigh:        { paleoEnv: '渐新世–中新世泉水喀斯特雨林溶池', modernOutcrop: '澳大利亚里弗斯利与纳拉库特溶洞', lithology: '淡水石灰华灰岩' },
   hezheng_liucheng:   { paleoEnv: '晚新生代高原稀树草原与华南喀斯特溶洞', modernOutcrop: '中国甘肃临夏盆地与广西崇左–柳城溶洞', lithology: '三趾马红土与溶洞角砾岩' },
+  rift_valley_modern: { paleoEnv: '非洲大裂谷稀树草原、古人类营地与岩厦', modernOutcrop: '摩洛哥杰贝勒伊尔胡德与东非奥莫–塞伦盖蒂', lithology: '定年古人类凝灰层与洞穴钙华' },
+  indo_pacific_reef:  { paleoEnv: '印太珊瑚大三角现生生物礁与环礁潟湖', modernOutcrop: '珊瑚大三角拉贾安帕特与大堡礁海域', lithology: '全新世生物碎屑礁相文石砂' },
+  pelagic_world_ocean:{ paleoEnv: '全球大洋远洋带与深海上升流觅食区', modernOutcrop: '蒙特雷深海峡谷与南大洋上升流带', lithology: '全新世远洋有孔虫–硅藻软泥' },
+  amazon_varzea:      { paleoEnv: '新热带泛滥雨林与亚马孙大河流域', modernOutcrop: '南美洲亚马孙–奥里诺科河流域', lithology: '全新世冲积泥炭与河漫滩淤泥' },
+  yangtze_hengduan:   { paleoEnv: '横断山高山竹林避难所与长江水系', modernOutcrop: '中国川鄂山地避难所与长江中下游流域', lithology: '喀斯特洞穴钙华与湖相腐殖泥' },
+  holarctic_taiga_peat:{ paleoEnv: '全北界冰后期泰加针叶林、泥炭沼泽与洞穴', modernOutcrop: '欧亚与北美北方泥炭地及喀斯特洞穴群', lithology: '泥炭藓腐殖层与冻土黄土' },
+  sundaland_mangrove: { paleoEnv: '印澳河口红树林、火山岛弧与巨藻陆棚', modernOutcrop: '巽他–萨胡尔大陆架与加拉帕戈斯–大洋洲岛群', lithology: '河口红树林暗色淤泥与火山砂' },
+  quaternary_copal:   { paleoEnv: '第四纪滨海孪叶豆热带雨林冠层', modernOutcrop: '马达加斯加与东非海岸亚化石柯巴树脂林', lithology: '透明第四纪孪叶豆柯巴树脂' },
 };
 
 const OUTCROP_TO_FM_ID = new Map<string, string>();
@@ -223,7 +232,7 @@ export const MORPHOGROUP_ZH: Record<
   radiolarian: {
     name: '多囊虫纲放射虫',
     breadcrumb: '有孔虫超群（网足类）· 多囊虫纲 · 泡沫虫目 / 罩笼虫目',
-    mineralogy: '非晶质蛋白石（Opal-A）硅质骨针',
+    mineralogy: '非晶质蛋白石硅质骨针',
     ecospace: ['透光带–半深海远洋', '浮游随流漂浮', '轴足捕食微体生物'],
     elements: ['断裂三棱放射骨针', '残破皮壳硅质网格', '完整镂空硅质壳', '放射虫硅质软泥富集层', '玻璃质同心髓壳复合体'],
   },
@@ -335,7 +344,7 @@ export const MORPHOGROUP_ZH: Record<
   crinoid: {
     name: '有柄海百合与海蕾',
     breadcrumb: '棘皮动物门 · 海百合纲 / 海蕾纲',
-    mineralogy: '多孔高镁方解石单晶立体网（Stereom）',
+    mineralogy: '多孔高镁方解石单晶立体网骨',
     ecospace: ['高耸直立滤食层', '海百合茎固着 / 蔓足攀附', '喜流被动扇状滤食'],
     elements: ['五角星形散落茎板', '离散萼板骨片', '完整杯状背萼', '冠部与羽枝相连海百合板', '浮木附着海百合整株群落'],
   },
@@ -419,7 +428,7 @@ export const MORPHOGROUP_ZH: Record<
   conodont_agnatha: {
     name: '牙形石动物与无颌甲胄鱼类',
     breadcrumb: '脊索动物门 · 无颌超纲 · 牙形石纲 · 骨甲鱼纲',
-    mineralogy: '玻璃质氟磷灰石齿器与无细胞甲胄骨（Aspidin）',
+    mineralogy: '玻璃质氟磷灰石齿器与无细胞甲胄骨',
     ecospace: ['远洋游泳 / 近底浅滩', '尾鳍波动游动', '磷灰石梳齿微剪切 / 食泥底栖'],
     elements: ['散落梳状牙形石单枚齿元', '镶嵌状无细胞骨甲鳞片', '自然成对咬合牙形石齿器簇', '完整骨甲鱼新月形头甲盾', '保留软躯体肌节与眼囊的牙形石全虫'],
   },
@@ -896,7 +905,7 @@ export const CURATED_ZH: Record<
     commonName: '格氏塔利怪物（马宗溪谜之软躯体动物）',
     paleoLocality: '欧美古陆赤道冰川融水辫状三角洲 · 北纬3°（冰室气候）',
     modernOutcrop: '美国伊利诺伊州马宗溪化石库',
-    lithology: '自生菱铁矿（FeCO3）铁石结核',
+    lithology: '自生菱铁矿铁石结核',
     mineralogy: '完全未矿化软躯体',
     ecospace: ['河口湾近底游泳', '菱形尾鳍推进', '长吻端爪捕食者'],
     abundanceDesc: '仅在单一石炭纪三角洲大量富集',
@@ -1269,7 +1278,7 @@ export const CURATED_ZH: Record<
     paleoLocality: '环冈瓦纳近岸滨海浅湾 · 南纬46°（温室气候）',
     modernOutcrop: '玻利维亚科恰班巴省萨卡班巴安萨尔多组',
     lithology: '铁质滨岸细砂岩',
-    mineralogy: '橡叶状瘤纹无细胞骨质（Aspidin）头胸甲',
+    mineralogy: '橡叶状瘤纹无细胞骨质头胸甲',
     ecospace: ['近岸浅水沙泥底', '蝌蚪状歪尾摆动', '无颌负压吸泥滤食者'],
     abundanceDesc: '玻利维亚、阿根廷、阿曼与澳洲',
     vignette: '三十余尾因突发淡水涌入而集体搁浅在同一块玻利维亚红砂岩上——那对紧挨鼻尖的车灯圆眼与微张圆嘴，在四亿七千万年后意外风靡全球博物馆。',
@@ -1765,7 +1774,9 @@ for (const [sid, meta] of EXPANDED_ZH_BY_ID) {
   const iv = _ivByIdZh.get(meta.ivId);
   const fm = _fmByIdZh.get(meta.fmId);
   const climZh = iv ? CLIMATE_ZH[iv.climate] : '温室气候';
-  const abundanceZh = fm?.isLagerstatte
+  const abundanceZh = !meta.extinct
+    ? '现存生物圈与第四纪化石记录'
+    : fm?.isLagerstatte
     ? '特异埋藏化石库基准种'
     : meta.tier >= 3
     ? '古生物数据库馆藏重器种'
@@ -1784,8 +1795,77 @@ for (const [sid, meta] of EXPANDED_ZH_BY_ID) {
   };
 }
 
-function formatDurationUnitZh(str: string): string {
-  return str.replace(' Myr', ' 百万年').replace(' Ma)', ' 百万年前)');
+export function formatMaZh(ma: number): string {
+  if (!Number.isFinite(ma) || ma <= 0) return '现今';
+  if (ma >= 100) {
+    const yi = Number((ma / 100).toFixed(2));
+    return `${yi} 亿年前`;
+  }
+  if (ma >= 0.01) {
+    const wan = ma * 100;
+    const num = wan >= 100 ? Math.round(wan) : wan >= 10 ? Number(wan.toFixed(1)) : Number(wan.toFixed(2));
+    return `${num} 万年前`;
+  }
+  const yrs = ma * 1_000_000;
+  const num = yrs >= 1000 ? Math.round(yrs / 100) * 100 : Math.max(10, Math.round(yrs / 10) * 10);
+  return `${num} 年前`;
+}
+
+export function formatMaSpanZh(fadMa: number, ladMa: number): string {
+  if (ladMa <= 0) {
+    if (fadMa <= 0) return '现今';
+    return `${formatMaZh(fadMa)}–现今`;
+  }
+  if (fadMa >= 100 && ladMa >= 100) {
+    const f = Number((fadMa / 100).toFixed(2));
+    const l = Number((ladMa / 100).toFixed(2));
+    return f === l ? `${f} 亿年前` : `${f}–${l} 亿年前`;
+  }
+  if (fadMa >= 0.01 && fadMa < 100 && ladMa >= 0.01 && ladMa < 100) {
+    const fmtWan = (m: number) => {
+      const w = m * 100;
+      return w >= 100 ? Math.round(w) : w >= 10 ? Number(w.toFixed(1)) : Number(w.toFixed(2));
+    };
+    const f = fmtWan(fadMa);
+    const l = fmtWan(ladMa);
+    return f === l ? `${f} 万年前` : `${f}–${l} 万年前`;
+  }
+  return `${formatMaZh(fadMa)}–${formatMaZh(ladMa)}`;
+}
+
+export function formatMyrZh(myr: number): string {
+  if (!Number.isFinite(myr) || myr <= 0) return '延续至今';
+  if (myr >= 100) {
+    return `${Number((myr / 100).toFixed(2))} 亿年`;
+  }
+  if (myr >= 1) {
+    return `${Math.round(myr * 100)} 万年`;
+  }
+  if (myr >= 0.01) {
+    return `${Number((myr * 100).toFixed(1))} 万年`;
+  }
+  const yrs = Math.max(100, Math.round((myr * 1_000_000) / 100) * 100);
+  return `${yrs} 年`;
+}
+
+export function formatMaEn(ma: number): string {
+  if (!Number.isFinite(ma) || ma <= 0) return 'Present';
+  if (ma < 0.01) {
+    const ky = Number((ma * 1000).toFixed(2));
+    return `${ky} ka`;
+  }
+  return `${ma} Ma`;
+}
+
+export function formatMaSpanEn(fadMa: number, ladMa: number): string {
+  if (ladMa <= 0) {
+    if (fadMa <= 0) return 'Present';
+    return `${formatMaEn(fadMa)}–Present`;
+  }
+  if (fadMa >= 0.01 && ladMa >= 0.01) {
+    return `${fadMa}–${ladMa} Ma`;
+  }
+  return `${formatMaEn(fadMa)}–${formatMaEn(ladMa)}`;
 }
 
 function formatSizeZh(str: string): string {
@@ -1806,7 +1886,8 @@ function formatSizeZh(str: string): string {
 function localizeExtinctionFateZh(fate: string, intervalId: string): string {
   if (fate === 'Background Lineage Turnover') return '背景谱系自然更替绝灭';
   if (fate === '† Extinct Lineage') return '† 绝灭演化支系';
-  if (fate === 'Extant Lazarus / Bradytelic') return '现存孑遗 / 活化石谱系';
+  if (fate === 'Extant Lazarus / Bradytelic') return '现存物种 / 跨纪延续谱系';
+  if (fate === 'Extant Modern Biosphere') return '现存物种 · 当代地球生物圈';
   if (fate.startsWith('† ')) {
     const ivZh = INTERVAL_ZH[intervalId];
     if (ivZh?.crisis) return `† ${ivZh.crisis}`;
@@ -1884,7 +1965,7 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
       const nameZh = AXIS_NAMES_ZH[ax.key]?.name ?? ax.name;
       let detail = ax.detail;
       if (idx === 0) detail = formatSizeZh(detail);
-      else if (idx === 1) detail = formatDurationUnitZh(detail);
+      else if (idx === 1) detail = `延续 ${formatMyrZh(card.durationMyr)}（${formatMaSpanZh(card.fadMa, card.ladMa)}）`;
       else if (idx === 2) detail = `${card.grade}级 · ${elemZh}`;
       else if (idx === 3) detail = cz.abundanceDesc;
       else if (idx === 4) detail = cz.ecospace[2];
@@ -1945,11 +2026,15 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
   const abundZh = localizeAbundanceZh(card.abundanceLabel);
   const ecoZh = mgZh?.ecospace ?? card.ecospace;
 
-  // Reconstruct sedimentologically accurate Chinese burial vignette
+  // Reconstruct sedimentologically accurate Chinese burial / living-biosphere vignette
   const isMarine = !['insect', 'plant', 'fungi_lichen', 'dinosaur', 'synapsid', 'amphibian'].includes(card.morphogroup);
   let vignetteZh: string;
-  if (card.lithStyle === 'amber') {
-    vignetteZh = `深陷于${paleoEnvZh}树干渗出的温热松柏树脂之中；聚合萜烯在隔绝氧气的条件下将纤细的几丁质表皮与微结构三维定格。`;
+  if (!card.extinct) {
+    vignetteZh = card.lithStyle === 'amber'
+      ? `定格于${paleoEnvZh}（${hemiZh}${latNum}°）的第四纪亚化石柯巴树脂内，其同种现生种群至今仍繁衍于当代地球生物圈。`
+      : `留存于${paleoEnvZh}（${hemiZh}${latNum}°）的${lithZh}亚化石记录中，跨越第四纪冰期旋回延续至今，活跃于现代生物圈。`;
+  } else if (card.lithStyle === 'amber') {
+    vignetteZh = `深陷于${paleoEnvZh}树干渗出的温热树脂之中；聚合萜烯在隔绝氧气的条件下将纤细的几丁质表皮与微结构三维定格。`;
   } else if (card.grade === 4) {
     vignetteZh = `沉入${paleoEnvZh}缺氧化学跃变层以下；自生矿物在食腐动物与分解菌抵达前迅速交代并复刻了脆弱的软组织解剖。`;
   } else if (card.grade === 3) {
@@ -1964,9 +2049,17 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
   }
 
   let authorityZh = card.authority;
+  let eponymPrefixZh = '';
   if (card.isEponymous) {
     const m = card.authority.match(/\(Named for ([^)]+)\)/);
-    authorityZh = m ? `sp. nov.（献名新种：致敬 ${m[1]}）` : 'sp. nov.（献名模式新种）';
+    if (m) {
+      authorityZh = `sp. nov.（献名新种：致敬 ${m[1]}）`;
+      eponymPrefixZh = `${m[1]}氏`;
+    } else {
+      authorityZh = 'sp. nov.（献名模式新种）';
+    }
+  } else if (card.authority === 'recens (Extant Lineage)') {
+    authorityZh = 'recens（现存延续谱系）';
   } else if (card.authority === 'gen. et sp. indet.') {
     authorityZh = 'gen. et sp. indet.（未定属种）';
   }
@@ -1975,7 +2068,7 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
     const nameZh = AXIS_NAMES_ZH[ax.key]?.name ?? ax.name;
     let detail = ax.detail;
     if (idx === 0) detail = formatSizeZh(detail);
-    else if (idx === 1) detail = formatDurationUnitZh(detail);
+    else if (idx === 1) detail = `延续 ${formatMyrZh(card.durationMyr)}（${formatMaSpanZh(card.fadMa, card.ladMa)}）`;
     else if (idx === 2) detail = `${card.grade}级 · ${elemZh}`;
     else if (idx === 3) detail = abundZh;
     else if (idx === 4) detail = ecoZh[2];
@@ -1985,13 +2078,14 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
 
   const subcladeZh = card.subcladeId ? SUBCLADE_BY_ID.get(card.subcladeId) : undefined;
 
+  const periodPrefixZh = card.intervalId === 'modern' ? '现代' : (ivZh?.name ?? '');
   return {
     ...card,
     commonName: subcladeZh
-      ? `${ivZh?.name ?? ''}${subcladeZh.commonZh}`
+      ? `${eponymPrefixZh}${periodPrefixZh}${subcladeZh.commonZh}`
       : mgZh
-      ? `${ivZh?.name ?? ''}${mgZh.name}`
-      : undefined,
+      ? `${eponymPrefixZh}${periodPrefixZh}${mgZh.name}`
+      : card.commonName,
     authority: authorityZh,
     breadcrumb: subcladeZh?.breadcrumbZh ?? mgZh?.breadcrumb ?? card.breadcrumb,
     period: ivZh?.name ?? card.period,

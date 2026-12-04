@@ -65,7 +65,9 @@ export type SpriteArchetype =
   | 'megatherium'
   | 'trackway'
   | 'egg_clutch'
-  | 'coprolite';
+  | 'coprolite'
+  | 'hominin'
+  | 'cetacean';
 
 export interface IntervalDef {
   id: string;

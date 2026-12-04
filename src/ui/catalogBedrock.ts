@@ -1,6 +1,16 @@
 import { INTERVALS } from '../data/epochs.ts';
 import type { ClimateState, SpecimenCard } from '../data/types.ts';
-import { CLIMATE_ZH, ERA_ZH, INTERVAL_ZH, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import {
+  CLIMATE_ZH,
+  ERA_ZH,
+  formatMaEn,
+  formatMaSpanEn,
+  formatMaSpanZh,
+  formatMaZh,
+  INTERVAL_ZH,
+  localizeSpecimen,
+  type Lang,
+} from '../i18n/paleoZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelSpecimen } from '../visuals/pixelSpecimen.ts';
 
@@ -20,51 +30,59 @@ interface BoundaryHorizon {
 }
 
 const BOUNDARY_HORIZONS: Record<string, BoundaryHorizon> = {
+  cenozoic: {
+    aboveIntervalId: 'cenozoic',
+    maLabel: '1.80 Ma',
+    styleClass: 'glacial',
+    titleEn: '🌿 Quaternary–Holocene Horizon · Ice-Age Megafauna & Living Biosphere Seam',
+    titleZh: '🌿 180 万年前 · 第四纪–全新世界线 · 现代生物圈与人类世层位',
+  },
   cretaceous: {
     aboveIntervalId: 'cretaceous',
     maLabel: '66.0 Ma',
     styleClass: 'iridium',
     titleEn: '☄ K–Pg Boundary · Chicxulub Impact Iridium Clay Seam',
-    titleZh: '☄ 66.0 Ma · K–Pg 界线 · 希克苏鲁伯撞击铱异常黏土层',
+    titleZh: '☄ 6600 万年前 · 白垩–古近纪界线 · 希克苏鲁伯撞击铱异常黏土层',
   },
   triassic: {
     aboveIntervalId: 'triassic',
     maLabel: '201.4 Ma',
     styleClass: 'volcanic',
     titleEn: '🌋 Tr–J Boundary · Central Atlantic Magmatic Province Basalt Seam',
-    titleZh: '🌋 201.4 Ma · 三叠–侏罗纪界线 · 中大西洋岩浆省火山事件层',
+    titleZh: '🌋 2.01 亿年前 · 三叠–侏罗纪界线 · 中大西洋岩浆省火山事件层',
   },
   permian: {
     aboveIntervalId: 'permian',
     maLabel: '251.9 Ma',
     styleClass: 'volcanic',
     titleEn: '🔥 P–Tr Boundary · End-Permian Great Dying Siberian Traps Ash Bed',
-    titleZh: '🔥 251.9 Ma · 二叠–三叠纪界线 · 大灭绝西伯利亚暗色岩火山灰层',
+    titleZh: '🔥 2.52 亿年前 · 二叠–三叠纪界线 · 大灭绝西伯利亚暗色岩火山灰层',
   },
   sildev: {
     aboveIntervalId: 'sildev',
     maLabel: '358.9 Ma',
     styleClass: 'anoxic',
     titleEn: '🌊 D–C Boundary · Late Devonian Hangenberg–Kellwasser Black Shale',
-    titleZh: '🌊 358.9 Ma · 泥盆纪末界线 · 凯尔瓦塞尔–汉根贝格缺氧黑色页岩层',
+    titleZh: '🌊 3.59 亿年前 · 泥盆纪末界线 · 凯尔瓦塞尔–汉根贝格缺氧黑色页岩层',
   },
   ordovician: {
     aboveIntervalId: 'ordovician',
     maLabel: '443.8 Ma',
     styleClass: 'glacial',
     titleEn: '❄ O–S Boundary · Hirnantian Glaciomarine Dropstone Unconformity',
-    titleZh: '❄ 443.8 Ma · 奥陶纪末界线 · 赫南特冰海坠石不整合面',
+    titleZh: '❄ 4.44 亿年前 · 奥陶纪末界线 · 赫南特冰海坠石不整合面',
   },
   ediacaran: {
     aboveIntervalId: 'ediacaran',
     maLabel: '538.8 Ma',
     styleClass: 'unconformity',
     titleEn: '〰 Sub-Cambrian Unconformity · Agronomic Bioturbation Horizon',
-    titleZh: '〰 538.8 Ma · 寒武纪底界 · 生物扰动“寒武纪农耕革命”不整合面',
+    titleZh: '〰 5.39 亿年前 · 寒武纪底界 · 生物扰动“寒武纪农耕革命”不整合面',
   },
 };
 
 const LITHOLOGY_DESC: Record<string, { en: string; zh: string }> = {
+  modern:     { en: 'Holocene Peat, Cave Travertine, Reef Aragonite & Copal', zh: '全新世泥炭腐殖层、洞穴钙华、活礁文石砂与亚化石柯巴脂' },
   cenozoic:   { en: 'Unconsolidated Marl, Loess, Amber & Tar Sands', zh: '半固结湖相泥灰岩、琥珀砂砾与沥青层' },
   cretaceous: { en: 'Pelagic Coccolith Chalk, Lacustrine Tuff & Sandstone', zh: '远洋颗石藻白垩岩、湖相凝灰页岩与河道砂岩' },
   jurassic:   { en: 'Solnhofen Lithographic Limestone & Oil Shale', zh: '微晶石印板状灰岩、油页岩与交错层砂岩' },
@@ -76,7 +94,7 @@ const LITHOLOGY_DESC: Record<string, { en: string; zh: string }> = {
   cambrian:   { en: 'Burgess-Type Aluminosilicate Mudstone & Reef Dolomite', zh: '澄江–布尔吉斯型细粒泥页岩与古杯礁灰岩' },
   ediacaran:  { en: 'Ferruginous Wave-Rippled Quartzite & Phosphorite', zh: '微生物席铁质石英砂岩与陡山沱磷酸盐白云岩' },
   mesoneo:    { en: 'Cryogenian Diamictite Tillite & Cherty Dolostone', zh: '成冰纪冰碛砾岩与含燧石硅化白云岩' },
-  paleoprot:  { en: 'Banded Iron Formation (BIF) Jasper & Stromatolitic Chert', zh: '条带状含铁建造（BIF）碧玉铁英岩与叠层石燧石' },
+  paleoprot:  { en: 'Banded Iron Formation (BIF) Jasper & Stromatolitic Chert', zh: '条带状含铁建造碧玉铁英岩与叠层石燧石' },
   archean:    { en: 'Pilbara–Barberton Greenstone & Carbonaceous Black Chert', zh: '太古宙绿岩带与富碳纹层状黑色燧石基岩' },
 };
 
@@ -156,7 +174,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
         ${horizonHtml}
         <div class="bedrock-stratum" data-stratum-id="${iv.id}" data-era="${iv.era}">
           <aside class="bedrock-ics-col" style="--ics-color:${escapeHtml(iv.icsColor)};">
-            <div class="ics-depth-top">${formatMa(iv.endMa)} Ma</div>
+            <div class="ics-depth-top">${escapeHtml(zh ? formatMaZh(iv.endMa) : `${formatMa(iv.endMa)} Ma`)}</div>
             <div class="ics-core-info">
               <div class="ics-era-kicker">${escapeHtml(eraName)}</div>
               <div class="ics-period-title">
@@ -179,13 +197,13 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
                 </span>
               </div>
             </div>
-            <div class="ics-depth-bot">${formatMa(iv.startMa)} Ma</div>
+            <div class="ics-depth-bot">${escapeHtml(zh ? formatMaZh(iv.startMa) : `${formatMa(iv.startMa)} Ma`)}</div>
           </aside>
 
           <div class="bedrock-matrix bed-${iv.id} ${bedCards.length === 0 ? 'is-barren' : ''}">
             <div class="bedrock-lith-caption">
               <span>⛰ ${escapeHtml(lithDesc)}</span>
-              <span>${zh ? `埋深跨度 ${formatMa(iv.endMa)}–${formatMa(iv.startMa)} 百万年前` : `Depth ${formatMa(iv.endMa)}–${formatMa(iv.startMa)} Ma`}</span>
+              <span>${escapeHtml(zh ? `层位跨度 ${formatMaSpanZh(iv.startMa, iv.endMa)}` : `Span ${formatMaSpanEn(iv.startMa, iv.endMa)}`)}</span>
             </div>
 
             ${
@@ -209,12 +227,12 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
                             <canvas class="pixel-canvas" data-bed-cv="${cid}"></canvas>
                             <div class="pocket-meta">
                               <div class="pocket-depth-bar">
-                                <span class="pocket-ma">▼ ${rawC.fadMa} Ma</span>
+                                <span class="pocket-ma">▼ ${escapeHtml(zh ? formatMaZh(rawC.fadMa) : formatMaEn(rawC.fadMa))}</span>
                                 <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
                               </div>
-                              <div class="pocket-binomial">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)} ${opts.isFavorite(rawC.key) ? '★' : ''}</div>
+                              <div class="pocket-title-main">${escapeHtml(loc.commonName || rawC.binomial)} ${opts.isFavorite(rawC.key) ? '★' : ''}</div>
                               <div class="pocket-sub">
-                                ${escapeHtml(zh && loc.commonName ? `${loc.commonName} · ${loc.modernOutcrop}` : loc.modernOutcrop)}
+                                ${rawC.extinct ? '† ' : '🌿 '}<em>${escapeHtml(rawC.binomial)}</em> · ${escapeHtml(loc.modernOutcrop)}
                               </div>
                             </div>
                           </button>
@@ -252,8 +270,8 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
         <div class="section-sub">
           ${
             zh
-              ? '遵循地层叠覆律（自地表 0.01 Ma 向下钻探至 4000 Ma 太古宙基底），按化石首现深度（Ma）由浅入深原位嵌埋。'
-              : 'Follows Steno’s Law of Superposition (0.01 Ma surface down to 4000 Ma basement); fossils sit in-situ ordered by FAD depth.'
+              ? '遵循地层叠覆律（自地表 现今 向下钻探至 40 亿年前 太古宙基底），按物种首现层位由浅入深原位嵌埋。'
+              : 'Follows Steno’s Law of Superposition (Present surface down to 4000 Ma basement); specimens sit in-situ ordered by FAD depth.'
           }
         </div>
       </div>
@@ -269,7 +287,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
 
     <div class="bedrock-cliff">
       <div class="bedrock-surface-cap">
-        <span>🌱 ${zh ? '0.00 Ma · 现代地表风化壳与全新世冲积表土层' : '0.00 Ma · Modern Surface Regolith & Outcrop Rim'}</span>
+        <span>🌱 ${zh ? '现今 · 现代生物圈地表与全新世冲积表土层' : 'Present · Living Biosphere Surface & Holocene Regolith'}</span>
         <span>${zh ? `当前筛选共嵌埋 ${cards.length.toLocaleString()} 件原位标本` : `${cards.length.toLocaleString()} specimens embedded in column`}</span>
       </div>
       ${
@@ -281,7 +299,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
       <div class="bedrock-basement-cap">
         ▲ ${
           zh
-            ? '4000.0 Ma · 太古宙–冥古宙深部花岗绿岩结晶基底（地球最早生命记录底界）'
+            ? '40 亿年前 · 太古宙–冥古宙深部花岗绿岩结晶基底（地球最早生命记录底界）'
             : '4000.0 Ma · Archean–Hadean Crystalline Greenstone Basement'
         } ▲
       </div>

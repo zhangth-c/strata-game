@@ -561,9 +561,9 @@ export const SUBCLADES: SubcladeDef[] = [
     stems: [['therium', 'n'], ['unguis', 'm'], ['plax', 'f']],
   },
   {
-    id: 'syn_ceta', morphogroup: 'synapsid', fadMa: 53.0, ladMa: 0, artOverride: 'ichthyosaur',
+    id: 'syn_ceta', morphogroup: 'synapsid', fadMa: 53.0, ladMa: 0, artOverride: 'cetacean',
     breadcrumbEn: 'Chordata · Mammalia · Cetartiodactyla · Basilosauridae',
-    breadcrumbZh: '脊索动物门 · 哺乳纲 · 鲸偶蹄目 · 龙王鲸科', commonZh: '古鲸类海生哺乳兽',
+    breadcrumbZh: '脊索动物门 · 哺乳纲 · 鲸偶蹄目 · 龙王鲸科', commonZh: '鲸类海生哺乳兽',
     prefixes: ['Dorudonto', 'Protoceto', 'Zygorhizo', ' Cynthiaceto', ' Remingtono', 'Squalodonto'],
     stems: [['cetus', 'm'], ['delphis', 'm'], ['odon', 'm']],
   },
@@ -573,6 +573,13 @@ export const SUBCLADES: SubcladeDef[] = [
     breadcrumbZh: '脊索动物门 · 哺乳纲 · 灵长目 · 兔猴科', commonZh: '古树栖灵长类',
     prefixes: ['Notharcto', 'Plesiadapo', 'Sivaladapo', 'Dryopitheco', 'Proconsulo', 'Omomyo'],
     stems: [['pithecus', 'm'], ['lemur', 'm'], ['archus', 'm']],
+  },
+  {
+    id: 'syn_homi', morphogroup: 'synapsid', fadMa: 7.0, ladMa: 0, artOverride: 'hominin',
+    breadcrumbEn: 'Chordata · Mammalia · Primates · Hominidae',
+    breadcrumbZh: '脊索动物门 · 哺乳纲 · 灵长目 · 人科', commonZh: '直立行走人科灵长类',
+    prefixes: ['Rifto', 'Savanno', 'Litho', 'steppo', 'Vetus', 'Prisc'],
+    stems: [['homon', 'm'], ['anthropon', 'n'], ['bipedis', 'm']],
   },
 
   // 28. plant — Strictly separated paleobotanical classes & etymological stems!
@@ -1100,4 +1107,105 @@ export function synthesizeTaxonIdentity(
     binomial: `${genus} ${epithet}`,
     gender,
   };
+}
+
+const SUBCLADE_NOUN_EN: Record<string, string> = {
+  mrep_ichth: 'Ichthyosaur',
+  mrep_ples: 'Plesiosaur',
+  mrep_mosa: 'Mosasaur',
+  din_ther: 'Theropod',
+  din_saur: 'Sauropod',
+  din_orni: 'Hadrosaur',
+  din_pter: 'Pterosaur',
+  din_cera: 'Ceratopsian',
+  din_steg: 'Stegosaur',
+  din_anky: 'Ankylosaur',
+  avi_enan: 'Toothed Bird',
+  avi_neor: 'Seabird',
+  avi_phor: 'Terror Bird',
+  syn_pely: 'Pelycosaur',
+  syn_ther: 'Cynodont',
+  syn_meso: 'Multituberculate',
+  syn_carn: 'Carnivoran',
+  syn_ungu: 'Brontothere',
+  syn_xena: 'Ground Sloth',
+  syn_ceta: 'Cetacean Whale',
+  syn_prim: 'Primate',
+  syn_homi: 'Bipedal Hominid',
+  plt_rhyn: 'Early Land Plant',
+  plt_lyco: 'Scale-Tree Lycopsid',
+  plt_sphe: 'Horsetail Tree',
+  plt_fern: 'Tree Fern',
+  plt_cono: 'Conifer Tree',
+  plt_cyca: 'Cycad Frond',
+  plt_angi: 'Flowering Angiosperm',
+  con_ozar: 'Conodont',
+  agn_arand: 'Jawless Fish',
+  agn_oste: 'Armored Jawless Fish',
+  bry_ssfs: 'Hyolith Shell',
+  bry_fene: 'Lacy Bryozoan',
+  bry_trep: 'Branching Bryozoan',
+  bry_chei: 'Encrusting Bryozoan',
+  fun_prot: 'Spire Fungus',
+  fun_agar: 'Fossil Mushroom',
+  amp_icht: 'Stem-Tetrapod',
+  amp_temn: 'Temnospondyl Amphibian',
+  amp_lepo: 'Horned Lepospondyl',
+  amp_liss: 'Crown Amphibian',
+  tcr_test: 'Carapaced Turtle',
+  tcr_croc: 'Armored Crocodylomorph',
+  ich_burr: 'Marine Trace Burrow',
+  ich_trac: 'Footprint Trackway',
+  ich_eggs: 'Fossil Egg Clutch',
+  ich_copr: 'Spiral Coprolite',
+};
+
+const MORPH_NOUN_EN: Record<string, string> = {
+  stromatolite: 'Stromatolite Cyanobacterium',
+  radiolarian: 'Siliceous Radiolarian',
+  foram_paleo: 'Fusulinid Foraminifer',
+  foram_modern: 'Rotaliid Foraminifer',
+  ediacaran: 'Ediacaran Frond',
+  sponge: 'Reef Sponge',
+  coral_paleo: 'Paleozoic Coral',
+  coral_modern: 'Scleractinian Coral',
+  spiriferid: 'Winged Brachiopod',
+  productid: 'Spiny Brachiopod',
+  bivalve: 'Bivalve Clam',
+  gastropod: 'Coiled Sea Snail',
+  ammonoid: 'Coiled Ammonoid',
+  nautiloid: 'Chambered Nautiloid',
+  trilobite_camb: 'Cambrian Trilobite',
+  trilobite_post: 'Trilobite',
+  chelicerate: 'Sea Scorpion / Crustacean',
+  crinoid: 'Stalked Sea Lily',
+  echinoid: 'Sea Urchin',
+  insect: 'Winged Insect',
+  placoderm: 'Armored Placoderm',
+  chondrichthyes: 'Cartilaginous Shark',
+  osteichthyes: 'Bony Fish',
+  graptolite: 'Planktonic Graptolite',
+};
+
+export function buildProceduralCommonNameEn(
+  periodName: string,
+  subclade: SubcladeDef,
+  morphogroupCode: string,
+  eponymAuthor?: string
+): string {
+  const ranks = subclade.breadcrumbEn.split(' · ');
+  const family = ranks[3] ?? '';
+  const famAdj = family
+    .replace(/idae$/, 'id')
+    .replace(/aceae$/, 'acean')
+    .replace(/ina$/, 'ine');
+  const noun = SUBCLADE_NOUN_EN[subclade.id] ?? MORPH_NOUN_EN[morphogroupCode] ?? 'Fossil Taxon';
+  const shortPeriod = periodName === 'Holocene–Modern' ? 'Modern' : periodName.split('–')[0];
+  if (eponymAuthor) {
+    return `${eponymAuthor}’s ${famAdj ? `${famAdj} ` : ''}${noun}`;
+  }
+  if (famAdj && !noun.toLowerCase().includes(famAdj.toLowerCase().slice(0, 5))) {
+    return `${shortPeriod} ${famAdj} ${noun}`;
+  }
+  return `${shortPeriod} ${noun}`;
 }

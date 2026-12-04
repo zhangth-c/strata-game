@@ -1,5 +1,5 @@
 import type { SpecimenCard } from '../data/types.ts';
-import { localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import { formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelSpecimen } from '../visuals/pixelSpecimen.ts';
 
@@ -224,9 +224,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
                           children: [
                             {
                               id: 'phy_bryo_hyo',
-                              nameEn: 'Bryozoa, Hyolitha & Halwaxiids (Lacy Zoaria & Small Shelly Fauna)',
-                              nameZh: '苔藓动物门、软舌螺与威瓦西虫（窗格苔藓虫与寒武纪小壳）',
-                              matchTokens: ['Bryozoa', 'Hyolitha', 'Halwaxiida'],
+                              nameEn: 'Bryozoa, Annelida & Halwaxiids (Lacy Zoaria, Tube Worms & Small Shelly Fauna)',
+                              nameZh: '苔藓动物、环节动物与威瓦西虫（窗格苔藓虫、管栖蠕虫与寒武纪小壳）',
+                              matchTokens: ['Bryozoa', 'Hyolitha', 'Halwaxiida', 'Annelida', 'Polychaeta'],
                             },
                             {
                               id: 'phy_brach',
@@ -528,9 +528,15 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                       matchTokens: ['Pilosa', 'Cingulata'],
                                                     },
                                                     {
+                                                      id: 'phy_primates_hominins',
+                                                      nameEn: 'Primates & Hominidae (Adapiforms, Great Apes, Hominins & Humans)',
+                                                      nameZh: '灵长目与人科（兔猴 / 巨猿 / 南方古猿 / 现代智人）',
+                                                      matchTokens: ['Primates', 'Hominidae'],
+                                                    },
+                                                    {
                                                       id: 'phy_mammalia',
-                                                      nameEn: 'Placentalia · Boreoeutheria (Whales, Carnivorans, Ungulates, Primates & Mammoths)',
-                                                      nameZh: '真兽亚纲主体（古鲸/中兽/食肉目/奇蹄目/灵长目/长鼻目）',
+                                                      nameEn: 'Placentalia & Marsupialia (Whales, Carnivorans, Ungulates & Proboscideans)',
+                                                      nameZh: '有胎盘类与有袋类主体（鲸类 / 食肉目 / 奇蹄偶蹄 / 长鼻目）',
                                                       matchTokens: ['Mammalia'],
                                                     },
                                                   ],
@@ -700,10 +706,10 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
                           <div class="phylo-chip-meta">
                             <div class="phylo-chip-badges">
                               <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
-                              <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
+                              <span>${escapeHtml(zh ? formatMaZh(rawC.fadMa) : formatMaEn(rawC.fadMa))} ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
                             </div>
-                            <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
-                            ${zh && loc.commonName ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>` : `<div class="phylo-chip-sub">${escapeHtml(loc.period)}</div>`}
+                            <div class="phylo-chip-name">${escapeHtml(loc.commonName || rawC.binomial)}</div>
+                            <div class="phylo-chip-sub">${rawC.extinct ? '† ' : '🌿 '}<em>${escapeHtml(rawC.binomial)}</em> · ${escapeHtml(loc.period)}</div>
                           </div>
                         </button>
                       `;

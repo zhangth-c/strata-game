@@ -678,15 +678,22 @@ label {
   border-bottom: 2px solid var(--line);
 }
 
+.plate-common-heading,
 .binomial-heading {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 25px;
-  line-height: 1.2;
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 1.24;
   color: var(--ink-0);
   margin: 0;
   word-break: break-word;
+}
+
+.binomial-sub-em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink-0);
 }
 
 .authority-line {
@@ -839,8 +846,9 @@ label {
     padding-right: 12px;
   }
 
+  .plate-common-heading,
   .binomial-heading {
-    font-size: 22px;
+    font-size: 21px;
   }
 }
 
@@ -1229,20 +1237,94 @@ label {
   color: var(--ink-2);
 }
 
+.catalog-grid-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.grid-size-group {
+  display: inline-flex;
+  background: var(--bg-1);
+  border: 2px solid var(--line-hi);
+  overflow: hidden;
+}
+
+.grid-size-btn {
+  background: transparent;
+  color: var(--ink-2);
+  border: none;
+  border-right: 1px solid var(--line);
+  padding: 5px 10px;
+  min-height: 34px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.grid-size-btn:last-child {
+  border-right: none;
+}
+
+.grid-size-btn:hover {
+  color: var(--ink-0);
+  background: var(--bg-2);
+}
+
+.grid-size-btn.active {
+  background: var(--bg-3);
+  color: var(--brass);
+}
+
 .binder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
-@media (max-width: 820px) {
-  .binder-grid {
+.binder-grid.grid-medium {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.binder-grid.grid-small {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 920px) {
+  .binder-grid.grid-small {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 840px) {
+  .binder-grid,
+  .binder-grid.grid-large {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .binder-grid.grid-medium {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .binder-grid.grid-medium {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .binder-grid.grid-small {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 }
 
 @media (max-width: 500px) {
-  .binder-grid {
+  .binder-grid.grid-large {
     grid-template-columns: 1fr;
     gap: 10px;
   }
@@ -1285,25 +1367,49 @@ label {
   flex: 1;
 }
 
-.binder-binomial {
-  font-family: Georgia, serif;
-  font-style: italic;
+.binder-card-badges {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.binder-tier-pill {
+  font-size: 12px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+}
+
+.binder-grade-pill {
+  font-size: 12px;
   font-weight: 700;
-  font-size: 15.5px;
-  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.binder-title-main {
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.28;
+  color: var(--ink-0);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.binder-common-zh {
-  font-size: 13px;
+.binder-binomial-sub {
+  font-size: 12.5px;
   color: var(--ink-1);
-  font-weight: 700;
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.binder-binomial-sub em {
+  font-family: Georgia, serif;
+  font-style: italic;
 }
 
 .binder-sub-line {
@@ -1315,20 +1421,57 @@ label {
   text-overflow: ellipsis;
 }
 
-/* On phone screens (<500px), render each Plate Grid item as a crisp 1-per-row museum card */
+/* Medium & Small Grid Density Refinements */
+.binder-grid.grid-medium .binder-card-body {
+  padding: 8px 9px;
+}
+
+.binder-grid.grid-medium .binder-title-main {
+  font-size: 13.5px;
+}
+
+.binder-grid.grid-medium .binder-binomial-sub,
+.binder-grid.grid-medium .binder-sub-line {
+  font-size: 11.5px;
+}
+
+.binder-grid.grid-small .binder-card-body {
+  padding: 6px 7px;
+}
+
+.binder-grid.grid-small .binder-tier-pill,
+.binder-grid.grid-small .binder-grade-pill {
+  font-size: 10.5px;
+  padding: 0 4px;
+}
+
+.binder-grid.grid-small .binder-title-main {
+  font-size: 12.5px;
+}
+
+.binder-grid.grid-small .binder-binomial-sub,
+.binder-grid.grid-small .binder-sub-line {
+  font-size: 11px;
+}
+
+.binder-grid.grid-small .binder-sub-extra {
+  display: none;
+}
+
+/* On phone screens (<500px), Large Grid renders each Plate item as a 1-per-row museum card */
 @media (max-width: 500px) {
-  .binder-card {
+  .binder-grid.grid-large .binder-card {
     display: grid;
     grid-template-columns: 6px 128px minmax(0, 1fr);
     align-items: stretch;
   }
 
-  .binder-card-ics {
+  .binder-grid.grid-large .binder-card-ics {
     height: auto;
     width: 6px;
   }
 
-  .binder-card canvas {
+  .binder-grid.grid-large .binder-card canvas {
     width: 128px;
     height: 100%;
     min-height: 84px;
@@ -1338,15 +1481,15 @@ label {
     border-right: 2px solid var(--line);
   }
 
-  .binder-card-body {
+  .binder-grid.grid-large .binder-card-body {
     padding: 9px 11px;
     display: flex;
     flex-direction: column;
     justify-content: center;
   }
 
-  .binder-binomial {
-    font-size: 16px;
+  .binder-grid.grid-large .binder-title-main {
+    font-size: 15.5px;
     white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -2176,10 +2319,8 @@ label {
 }
 
 .phylo-chip-name {
-  font-family: Georgia, serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 14.5px;
+  font-weight: 800;
+  font-size: 14px;
   color: var(--ink-0);
   white-space: nowrap;
   overflow: hidden;
@@ -2194,6 +2335,12 @@ label {
   overflow: hidden;
   text-overflow: ellipsis;
   margin-top: 1px;
+}
+
+.phylo-chip-sub em {
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: var(--ink-1);
 }
 
 @media (max-width: 540px) {
@@ -2463,6 +2610,11 @@ label {
   padding: 10px 14px;
 }
 
+.bed-modern {
+  background:
+    repeating-linear-gradient(180deg, rgba(163, 230, 53, 0.07) 0 3px, transparent 3px 10px),
+    linear-gradient(180deg, #253322, #1d271c);
+}
 .bed-cenozoic {
   background:
     repeating-linear-gradient(180deg, rgba(251, 191, 36, 0.06) 0 3px, transparent 3px 10px),
@@ -2624,11 +2776,10 @@ label {
   font-weight: 800;
 }
 
+.pocket-title-main,
 .pocket-binomial {
-  font-family: Georgia, serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 14.5px;
+  font-weight: 800;
+  font-size: 14px;
   color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
@@ -2637,11 +2788,16 @@ label {
 
 .pocket-sub {
   font-size: 12px;
-  color: #94a3b8;
+  color: #cbd5e1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-top: 2px;
+}
+
+.pocket-sub em {
+  font-family: Georgia, serif;
+  font-style: italic;
 }
 
 @media (max-width: 540px) {
@@ -2653,6 +2809,7 @@ label {
     margin-top: 0 !important;
   }
 
+  .pocket-title-main,
   .pocket-binomial {
     font-size: 15px;
     white-space: normal;
@@ -2867,12 +3024,11 @@ label {
   border: 1px solid #475569;
 }
 
+.rare-common-title,
 .rare-binomial-title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 1.2;
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.24;
   color: #ffffff;
 }
 
@@ -2880,6 +3036,12 @@ label {
   font-size: 13px;
   color: #cbd5e1;
   margin-top: 4px;
+}
+
+.rare-common-sub em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  color: #f8fafc;
 }
 
 .rare-skip-hint {

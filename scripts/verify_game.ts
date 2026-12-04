@@ -14,12 +14,23 @@ import {
   ADAPTATION_ZH,
   CURATED_ZH,
   FORMATION_ZH,
+  formatMaZh,
+  formatMyrZh,
   INTERVAL_ZH,
   localizeSpecimen,
   MORPHOGROUP_ZH,
 } from '../src/i18n/paleoZh.ts';
 import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
-import { createInitialState, decodeSaveString, encodeSaveCode } from '../src/state/store.ts';
+import {
+  cellsNeededForLevel,
+  createInitialState,
+  decodeSaveString,
+  encodeSaveCode,
+  FREE_TALUS_COOLDOWN_MS,
+  MARKET_REFRESH_MS,
+  rebuildRuntimeSets,
+  registerExcavatedCards,
+} from '../src/state/store.ts';
 import {
   classifyHostMatrix,
   classifyMaterial,
@@ -395,7 +406,7 @@ console.log(
 );
 
 // 11. Open-Ended Discovery UI Rule Audit (Never leak finite pool denominators in UI!)
-console.log('[11/11] Auditing open-ended discovery UI rule (no X / Total finite pool ceilings)...');
+console.log('[11/12] Auditing open-ended discovery UI rule (no X / Total finite pool ceilings)...');
 for (const rel of [
   'src/ui/catalogCategories.ts',
   'src/ui/catalogBedrock.ts',
@@ -409,5 +420,75 @@ for (const rel of [
   assert(!src.includes('/ ${CURATED_TAXA.length}'), `Finite holotype total leaked in ${rel}`);
 }
 console.log('  ✓ Zero finite total-quantity denominators found across all Catalog & Trophy views.');
+
+// 12. Modern Biosphere, Smart Chinese Numbers, Readable Common Titles, Supply Timers & Level Pace Audit
+console.log('[12/12] Auditing Modern Biosphere expansion, smart Chinese numbers, common-name titles & pacing...');
+assert.equal(formatMaZh(1659.54), '16.6 亿年前');
+assert.equal(formatMaZh(66), '6600 万年前');
+assert.equal(formatMaZh(0.315), '31.5 万年前');
+assert.equal(formatMaZh(0.004), '4000 年前');
+assert.equal(formatMaZh(0), '现今');
+assert.equal(formatMyrZh(180), '1.8 亿年');
+assert.equal(formatMyrZh(2.5), '250 万年');
+
+// Verify no raw "百万年前" remains in UI source files
+for (const rel of [
+  'src/ui/specimenPlate.ts',
+  'src/ui/catalogBedrock.ts',
+  'src/ui/catalogCategories.ts',
+  'src/ui/catalogPhylogeny.ts',
+  'src/visuals/pixelSpecimen.ts',
+]) {
+  const src = fs.readFileSync(path.resolve(rel), 'utf8');
+  assert(!src.includes('百万年前'), `Raw '百万年前' still present in ${rel}`);
+}
+
+// Verify pure Chinese Categorize tab (no English category names in zh mode)
+const catSrc = fs.readFileSync(path.resolve('src/ui/catalogCategories.ts'), 'utf8');
+assert(!catSrc.includes('围岩基质 (Host Matrix)'), 'English Host Matrix leaked in zh Categorize tab');
+assert(!catSrc.includes('骨骼矿物相 (Skeletal Phase)'), 'English Skeletal Phase leaked in zh Categorize tab');
+assert(!catSrc.includes('保存材料 (Material)'), 'English Material leaked in zh Categorize tab');
+for (const cat of [...HOST_MATRIX_CATEGORIES, ...SKELETAL_PHASE_CATEGORIES, ...MATERIAL_CATEGORIES]) {
+  assert(!/[A-Za-z]/.test(cat.nameZh), `English text found in nameZh: ${cat.nameZh}`);
+  assert(!/[A-Za-z]/.test(cat.shortZh), `English text found in shortZh: ${cat.shortZh}`);
+  assert(!/[A-Za-z]/.test(cat.descZh), `English text found in descZh: ${cat.descZh}`);
+}
+
+// Verify readable commonName on procedural & curated specimens + Homo sapiens & extant species
+const humanTaxon = CURATED_TAXA.find(t => t.binomial === 'Homo sapiens');
+assert(humanTaxon && humanTaxon.extinct === false, 'Expected extant Homo sapiens in CURATED_TAXA');
+const humanEn = resolveSpecimen(humanTaxon.speciesId);
+const humanZh = localizeSpecimen(humanEn, 'zh');
+assert(humanEn.commonName && humanEn.commonName.length >= 5, 'Expected English commonName on Homo sapiens');
+assert(humanZh.commonName?.includes('现代智人'), `Expected 现代智人 on Homo sapiens, got ${humanZh.commonName}`);
+assert(!humanZh.axes[1].detail.includes('百万年'), `Unexpected 百万年 in axis detail: ${humanZh.axes[1].detail}`);
+
+const extantCuratedCount = CURATED_TAXA.filter(t => !t.extinct).length;
+assert(extantCuratedCount >= 150, `Expected >= 150 extant curated species, got ${extantCuratedCount}`);
+
+for (let i = 0; i < 100; i++) {
+  const sid = Math.floor(((i + 0.19) / 100) * TOTAL_SPECIES) + 1;
+  const enP = resolveSpecimen(sid);
+  const zhP = localizeSpecimen(enP, 'zh');
+  assert(enP.commonName && enP.commonName.trim().length >= 4, `Missing English commonName on procedural ID ${sid}`);
+  assert(zhP.commonName && /[\u4e00-\u9fff]/.test(zhP.commonName), `Missing Chinese commonName on procedural ID ${sid}`);
+}
+
+// Verify supply timers & 100b-cards parity leveling pace
+assert.equal(FREE_TALUS_COOLDOWN_MS, 2 * 60 * 1000, 'Free Talus timer should be 2 minutes');
+assert.equal(MARKET_REFRESH_MS, 5 * 60 * 1000, 'Special pack rotation timer should be 5 minutes');
+assert.equal(cellsNeededForLevel(1), 10);
+assert.equal(cellsNeededForLevel(50), 10);
+
+const simState = createInitialState();
+simState.level.lv = 20;
+rebuildRuntimeSets(simState);
+const rCard = resolveSpecimen(humanTaxon.speciesId); // UR (tier 4 -> +16 cells -> +1 level + 6 charge!)
+const { levelsGained } = registerExcavatedCards(simState, [rCard], PACK_KINDS.anthropocene);
+assert.equal(levelsGained, 1, 'Expected +16 cells from UR discovery to immediately gain 1 level');
+assert.equal(simState.level.charge, 6, 'Expected 6 carry-over charge cells after UR discovery');
+console.log(
+  `  ✓ Verified smart Chinese numbers, 0 English leaks in zh Categorize tab, Homo sapiens + ${extantCuratedCount} extant curated species, 2m/5m timers, and 100b-cards EXP parity.`
+);
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

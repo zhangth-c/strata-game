@@ -1,5 +1,5 @@
 import type { LithStyle, SpecimenCard } from '../data/types.ts';
-import { localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import { formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelNodule } from '../visuals/pixelNodule.ts';
 import { paintPixelSpecimen } from '../visuals/pixelSpecimen.ts';
@@ -52,10 +52,10 @@ export function playRareCrackSequence(opts: RareCrackSequenceOpts): Promise<void
 
     const anomalyKicker = isUR
       ? zh
-        ? '✦ 正模级深时奇点 · HOLOTYPE SINGULARITY ✦'
+        ? '✦ 正模级深时奇点显现 ✦'
         : '✦ HOLOTYPE SINGULARITY DETECTED ✦'
       : zh
-      ? '⚡ 特异埋藏层位异动 · KONSERVAT ANOMALY ⚡'
+      ? '⚡ 特异埋藏层位异动 ⚡'
       : '⚡ KONSERVAT-LAGERSTÄTTE ANOMALY ⚡';
 
     const skipHint = zh ? '点击屏幕加速破壁 / 展开图版' : 'Tap or press Space to cleave / continue';
@@ -80,15 +80,11 @@ export function playRareCrackSequence(opts: RareCrackSequenceOpts): Promise<void
               <div class="rare-badge-line">
                 <span class="tier-badge tier-${tier}">${escapeHtml(card.tierKey)} · ${card.score}</span>
                 <span class="rare-period-pill" style="border-left:4px solid ${escapeHtml(card.icsColor)};">
-                  ${escapeHtml(loc.period)} · ${card.fadMa} Ma
+                  ${escapeHtml(loc.period)} · ${escapeHtml(zh ? formatMaZh(card.fadMa) : formatMaEn(card.fadMa))}
                 </span>
               </div>
-              <div class="rare-binomial-title">${card.extinct ? '† ' : ''}${escapeHtml(card.binomial)}</div>
-              ${
-                zh && loc.commonName
-                  ? `<div class="rare-common-sub">${escapeHtml(loc.commonName)} · ${escapeHtml(loc.modernOutcrop)}</div>`
-                  : `<div class="rare-common-sub">${escapeHtml(loc.modernOutcrop)}</div>`
-              }
+              <div class="rare-common-title">${escapeHtml(loc.commonName || card.binomial)}</div>
+              <div class="rare-common-sub">${card.extinct ? '† ' : '🌿 '}<em>${escapeHtml(card.binomial)}</em> · ${escapeHtml(loc.modernOutcrop)}</div>
             </div>
           </div>
         </div>

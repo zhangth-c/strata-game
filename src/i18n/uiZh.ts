@@ -78,6 +78,12 @@ export const PACK_ZH: Record<string, { name: string; subtitle: string }> = {
   pyriteNodule:    { name: '含金黄铁矿交代结核', subtitle: '愚人金三维置换三叶虫鳃足、菊石与海百合冠' },
   lazarusVault:    { name: '演化停滞活化石秘匣', subtitle: '穿越五次大灭绝的矛尾鱼、舌形贝、银杏与水杉' },
   screenWash:      { name: '8× 微体化石酸洗富集筛', subtitle: '单次筛出 8 件放射虫、有孔虫、牙形石与微兽齿' },
+
+  // 4 Modern & Near-Modern Biosphere Expansion Packs
+  modernBio:         { name: '现代生物圈生态核', subtitle: '现存野生动物、参天古木与全新世延续物种' },
+  anthropocene:      { name: '人类起源与人类世岩板', subtitle: '现代智人、古人类演化支系与伴生群落' },
+  modernOcean:       { name: '现代深海与珊瑚礁岩芯', subtitle: '蓝鲸、大白鲨、大王乌贼与印太活体珊瑚礁' },
+  holoceneSubfossil: { name: '全新世泥炭与洞穴亚化石包', subtitle: '近现代海岛、溶洞与泥炭沼泽亚化石记录' },
 };
 
 // Add 10 Regional Bedrock Packs dynamically
@@ -114,7 +120,7 @@ export const TROPHY_ZH: Record<string, { name: string; desc: string; unit: strin
   holotype_ur:         { name: '亿里挑一绝品', desc: '发掘正模级 UR（前千万分之一）殿堂级化石', unit: '件 UR' },
   full_column:         { name: '跨梯度稀有度剖面', desc: '跨越多个不同稀有度梯度收录化石标本', unit: '档品级' },
   holotype_fellow:     { name: 'PBDB 正模院士', desc: '收集古生物学数据库（PBDB）真实命名的经典代表物种', unit: '种正模' },
-  living_fossils:      { name: '演化停滞活化石', desc: '收录跨越漫长地质历史延续至今的现存“活化石”谱系', unit: '支谱系' },
+  living_fossils:      { name: '现代生物圈与活化石', desc: '收录延续至现代地球生物圈的现存物种与“活化石”谱系', unit: '支现存种' },
   konservat_hunter:    { name: '特异埋藏化石库猎人', desc: '发掘 4 级软躯体印痕、碳质薄膜或三维琥珀标本', unit: '件 4级' },
   articulated_prep:    { name: '关节骨架清修师', desc: '发掘 3 级及以上关节相连完整骨架或快速掩埋岩板', unit: '件 3级+' },
   amber_entomologist:  { name: '琥珀古昆虫学家', desc: '收录封存于远古树脂化石琥珀中的生物包体', unit: '枚包体' },

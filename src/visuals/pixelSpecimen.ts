@@ -1,7 +1,7 @@
 import type { LithStyle, SpecimenCard, SpriteArchetype } from '../data/types.ts';
 import { randomFor } from '../engine/bigintRNG.ts';
 import { encodeSpecimenSeal, sealToBits } from '../engine/giftCodec.ts';
-import { localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import { formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 
 export const PX_W = 112;
 export const PX_H = 68;
@@ -881,6 +881,72 @@ function drawCladeSprite(
       }
       break;
     }
+
+    case 'hominin': {
+      // Upright bipedal Hominin / Homo sapiens anatomical plate + ochre cave-handprint & knapped handaxe
+      if (grade >= 3) {
+        // Warm ochre/aura contour + cave-wall hand stencil on left
+        S.ellipse(cx + 2, cy, 12, 24, shade, null);
+        const hx = cx - 26, hy = cy - 6;
+        S.disc(hx, hy + 2, 4.5, accent);
+        for (let f = -2; f <= 2; f++) {
+          const ang = -Math.PI / 2 + f * 0.34;
+          S.line(hx, hy + 1, hx + Math.cos(ang) * 9, hy + 1 + Math.sin(ang) * 9, accent, 1.4);
+        }
+      }
+      // Globular high-vaulted cranium + orthognathic jaw & orbit
+      S.disc(cx + 2, cy - 18, 5.5, hi);
+      S.ellipse(cx + 3, cy - 15, 4, 3.5, main, hi);
+      S.set(cx + 4, cy - 18, shade);
+      // Upright S-curved spine, broad clavicles & ribcage
+      S.line(cx + 1, cy - 12, cx + 1, cy + 3, hi, 2);
+      S.line(cx - 7, cy - 10, cx + 9, cy - 10, hi, 2);
+      for (let r = -9; r <= -2; r += 2) {
+        S.ellipse(cx + 1, cy + r + 1, 5.5, 1.6, main, hi);
+      }
+      // Bowl-shaped bipedal pelvis & long striding femora/tibiae
+      S.ellipse(cx + 1, cy + 3, 5.5, 2.8, hi, main);
+      S.line(cx - 2, cy + 5, cx - 6, cy + 15, hi, 2.5);
+      S.line(cx - 6, cy + 15, cx - 8, cy + 24, hi, 2);
+      S.line(cx + 4, cy + 5, cx + 8, cy + 15, hi, 2.5);
+      S.line(cx + 8, cy + 15, cx + 10, cy + 24, hi, 2);
+      // Free dexterous arms + raised tool/geological pick in right hand
+      S.line(cx - 7, cy - 10, cx - 12, cy, main, 2);
+      S.line(cx - 12, cy, cx - 10, cy + 7, hi, 1.5);
+      S.line(cx + 9, cy - 10, cx + 16, cy - 4, main, 2);
+      S.line(cx + 16, cy - 4, cx + 22, cy - 11, hi, 1.8);
+      // Tear-drop Acheulean biface / surveyor hammer head
+      S.ellipse(cx + 25, cy - 13, 3.5, 2.2, accent, hi);
+      break;
+    }
+
+    case 'cetacean': {
+      // Streamlined giant baleen/toothed whale with rostrum, throat pleats & horizontal tail flukes
+      if (grade >= 2) {
+        // Subtle blowhole mist plume above cranium
+        for (let my = 1; my <= 4; my++) {
+          S.set(cx + 12 - my, cy - 11 - my * 2, accent);
+          S.set(cx + 12 + my, cy - 11 - my * 2, hi);
+        }
+      }
+      // Massive fusiform body & arched rostrum
+      S.ellipse(cx + 2, cy - 1, 24, 9.5, main, hi);
+      S.line(cx + 16, cy - 4, cx + 38, cy - 1, hi, 3.5);
+      S.line(cx + 14, cy + 4, cx + 37, cy + 2, main, 2.8);
+      // Ventral rorqual throat pleats
+      for (let py = 1; py <= 6; py += 2) {
+        S.line(cx + 6, cy + py, cx + 31, cy + Math.min(4, py), shade);
+      }
+      S.set(cx + 19, cy - 2, shade); // eye
+      // Long swept pectoral flipper + dorsal fin
+      S.line(cx + 8, cy + 5, cx - 2, cy + 20, hi, 3);
+      S.line(cx - 10, cy - 8, cx - 15, cy - 14, hi, 2.5);
+      // Powerful caudal peduncle & broad horizontal flukes
+      S.line(cx - 20, cy - 1, cx - 34, cy, main, 4);
+      S.line(cx - 33, cy, cx - 41, cy - 10, hi, 3);
+      S.line(cx - 33, cy, cx - 41, cy + 10, hi, 3);
+      break;
+    }
   }
 }
 
@@ -932,30 +998,32 @@ export function renderShareCardPng(card: SpecimenCard, lang: Lang = 'en'): { can
   g.lineWidth = 4;
   g.strokeRect(44, 44, 512, 312);
 
-  // Labels
-  g.fillStyle = '#ffffff';
+  // Labels: Readable Common Name as Title + Italic Latin Binomial as Subtitle!
+  const titleText = disp.commonName || disp.binomial;
+  const subBinomial = `${disp.extinct ? '† ' : '🌿 '}${disp.binomial}`;
   g.textAlign = 'center';
-  g.font = 'italic bold 31px Georgia, "Noto Serif SC", serif';
-  g.fillText(`${disp.extinct ? '† ' : ''}${disp.binomial}`, W / 2, 396, 520);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 27px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  g.fillText(titleText, W / 2, 394, 524);
 
-  if (lang === 'zh' && disp.commonName) {
-    g.font = 'bold 20px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-    g.fillStyle = '#f1f5f9';
-    g.fillText(disp.commonName, W / 2, 426, 520);
-    g.font = 'bold 21px ui-monospace, "Noto Sans SC", monospace';
-    g.fillStyle = '#fde68a';
-    g.fillText(`${disp.tierKey} · ${disp.score}  |  ${disp.period}（${disp.fadMa} 百万年前）`, W / 2, 458, 520);
-    g.font = '500 16px "Noto Sans SC", system-ui, sans-serif';
-    g.fillStyle = '#cbd5e1';
-    g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 488, 520);
-  } else {
-    g.font = 'bold 24px ui-monospace, Menlo, Consolas, monospace';
-    g.fillStyle = '#fde68a';
-    g.fillText(`${disp.tierKey} · ${disp.score}  |  ${disp.period} (${disp.fadMa} Ma)`, W / 2, 442, 520);
-    g.font = '500 17px system-ui, sans-serif';
-    g.fillStyle = '#cbd5e1';
-    g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 478, 520);
-  }
+  g.font = 'italic 20px Georgia, "Times New Roman", serif';
+  g.fillStyle = '#e2e8f0';
+  g.fillText(subBinomial, W / 2, 424, 524);
+
+  const ageLabel = lang === 'zh' ? formatMaZh(disp.fadMa) : formatMaEn(disp.fadMa);
+  g.font = 'bold 20px ui-monospace, "Noto Sans SC", Menlo, monospace';
+  g.fillStyle = '#fde68a';
+  g.fillText(
+    lang === 'zh'
+      ? `${disp.tierKey} · ${disp.score}  |  ${disp.period}（${ageLabel}）`
+      : `${disp.tierKey} · ${disp.score}  |  ${disp.period} (${ageLabel})`,
+    W / 2,
+    456,
+    524
+  );
+  g.font = '500 16px "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#cbd5e1';
+  g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 486, 524);
 
   // 12x12 Binary Seal Matrix (with 1-cell black frame + 2-cell white quiet zone for readSealFromImage!)
   const cell = 16, n = 12, size = cell * n;
