@@ -18,7 +18,9 @@ import {
 } from '../src/i18n/paleoZh.ts';
 import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
 import { createInitialState, decodeSaveString, encodeSaveCode } from '../src/state/store.ts';
+import { CURATED_TAXONOMY, SUBCLADES } from '../src/data/taxonomy.ts';
 import { TROPHY_TRACKS } from '../src/state/trophies.ts';
+import { findPhylogenyLeafId } from '../src/ui/catalogPhylogeny.ts';
 import { PX_H, PX_W, renderPixelSpecimenBuffer } from '../src/visuals/pixelSpecimen.ts';
 
 // Polyfill browser ImageData in Node so we can test pixel buffer generation directly
@@ -271,5 +273,28 @@ const restoredJson = decodeSaveString(JSON.stringify(mockState));
 assert(restoredJson && restoredJson.collected?.length === 2);
 assert.equal(decodeSaveString('NOT_A_SAVE'), null);
 console.log('  ✓ Portable Save Code (STRATA1:...) & JSON Export/Import round-tripped cleanly.');
+
+// 8. Phylogenetic Cladogram & Layered Bedrock 100% Coverage Audit
+console.log('[8/8] Auditing 100% Phylogenetic Cladogram leaf mapping & Bedrock stratum coverage...');
+const validIntervalIds = new Set(INTERVALS.map(iv => iv.id));
+for (const sc of SUBCLADES) {
+  const leafId = findPhylogenyLeafId(sc.breadcrumbEn);
+  assert(leafId !== null, `Unmapped procedural subclade ${sc.id}: ${sc.breadcrumbEn}`);
+}
+for (const ct of CURATED_TAXA) {
+  assert(validIntervalIds.has(ct.intervalId), `Invalid bedrock intervalId ${ct.intervalId} on ${ct.binomial}`);
+  const tax = CURATED_TAXONOMY[ct.speciesId];
+  assert(tax, `Missing CURATED_TAXONOMY for ${ct.binomial}`);
+  const leafId = findPhylogenyLeafId(tax.en);
+  assert(leafId !== null, `Unmapped curated taxon ${ct.binomial}: ${tax.en}`);
+}
+// Spot-check key monophyletic placements
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[710829510].en), 'phy_sarco_fish', 'Tiktaalik should map to Sarcopterygian stem-tetrapods');
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[1688902311].en), 'phy_aves', 'Archaeopteryx should map to Avialae/Aves inside Theropoda');
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[2788102999].en), 'phy_theropod', 'Tyrannosaurus should map to Non-Avian Theropoda');
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[2310774502].en), 'phy_ornith_sauro', 'Patagotitan should map to Sauropodomorpha');
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[3412880105].en), 'phy_mammalia', 'Ambulocetus should map to Mammalia');
+assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[882940112].en), 'phy_problematica', 'Tullimonstrum should map to Bilateria Incertae Sedis');
+console.log(`  ✓ All ${SUBCLADES.length} procedural subclades & ${CURATED_TAXA.length} curated taxa mapped 100% to monophyletic cladogram leaves & bedrock strata.`);
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL & ENGINE VERIFICATION CHECKS PASSED!');
