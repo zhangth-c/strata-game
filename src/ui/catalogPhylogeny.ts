@@ -505,10 +505,9 @@ export interface PhylogenyMountOpts {
   onSelectCard: (card: SpecimenCard) => void;
 }
 
-// Persist collapsed node IDs, expanded overflow leaves & show-empty toggle across re-renders
+// Persist collapsed node IDs & expanded overflow leaves across re-renders
 const collapsedCladeIds = new Set<string>();
 const expandedLeafIds = new Set<string>();
-let showUndiscoveredClades = true;
 
 export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountOpts): void {
   const { cards, lang } = opts;
@@ -528,7 +527,6 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
     count: number;
     maxTier: number;
     discoveredLeaves: number;
-    totalLeaves: number;
   }
   const statsMap = new Map<string, CladeStats>();
 
@@ -541,7 +539,6 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
         count: list.length,
         maxTier,
         discoveredLeaves: list.length > 0 ? 1 : 0,
-        totalLeaves: 1,
       };
       statsMap.set(node.id, st);
       return st;
@@ -549,15 +546,13 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
     let count = 0;
     let maxTier = -1;
     let discoveredLeaves = 0;
-    let totalLeaves = 0;
     for (const ch of node.children) {
       const cs = computeStats(ch);
       count += cs.count;
       if (cs.maxTier > maxTier) maxTier = cs.maxTier;
       discoveredLeaves += cs.discoveredLeaves;
-      totalLeaves += cs.totalLeaves;
     }
-    const st = { count, maxTier, discoveredLeaves, totalLeaves };
+    const st = { count, maxTier, discoveredLeaves };
     statsMap.set(node.id, st);
     return st;
   };
@@ -567,13 +562,13 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
 
   const renderNodeHtml = (node: PhyloNodeDef, depth: number): string => {
     const st = statsMap.get(node.id)!;
-    if (!showUndiscoveredClades && st.count === 0) return '';
+    // Only render discovered branches so the Tree of Life grows organically with endless discovery!
+    if (st.count === 0) return '';
 
     const isLeaf = !node.children || node.children.length === 0;
     const isCollapsed = collapsedCladeIds.has(node.id);
     const title = zh ? node.nameZh : node.nameEn;
     const synap = zh ? node.synapomorphyZh : node.synapomorphyEn;
-    const emptyClass = st.count === 0 ? 'phylo-empty' : '';
 
     if (isLeaf) {
       const leafCards = byLeaf.get(node.id) ?? [];
@@ -582,50 +577,46 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
       const overflow = leafCards.length - shownCards.length;
 
       return `
-        <div class="phylo-branch ${emptyClass}" data-depth="${depth}">
+        <div class="phylo-branch" data-depth="${depth}">
           <div class="phylo-leaf-header">
             <div class="phylo-node-title-wrap">
-              <span class="phylo-leaf-dot ${st.count > 0 ? `tier-dot-${st.maxTier}` : ''}"></span>
+              <span class="phylo-leaf-dot tier-dot-${st.maxTier}"></span>
               <strong class="phylo-leaf-title">${escapeHtml(title)}</strong>
             </div>
-            <span class="phylo-count-badge ${st.count > 0 ? 'active' : ''}">
-              ${st.count > 0 ? (zh ? `${st.count} 件` : `${st.count}`) : zh ? '未发掘' : '0'}
+            <span class="phylo-count-badge active">
+              ${zh ? `${st.count} 件` : `${st.count} plate${st.count > 1 ? 's' : ''}`}
             </span>
           </div>
           ${synap ? `<div class="phylo-synap-line" title="${zh ? '关键演化共衍征' : 'Key Synapomorphy'}">✦ ${escapeHtml(synap)}</div>` : ''}
-          ${
-            shownCards.length > 0
-              ? `<div class="phylo-specimens-strip">
-                  ${shownCards
-                    .map(rawC => {
-                      const loc = localizeSpecimen(rawC, lang);
-                      const cid = `phy_cv_${canvasQueue.length}`;
-                      canvasQueue.push({ id: cid, card: rawC });
-                      return `
-                        <button type="button" class="phylo-specimen-chip tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}">
-                          <canvas class="pixel-canvas" data-phy-cv="${cid}"></canvas>
-                          <div class="phylo-chip-meta">
-                            <div class="phylo-chip-badges">
-                              <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
-                              <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
-                            </div>
-                            <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
-                            ${zh && loc.commonName ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>` : `<div class="phylo-chip-sub">${escapeHtml(loc.period)}</div>`}
-                          </div>
-                        </button>
-                      `;
-                    })
-                    .join('')}
-                  ${
-                    overflow > 0
-                      ? `<button type="button" class="px-btn phylo-overflow-note" data-expand-leaf="${escapeHtml(node.id)}">${
-                          zh ? `+展开其余 ${overflow} 件同支系标本` : `+Show ${overflow} more in clade`
-                        }</button>`
-                      : ''
-                  }
-                </div>`
-              : ''
-          }
+          <div class="phylo-specimens-strip">
+            ${shownCards
+              .map(rawC => {
+                const loc = localizeSpecimen(rawC, lang);
+                const cid = `phy_cv_${canvasQueue.length}`;
+                canvasQueue.push({ id: cid, card: rawC });
+                return `
+                  <button type="button" class="phylo-specimen-chip tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}">
+                    <canvas class="pixel-canvas" data-phy-cv="${cid}"></canvas>
+                    <div class="phylo-chip-meta">
+                      <div class="phylo-chip-badges">
+                        <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
+                        <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
+                      </div>
+                      <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
+                      ${zh && loc.commonName ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>` : `<div class="phylo-chip-sub">${escapeHtml(loc.period)}</div>`}
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+            ${
+              overflow > 0
+                ? `<button type="button" class="px-btn phylo-overflow-note" data-expand-leaf="${escapeHtml(node.id)}">${
+                    zh ? `+展开其余 ${overflow} 件同支系标本` : `+Show ${overflow} more in clade`
+                  }</button>`
+                : ''
+            }
+          </div>
         </div>
       `;
     }
@@ -635,7 +626,7 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
       : node.children!.map(ch => renderNodeHtml(ch, depth + 1)).filter(Boolean).join('');
 
     return `
-      <div class="phylo-clade ${depth === 0 ? 'phylo-root' : ''} ${depth >= 5 ? 'deep-clade' : ''} ${emptyClass}" data-depth="${depth}">
+      <div class="phylo-clade ${depth === 0 ? 'phylo-root' : ''} ${depth >= 5 ? 'deep-clade' : ''}" data-depth="${depth}">
         <button type="button" class="phylo-clade-bar" data-toggle-clade="${escapeHtml(node.id)}">
           <div class="phylo-bar-top">
             <div class="phylo-node-title-wrap">
@@ -644,9 +635,9 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
             </div>
             <div class="phylo-bar-counts">
               <span class="phylo-clade-progress">
-                ${zh ? `支系 ${st.discoveredLeaves}/${st.totalLeaves}` : `${st.discoveredLeaves}/${st.totalLeaves}`}
+                ${zh ? `已演化 ${st.discoveredLeaves} 支` : `${st.discoveredLeaves} lineage${st.discoveredLeaves > 1 ? 's' : ''}`}
               </span>
-              <span class="phylo-count-badge ${st.count > 0 ? 'active' : ''}">${st.count}</span>
+              <span class="phylo-count-badge active">${zh ? `${st.count} 件` : st.count}</span>
             </div>
           </div>
           ${synap ? `<div class="phylo-synap-line">◈ ${escapeHtml(synap)}</div>` : ''}
@@ -662,30 +653,41 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
     <div class="section-head" style="margin-bottom:12px;">
       <div>
         <div class="section-title">
-          ${zh ? `🌿 地球生命系统发育树 · 已点亮 ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} 支` : `🌿 Evolutionary Cladogram · ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} Clades`}
+          ${
+            zh
+              ? `🌿 地球生命系统发育树 · 已发掘 ${rootStats.discoveredLeaves} 个演化支系（共 ${rootStats.count.toLocaleString()} 件标本）`
+              : `🌿 Living Evolutionary Cladogram · ${rootStats.discoveredLeaves} Lineages Discovered (${rootStats.count.toLocaleString()} Plates)`
+          }
         </div>
         <div class="section-sub">
-          ${zh ? '节点标注关键演化共衍征（◈），鸟类嵌于兽脚类之内，四足动物嵌于肉鳍鱼之内。' : 'Nodes show key synapomorphies (◈); Tetrapods nest in Sarcopterygii and Birds in Theropoda.'}
+          ${
+            zh
+              ? '随着新化石不断出土，未知的远古演化分支将在生命之树上自然萌发延展；节点标注关键演化共衍征（◈）。'
+              : 'New branches sprout organically across the Tree of Life as you unearth unknown lineages from deep time.'
+          }
         </div>
       </div>
-      <div class="phylo-toolbar-btns">
-        <button type="button" class="px-btn" data-role="toggle-empty">
-          ${
-            showUndiscoveredClades
-              ? zh
-                ? '隐藏空支系'
-                : 'Hide Empty'
-              : zh
-              ? '显示完整树'
-              : 'Full Tree'
-          }
-        </button>
-        <button type="button" class="px-btn" data-role="expand-all">${zh ? '全部展开' : 'Expand All'}</button>
-        <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级' : 'Collapse Deep'}</button>
-      </div>
+      ${
+        rootStats.count > 0
+          ? `<div class="phylo-toolbar-btns">
+              <button type="button" class="px-btn" data-role="expand-all">${zh ? '全部展开' : 'Expand All'}</button>
+              <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级' : 'Collapse Deep'}</button>
+            </div>`
+          : ''
+      }
     </div>
     <div class="phylo-tree-scroll">
-      ${renderNodeHtml(PHYLO_TREE, 0)}
+      ${
+        rootStats.count > 0
+          ? renderNodeHtml(PHYLO_TREE, 0)
+          : `<div style="padding:28px 14px; text-align:center; color:var(--ink-2); font-size:14px;">
+              ${
+                zh
+                  ? '当前筛选条件下暂无已点亮的演化分支——前往【露头台】劈开结核，唤醒第一株生命演化树吧！'
+                  : 'No evolutionary branches match the current filter yet—cleave nodules on the Outcrop Bench to grow your Tree of Life!'
+              }
+            </div>`
+      }
     </div>
   `;
 
@@ -710,19 +712,13 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
     });
   });
 
-  wrapper.querySelector('[data-role="toggle-empty"]')!.addEventListener('click', () => {
-    sfx.nav();
-    showUndiscoveredClades = !showUndiscoveredClades;
-    mountPhylogenyView(container, opts);
-  });
-
-  wrapper.querySelector('[data-role="expand-all"]')!.addEventListener('click', () => {
+  wrapper.querySelector('[data-role="expand-all"]')?.addEventListener('click', () => {
     sfx.nav();
     collapsedCladeIds.clear();
     mountPhylogenyView(container, opts);
   });
 
-  wrapper.querySelector('[data-role="collapse-sub"]')!.addEventListener('click', () => {
+  wrapper.querySelector('[data-role="collapse-sub"]')?.addEventListener('click', () => {
     sfx.nav();
     collapsedCladeIds.clear();
     const markDeep = (n: PhyloNodeDef, d: number) => {
