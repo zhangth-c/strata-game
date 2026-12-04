@@ -5,12 +5,19 @@ import { localizePackKind } from '../i18n/uiZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelNodule } from '../visuals/pixelNodule.ts';
 
+export interface CrackedGeodeResult {
+  packKey: string;
+  kind: PackKindDef;
+  count: number;
+}
+
 export interface LevelUpCelebrationOpts {
   fromLv: number;
   toLv: number;
-  geodesAvailable: number;
+  getGeodesAvailable: () => number;
+  getCurrentLv: () => number;
   lang: Lang;
-  onCrackGeodeNow: () => { packKey: string; kind: PackKindDef; count: number } | null;
+  onCrackGeodes: (qty: number) => CrackedGeodeResult[];
   onJumpToBenchWithPack: (packKey: string) => void;
 }
 
@@ -97,7 +104,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
         <span style="font-size:17px;">⛺</span>
         <div style="min-width:0;">
           <div class="lv-reward-title lv-title-emerald">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
-          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球露头免费轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 2 分钟免费坡积结核 + 每 5 分钟全球露头免费轮换' : 'Free 2-min Field Talus & 5-min global outcrop rotations'}</div>
         </div>
       </div>
     `);
@@ -136,10 +143,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
         ${
           crossedMilestone
             ? zh
-              ? '★ 地层里程碑突破 · MILESTONE ★'
+              ? '★ 地层勘探里程碑突破 ★'
               : '★ STRATIGRAPHIC MILESTONE ★'
             : zh
-            ? '⬆ 勘探等级提升 · LEVEL UP'
+            ? '⬆ 地层勘探等级提升'
             : '⬆ STRATIGRAPHIC LEVEL UP'
         }
       </div>
@@ -158,18 +165,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
         ${rewardsHtml.join('')}
       </div>
 
-      <div class="levelup-actions" data-role="actions">
-        ${
-          opts.geodesAvailable > 0
-            ? `<button type="button" class="px-btn primary" data-role="crack-now">
-                ${zh ? `◈ 立即开启晶洞 (×${opts.geodesAvailable})` : `◈ Crack Geode Now (×${opts.geodesAvailable})`}
-              </button>`
-            : ''
-        }
-        <button type="button" class="px-btn" data-role="continue-btn">
-          ${zh ? '继续勘探' : 'Continue'}
-        </button>
-      </div>
+      <div class="levelup-actions" data-role="actions"></div>
     </div>
   `;
 
@@ -222,9 +218,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
     const H = (fxCanvas.height = window.innerHeight);
     const g = fxCanvas.getContext('2d');
 
-    // Animate rolling level counter in first 24 frames
+    // Animate rolling level counter in first 24 frames (and reflect any trophy-triggered bonus level!)
+    const targetLv = Math.max(toLv, opts.getCurrentLv());
     const prog = Math.min(1, frame / 22);
-    const shownLv = Math.round(fromLv + (toLv - fromLv) * prog);
+    const shownLv = Math.round(fromLv + (targetLv - fromLv) * prog);
     lvCounter.textContent = `LV.${shownLv}`;
 
     // Animate Geode / Reward nodule crest
@@ -343,46 +340,168 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
     }
   });
 
-  backdrop.querySelector('[data-role="continue-btn"]')!.addEventListener('click', () => {
-    sfx.nav();
-    dismiss();
-  });
+  const shelfRank: Record<PackKindDef['shelf'], number> = {
+    normal: 0,
+    blue: 1,
+    purple: 2,
+    gold: 3,
+  };
 
-  const crackBtn = backdrop.querySelector<HTMLButtonElement>('[data-role="crack-now"]');
-  crackBtn?.addEventListener('click', () => {
-    const res = opts.onCrackGeodeNow();
-    if (!res) return;
+  function escapeHtml(s: string): string {
+    return s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  const crackedHistory: CrackedGeodeResult[] = [];
+  const actionsEl = backdrop.querySelector<HTMLElement>('[data-role="actions"]')!;
+  const subEl = backdrop.querySelector<HTMLElement>('[data-role="geode-reward-sub"]');
+
+  const getBestCracked = (): CrackedGeodeResult | null => {
+    if (crackedHistory.length === 0) return null;
+    return crackedHistory.reduce((best, cur) =>
+      shelfRank[cur.kind.shelf] >= shelfRank[best.kind.shelf] ? cur : best
+    );
+  };
+
+  const renderLootSummary = () => {
+    if (!subEl || crackedHistory.length === 0) return;
+    const grouped = new Map<string, { item: CrackedGeodeResult; qty: number }>();
+    for (const r of crackedHistory) {
+      const prev = grouped.get(r.packKey);
+      if (prev) prev.qty += 1;
+      else grouped.set(r.packKey, { item: r, qty: 1 });
+    }
+    const sorted = [...grouped.values()].sort(
+      (a, b) => shelfRank[b.item.kind.shelf] - shelfRank[a.item.kind.shelf] || b.qty - a.qty
+    );
+    const pills = sorted
+      .map(({ item, qty }) => {
+        const pkLoc = localizePackKind(item.kind, lang);
+        const countTxt = zh ? `${item.count}件` : `${item.count}p`;
+        return `<span class="lv-loot-pill shelf-${item.kind.shelf}">${escapeHtml(pkLoc.name)} (${countTxt})${qty > 1 ? ` ×${qty}` : ''}</span>`;
+      })
+      .join('');
+    const left = opts.getGeodesAvailable();
+    const headerTxt = zh
+      ? `🎉 已开启 ${crackedHistory.length} 枚晶洞${left > 0 ? `（尚余 ${left} 枚待开）` : ''}：`
+      : `🎉 Cracked ${crackedHistory.length} Geode${crackedHistory.length > 1 ? 's' : ''}${left > 0 ? ` (${left} remaining)` : ''}:`;
+    subEl.innerHTML = `<div style="margin-bottom:5px; font-weight:700; color:var(--ink-0);">${headerTxt}</div><div class="lv-loot-pills-wrap">${pills}</div>`;
+  };
+
+  const handleCrackBatch = (qty: number) => {
+    const results = opts.onCrackGeodes(qty);
+    if (results.length === 0) return;
+    crackedHistory.push(...results);
     geodeCrackedInsideModal = true;
-    crestStyle = res.kind.noduleStyle;
-    crestSeed += 133;
-    crestGlow = res.kind.shelf === 'gold' ? 4 : res.kind.shelf === 'purple' ? 2 : res.kind.shelf === 'blue' ? 1 : 0;
-    sfx.splitRock(crestGlow, res.kind.noduleStyle);
-    launchBurst(window.innerWidth / 2, window.innerHeight * 0.36, 72, '#34d399');
 
-    const pkLoc = localizePackKind(res.kind, lang);
-    const subEl = backdrop.querySelector<HTMLElement>('[data-role="geode-reward-sub"]');
-    if (subEl) {
-      subEl.innerHTML = zh
-        ? `🎉 晶洞破壁产出：<strong class="lv-title-gold">${pkLoc.name}</strong>（含 ${res.count} 件化石）！`
-        : `🎉 Cracked open: <strong class="lv-title-gold">${pkLoc.name}</strong> (${res.count} fossils)!`;
+    const best = getBestCracked()!;
+    const latest = results[results.length - 1];
+    const showcase = results.length > 1 ? best : latest;
+    crestStyle = showcase.kind.noduleStyle;
+    crestSeed += 133 * results.length;
+    crestGlow = showcase.kind.shelf === 'gold' ? 4 : showcase.kind.shelf === 'purple' ? 2 : showcase.kind.shelf === 'blue' ? 1 : 0;
+    sfx.splitRock(crestGlow, showcase.kind.noduleStyle);
+    launchBurst(
+      window.innerWidth / 2,
+      window.innerHeight * 0.36,
+      results.length > 1 ? 96 : 72,
+      showcase.kind.shelf === 'gold' ? '#fde047' : '#34d399'
+    );
+
+    renderLootSummary();
+    renderActions();
+  };
+
+  const renderActions = () => {
+    const rem = opts.getGeodesAvailable();
+    const best = getBestCracked();
+    const bestLoc = best ? localizePackKind(best.kind, lang) : null;
+
+    if (rem >= 2) {
+      actionsEl.innerHTML = `
+        <button type="button" class="px-btn primary" data-role="crack-all">
+          ${zh ? `◈ 一键全开晶洞 (×${rem})` : `◈ Crack All Geodes (×${rem})`}
+        </button>
+        <button type="button" class="px-btn accent-blue" data-role="crack-one">
+          ${zh ? `◈ 单开 1 枚` : `◈ Crack 1`}
+        </button>
+        ${
+          best && bestLoc
+            ? `<button type="button" class="px-btn" data-role="jump-bench">
+                ${zh ? `⛏ 前往工作台` : `⛏ Go to Bench`}
+              </button>`
+            : `<button type="button" class="px-btn" data-role="continue-btn">
+                ${zh ? '稍后再开' : 'Later'}
+              </button>`
+        }
+      `;
+    } else if (rem === 1) {
+      actionsEl.innerHTML = `
+        <button type="button" class="px-btn primary" data-role="crack-one">
+          ${
+            crackedHistory.length > 0
+              ? zh
+                ? '◈ 开启最后 1 枚晶洞'
+                : '◈ Crack Last Geode (×1)'
+              : zh
+              ? '◈ 立即开启晶洞'
+              : '◈ Crack Geode Chest'
+          }
+        </button>
+        ${
+          best && bestLoc
+            ? `<button type="button" class="px-btn" data-role="jump-bench">
+                ${zh ? `⛏ 前往工作台` : `⛏ Go to Bench`}
+              </button>`
+            : `<button type="button" class="px-btn" data-role="continue-btn">
+                ${zh ? '继续勘探' : 'Continue'}
+              </button>`
+        }
+      `;
+    } else if (best && bestLoc) {
+      const jumpLabel =
+        crackedHistory.length > 1
+          ? zh
+            ? `⛏ 前往工作台劈开（首选：${bestLoc.name}）`
+            : `⛏ Cleave on Bench (${bestLoc.name})`
+          : zh
+          ? `⛏ 前往工作台劈开【${bestLoc.name}】`
+          : `⛏ Cleave ${bestLoc.name} Now`;
+      actionsEl.innerHTML = `
+        <button type="button" class="px-btn primary" data-role="jump-bench">
+          ${escapeHtml(jumpLabel)}
+        </button>
+        <button type="button" class="px-btn" data-role="continue-btn">
+          ${zh ? '留在当前页' : 'Stay Here'}
+        </button>
+      `;
+    } else {
+      actionsEl.innerHTML = `
+        <button type="button" class="px-btn primary" data-role="continue-btn">
+          ${zh ? '继续勘探' : 'Continue'}
+        </button>
+      `;
     }
 
-    const actionsEl = backdrop.querySelector<HTMLElement>('[data-role="actions"]')!;
-    actionsEl.innerHTML = `
-      <button type="button" class="px-btn primary" data-role="jump-bench">
-        ${zh ? `⛏ 前往工作台劈开【${pkLoc.name}】` : `⛏ Cleave ${pkLoc.name} Now`}
-      </button>
-      <button type="button" class="px-btn" data-role="done-close">
-        ${zh ? '留在当前页' : 'Stay Here'}
-      </button>
-    `;
-    actionsEl.querySelector('[data-role="jump-bench"]')!.addEventListener('click', () => {
-      dismiss();
-      opts.onJumpToBenchWithPack(res.packKey);
+    actionsEl.querySelector('[data-role="crack-all"]')?.addEventListener('click', () => {
+      handleCrackBatch(opts.getGeodesAvailable());
     });
-    actionsEl.querySelector('[data-role="done-close"]')!.addEventListener('click', () => {
+    actionsEl.querySelector('[data-role="crack-one"]')?.addEventListener('click', () => {
+      handleCrackBatch(1);
+    });
+    actionsEl.querySelector('[data-role="jump-bench"]')?.addEventListener('click', () => {
+      const target = getBestCracked();
+      dismiss();
+      if (target) opts.onJumpToBenchWithPack(target.packKey);
+    });
+    actionsEl.querySelector('[data-role="continue-btn"]')?.addEventListener('click', () => {
       sfx.nav();
       dismiss();
     });
-  });
+  };
+
+  renderActions();
 }

@@ -183,6 +183,7 @@ function checkTrophiesAndNotify(): void {
 }
 
 function maybeTriggerLevelUpOverlay(): void {
+  const shelfRank = { normal: 0, blue: 1, purple: 2, gold: 3 } as const;
   if (state.level.lv > lastCelebratedLv) {
     const fromLv = lastCelebratedLv;
     const toLv = state.level.lv;
@@ -190,17 +191,31 @@ function maybeTriggerLevelUpOverlay(): void {
     showLevelUpCelebration({
       fromLv,
       toLv,
-      geodesAvailable: state.geodes,
+      getGeodesAvailable: () => state.geodes,
+      getCurrentLv: () => state.level.lv,
       lang: state.lang,
-      onCrackGeodeNow: () => {
-        const reward = crackLevelGeode(state);
-        if (!reward) return null;
-        state.selectedPackKey = reward.packKey;
+      onCrackGeodes: qty => {
+        const countToOpen = Math.max(1, Math.min(qty, state.geodes));
+        const rewards = [];
+        let bestPackKey = state.selectedPackKey;
+        let bestRank = -1;
+        for (let i = 0; i < countToOpen; i++) {
+          const reward = crackLevelGeode(state);
+          if (!reward) break;
+          rewards.push(reward);
+          const rk = shelfRank[reward.kind.shelf];
+          if (rk >= bestRank) {
+            bestRank = rk;
+            bestPackKey = reward.packKey;
+          }
+        }
+        if (rewards.length === 0) return [];
+        state.selectedPackKey = bestPackKey;
         checkTrophiesAndNotify();
         lastCelebratedLv = state.level.lv;
         saveGameState(state);
         renderApp(true);
-        return reward;
+        return rewards;
       },
       onJumpToBenchWithPack: packKey => {
         state.selectedPackKey = packKey;
@@ -834,16 +849,22 @@ function renderTopBar(): HTMLElement {
   header.querySelector('[data-role="crack-all-geodes"]')?.addEventListener('click', () => {
     const total = state.geodes;
     if (total <= 0) return;
-    let lastKey = state.selectedPackKey;
+    const shelfRank = { normal: 0, blue: 1, purple: 2, gold: 3 } as const;
+    let bestKey = state.selectedPackKey;
+    let bestRank = -1;
     let opened = 0;
     while (state.geodes > 0) {
       const r = crackLevelGeode(state);
       if (!r) break;
-      lastKey = r.packKey;
+      const rk = shelfRank[r.kind.shelf];
+      if (rk >= bestRank) {
+        bestRank = rk;
+        bestKey = r.packKey;
+      }
       opened += 1;
     }
     sfx.levelUp();
-    state.selectedPackKey = lastKey;
+    state.selectedPackKey = bestKey;
     checkTrophiesAndNotify();
     saveGameState(state);
     showToast(

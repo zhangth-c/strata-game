@@ -1936,10 +1936,25 @@ label {
   to { opacity: 1; transform: translateY(0); }
 }
 
+.lv-loot-pills-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lv-loot-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1px solid currentColor;
+}
+
 .levelup-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
