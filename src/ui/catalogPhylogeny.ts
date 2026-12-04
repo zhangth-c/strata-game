@@ -578,7 +578,7 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
     if (isLeaf) {
       const leafCards = byLeaf.get(node.id) ?? [];
       const isLeafExpanded = expandedLeafIds.has(node.id);
-      const shownCards = isLeafExpanded ? leafCards : leafCards.slice(0, 18);
+      const shownCards = isLeafExpanded ? leafCards : leafCards.slice(0, 12);
       const overflow = leafCards.length - shownCards.length;
 
       return `
@@ -587,12 +587,12 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
             <div class="phylo-node-title-wrap">
               <span class="phylo-leaf-dot ${st.count > 0 ? `tier-dot-${st.maxTier}` : ''}"></span>
               <strong class="phylo-leaf-title">${escapeHtml(title)}</strong>
-              ${synap ? `<span class="phylo-synap" title="${zh ? '关键演化共衍征' : 'Key Synapomorphy'}">✦ ${escapeHtml(synap)}</span>` : ''}
             </div>
             <span class="phylo-count-badge ${st.count > 0 ? 'active' : ''}">
-              ${st.count > 0 ? (zh ? `${st.count} 件标本` : `${st.count} plate${st.count > 1 ? 's' : ''}`) : zh ? '未发掘' : 'Undiscovered'}
+              ${st.count > 0 ? (zh ? `${st.count} 件` : `${st.count}`) : zh ? '未发掘' : '0'}
             </span>
           </div>
+          ${synap ? `<div class="phylo-synap-line" title="${zh ? '关键演化共衍征' : 'Key Synapomorphy'}">✦ ${escapeHtml(synap)}</div>` : ''}
           ${
             shownCards.length > 0
               ? `<div class="phylo-specimens-strip">
@@ -605,8 +605,8 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
                         <button type="button" class="phylo-specimen-chip tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}">
                           <canvas class="pixel-canvas" data-phy-cv="${cid}"></canvas>
                           <div class="phylo-chip-meta">
-                            <div style="display:flex; justify-content:space-between; gap:4px; font-size:9.5px; font-weight:900;">
-                              <span class="tier-${rawC.tier}" style="padding:0 3px;">${rawC.tierKey} ${rawC.score}</span>
+                            <div class="phylo-chip-badges">
+                              <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
                               <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
                             </div>
                             <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
@@ -635,19 +635,21 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
       : node.children!.map(ch => renderNodeHtml(ch, depth + 1)).filter(Boolean).join('');
 
     return `
-      <div class="phylo-clade ${depth === 0 ? 'phylo-root' : ''} ${emptyClass}">
+      <div class="phylo-clade ${depth === 0 ? 'phylo-root' : ''} ${depth >= 5 ? 'deep-clade' : ''} ${emptyClass}" data-depth="${depth}">
         <button type="button" class="phylo-clade-bar" data-toggle-clade="${escapeHtml(node.id)}">
-          <div class="phylo-node-title-wrap">
-            <span class="phylo-chev">${isCollapsed ? '▸' : '▾'}</span>
-            <strong class="phylo-clade-name">${escapeHtml(title)}</strong>
-            ${synap ? `<span class="phylo-synap">◈ ${escapeHtml(synap)}</span>` : ''}
+          <div class="phylo-bar-top">
+            <div class="phylo-node-title-wrap">
+              <span class="phylo-chev">${isCollapsed ? '▸' : '▾'}</span>
+              <strong class="phylo-clade-name">${escapeHtml(title)}</strong>
+            </div>
+            <div class="phylo-bar-counts">
+              <span class="phylo-clade-progress">
+                ${zh ? `支系 ${st.discoveredLeaves}/${st.totalLeaves}` : `${st.discoveredLeaves}/${st.totalLeaves}`}
+              </span>
+              <span class="phylo-count-badge ${st.count > 0 ? 'active' : ''}">${st.count}</span>
+            </div>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <span style="font-size:10.5px; color:var(--ink-2);">
-              ${zh ? `演化支点亮 ${st.discoveredLeaves}/${st.totalLeaves}` : `${st.discoveredLeaves}/${st.totalLeaves} clades`}
-            </span>
-            <span class="phylo-count-badge ${st.count > 0 ? 'active' : ''}">${st.count}</span>
-          </div>
+          ${synap ? `<div class="phylo-synap-line">◈ ${escapeHtml(synap)}</div>` : ''}
         </button>
         ${isCollapsed ? '' : `<div class="phylo-children">${childrenHtml}</div>`}
       </div>
@@ -657,29 +659,29 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
   const wrapper = document.createElement('section');
   wrapper.className = 'px-box phylo-container';
   wrapper.innerHTML = `
-    <div class="section-head" style="margin-bottom:10px;">
+    <div class="section-head" style="margin-bottom:12px;">
       <div>
         <div class="section-title">
-          ${zh ? `🌿 地球生命系统发育演化树 · 已点亮 ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} 个主干演化支` : `🌿 Evolutionary Cladogram · ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} Major Clades Discovered`}
+          ${zh ? `🌿 地球生命系统发育树 · 已点亮 ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} 支` : `🌿 Evolutionary Cladogram · ${rootStats.discoveredLeaves} / ${rootStats.totalLeaves} Clades`}
         </div>
-        <div style="font-size:11px; color:var(--ink-2); margin-top:2px;">
-          ${zh ? '节点标注关键演化共衍征（◈），鸟类嵌套于兽脚类恐龙之内，四足动物嵌套于肉鳍鱼总纲之内。' : 'Nodes show key evolutionary synapomorphies (◈); Tetrapods nest within Sarcopterygii and Birds within Theropoda.'}
+        <div class="section-sub">
+          ${zh ? '节点标注关键演化共衍征（◈），鸟类嵌于兽脚类之内，四足动物嵌于肉鳍鱼之内。' : 'Nodes show key synapomorphies (◈); Tetrapods nest in Sarcopterygii and Birds in Theropoda.'}
         </div>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <div class="phylo-toolbar-btns">
         <button type="button" class="px-btn" data-role="toggle-empty">
           ${
             showUndiscoveredClades
               ? zh
-                ? '隐藏未发掘空支系'
-                : 'Hide Empty Clades'
+                ? '隐藏空支系'
+                : 'Hide Empty'
               : zh
-              ? '显示完整生命之树'
-              : 'Show Full Tree'
+              ? '显示完整树'
+              : 'Full Tree'
           }
         </button>
         <button type="button" class="px-btn" data-role="expand-all">${zh ? '全部展开' : 'Expand All'}</button>
-        <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级分支' : 'Collapse Deep'}</button>
+        <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级' : 'Collapse Deep'}</button>
       </div>
     </div>
     <div class="phylo-tree-scroll">

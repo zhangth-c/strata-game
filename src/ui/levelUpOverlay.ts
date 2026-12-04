@@ -67,12 +67,12 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
   const rewardsHtml: string[] = [];
   rewardsHtml.push(`
     <div class="lv-reward-row highlight" style="animation-delay:0.10s" data-role="geode-reward-row">
-      <span style="font-size:16px;">◈</span>
-      <div style="flex:1;">
-        <div style="font-weight:800; color:#fde047;">
+      <span style="font-size:18px;">◈</span>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:800; font-size:14px; color:#fde047;">
           ${zh ? `获得 +${gained} 枚【紫晶晶洞宝箱】` : `+${gained} Amethyst Geode Chest${gained > 1 ? 's' : ''}`}
         </div>
-        <div style="font-size:11px; color:var(--ink-2);" data-role="geode-reward-sub">
+        <div style="font-size:12.5px; color:var(--ink-2);" data-role="geode-reward-sub">
           ${zh ? '破壁可产出多连坡积石、特异埋藏岩板或正模秘宝' : 'Crack open for multi-packs, Lagerstätten slabs, or gold geodes'}
         </div>
       </div>
@@ -81,10 +81,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
 
   rewardsHtml.push(`
     <div class="lv-reward-row" style="animation-delay:0.18s">
-      <span style="font-size:15px;">✦</span>
-      <div>
-        <div style="font-weight:800;">${zh ? '勘探稀有度加成永久提升' : 'Permanent Rarity Luck Boost'}</div>
-        <div style="font-size:11px; color:var(--ink-2);">
+      <span style="font-size:17px;">✦</span>
+      <div style="min-width:0;">
+        <div style="font-weight:800; font-size:14px;">${zh ? '勘探稀有度加成永久提升' : 'Permanent Rarity Luck Boost'}</div>
+        <div style="font-size:12.5px; color:var(--ink-2);">
           ${zh ? `SR+ 高阶化石发现率：${srOldPct}% ➔ <strong style="color:var(--ok)">${srNewPct}%</strong>` : `SR+ High-Rarity Rate: ${srOldPct}% ➔ <strong style="color:var(--ok)">${srNewPct}%</strong>`}
         </div>
       </div>
@@ -94,10 +94,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
   if (crossedSupply) {
     rewardsHtml.push(`
       <div class="lv-reward-row highlight" style="animation-delay:0.26s">
-        <span style="font-size:15px;">⛺</span>
-        <div>
-          <div style="font-weight:800; color:#34d399;">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
-          <div style="font-size:11px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球 6 处露头轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
+        <span style="font-size:17px;">⛺</span>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:14px; color:#34d399;">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球 6 处露头轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
         </div>
       </div>
     `);
@@ -106,10 +106,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
   if (crossedSeal) {
     rewardsHtml.push(`
       <div class="lv-reward-row highlight" style="animation-delay:0.32s">
-        <span style="font-size:15px;">▣</span>
-        <div>
-          <div style="font-weight:800; color:#60a5fa;">${zh ? '解锁新设施：【标本印章交换】' : 'Unlocked: Specimen Seal Scanner!'}</div>
-          <div style="font-size:11px; color:var(--ink-2);">${zh ? '扫描分享图版像素矩阵或输入 25 位口令收录标本' : 'Scan shared 12×12 PNG seals or redeem 25-char codes'}</div>
+        <span style="font-size:17px;">▣</span>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:14px; color:#60a5fa;">${zh ? '解锁新设施：【标本印章交换】' : 'Unlocked: Specimen Seal Scanner!'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '扫描分享图版像素矩阵或输入 25 位口令收录标本' : 'Scan shared 12×12 PNG seals or redeem 25-char codes'}</div>
         </div>
       </div>
     `);
@@ -118,10 +118,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
   if (crossedMilestone) {
     rewardsHtml.push(`
       <div class="lv-reward-row highlight" style="animation-delay:0.34s; border-color:#f472b6;">
-        <span style="font-size:16px;">🏛</span>
-        <div>
-          <div style="font-weight:800; color:#f9a8d4;">${zh ? `Lv.${milestoneLv} 里程碑大奖：【正模标本金库岩板】` : `Lv.${milestoneLv} Milestone: Free Holotype Vault Slab!`}</div>
-          <div style="font-size:11px; color:var(--ink-2);">${zh ? '可在【补给站】免费领取，必出真实命名经典正模种！' : 'Claim free in the Supply tab for a guaranteed iconic holotype!'}</div>
+        <span style="font-size:18px;">🏛</span>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:14px; color:#f9a8d4;">${zh ? `Lv.${milestoneLv} 里程碑大奖：【正模标本金库岩板】` : `Lv.${milestoneLv} Milestone: Free Holotype Vault Slab!`}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '可在【补给站】免费领取，必出真实命名经典正模种！' : 'Claim free in the Supply tab for a guaranteed iconic holotype!'}</div>
         </div>
       </div>
     `);

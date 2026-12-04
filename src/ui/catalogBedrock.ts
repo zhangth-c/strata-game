@@ -140,7 +140,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
         : '';
 
       const isExpanded = expandedBedIds.has(iv.id);
-      const shownCards = isExpanded ? bedCards : bedCards.slice(0, 24);
+      const shownCards = isExpanded ? bedCards : bedCards.slice(0, 18);
       const overflow = bedCards.length - shownCards.length;
 
       const horizonHtml = horizon
@@ -207,12 +207,12 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
                         const offsetPx = ((rawC.speciesId + idx) % 3) * 4;
                         return `
                           <button type="button" class="bedrock-fossil-pocket tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}" style="margin-top:${offsetPx}px;">
-                            <div class="pocket-depth-bar">
-                              <span class="pocket-ma">▼ ${rawC.fadMa} Ma</span>
-                              <span class="tier-${rawC.tier}" style="padding:0 4px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
-                            </div>
                             <canvas class="pixel-canvas" data-bed-cv="${cid}"></canvas>
                             <div class="pocket-meta">
+                              <div class="pocket-depth-bar">
+                                <span class="pocket-ma">▼ ${rawC.fadMa} Ma</span>
+                                <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
+                              </div>
                               <div class="pocket-binomial">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)} ${opts.isFavorite(rawC.key) ? '★' : ''}</div>
                               <div class="pocket-sub">
                                 ${escapeHtml(zh && loc.commonName ? `${loc.commonName} · ${loc.modernOutcrop}` : loc.modernOutcrop)}
@@ -241,28 +241,30 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
   const wrapper = document.createElement('section');
   wrapper.className = 'px-box bedrock-container';
   wrapper.innerHTML = `
-    <div class="section-head" style="margin-bottom:10px;">
+    <div class="section-head" style="margin-bottom:12px;">
       <div>
         <div class="section-title">
           ${
             zh
-              ? `⛰ 四十亿年沉积岩床钻探剖面 · 已贯通 ${occupiedCount} / ${INTERVALS.length} 套地质岩系`
-              : `⛰ Simulated 4.0-Gyr Sedimentary Bedrock Column · ${occupiedCount} / ${INTERVALS.length} Strata Sampled`
+              ? `⛰ 四十亿年沉积岩床剖面 · 已贯通 ${occupiedCount} / ${INTERVALS.length} 套岩系`
+              : `⛰ 4.0-Gyr Sedimentary Bedrock Column · ${occupiedCount} / ${INTERVALS.length} Strata`
           }
         </div>
-        <div style="font-size:11px; color:var(--ink-2); margin-top:2px;">
+        <div class="section-sub">
           ${
             zh
-              ? '遵循地层叠覆律（自地表 0.01 Ma 向下钻探至 4000 Ma 太古宙结晶基底），同一岩层内按化石首现深度（Ma）由浅入深原位嵌埋。'
-              : 'Follows Steno’s Law of Superposition (0.01 Ma surface down to 4000 Ma Archean basement); fossils sit in-situ ordered by FAD depth.'
+              ? '遵循地层叠覆律（自地表 0.01 Ma 向下钻探至 4000 Ma 太古宙基底），按化石首现深度（Ma）由浅入深原位嵌埋。'
+              : 'Follows Steno’s Law of Superposition (0.01 Ma surface down to 4000 Ma basement); fossils sit in-situ ordered by FAD depth.'
           }
         </div>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="px-btn" data-jump-era="Cenozoic">${zh ? '↓ 新生代' : '↓ Cenozoic'}</button>
-        <button type="button" class="px-btn" data-jump-era="Mesozoic">${zh ? '↓ 中生代' : '↓ Mesozoic'}</button>
-        <button type="button" class="px-btn" data-jump-era="Paleozoic">${zh ? '↓ 古生代' : '↓ Paleozoic'}</button>
-        <button type="button" class="px-btn" data-jump-era="Precambrian">${zh ? '↓ 前寒武纪' : '↓ Precambrian'}</button>
+      <div class="bedrock-toolbar">
+        <div class="bedrock-era-jumps">
+          <button type="button" class="px-btn" data-jump-era="Cenozoic">${zh ? '↓ 新生代' : '↓ Cenozoic'}</button>
+          <button type="button" class="px-btn" data-jump-era="Mesozoic">${zh ? '↓ 中生代' : '↓ Mesozoic'}</button>
+          <button type="button" class="px-btn" data-jump-era="Paleozoic">${zh ? '↓ 古生代' : '↓ Paleozoic'}</button>
+          <button type="button" class="px-btn" data-jump-era="Precambrian">${zh ? '↓ 前寒武' : '↓ Precam.'}</button>
+        </div>
         <button type="button" class="px-btn" data-role="toggle-barren">
           ${
             showBarrenStrata
@@ -270,7 +272,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
                 ? '隐藏空岩层'
                 : 'Hide Empty Beds'
               : zh
-              ? '显示完整 13 层岩柱'
+              ? '显示全部 13 层'
               : 'Show All 13 Beds'
           }
         </button>

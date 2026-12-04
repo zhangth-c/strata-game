@@ -76,9 +76,9 @@ const AXIS_EXPLANATIONS: Record<string, { zh: string; en: string }> = {
 };
 
 function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
-  const cx = 95;
-  const cy = 90;
-  const rMax = 62;
+  const cx = 105;
+  const cy = 98;
+  const rMax = 66;
   const n = card.axes.length;
 
   const pt = (i: number, norm: number): [number, number] => {
@@ -89,7 +89,7 @@ function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
   let rings = '';
   for (const frac of [0.33, 0.66, 1.0]) {
     const poly = card.axes.map((_, i) => pt(i, frac).map(v => v.toFixed(1)).join(',')).join(' ');
-    rings += `<polygon points="${poly}" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" />`;
+    rings += `<polygon points="${poly}" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />`;
   }
 
   let spokes = '';
@@ -97,10 +97,10 @@ function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
   const shortEn = ['VOL', 'DUR', 'TAP', 'ABN', 'ECO', 'DST'];
   card.axes.forEach((ax, i) => {
     const [xEnd, yEnd] = pt(i, 1);
-    spokes += `<line x1="${cx}" y1="${cy}" x2="${xEnd.toFixed(1)}" y2="${yEnd.toFixed(1)}" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" />`;
-    const [lx, ly] = pt(i, 1.25);
+    spokes += `<line x1="${cx}" y1="${cy}" x2="${xEnd.toFixed(1)}" y2="${yEnd.toFixed(1)}" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />`;
+    const [lx, ly] = pt(i, 1.28);
     const lbl = lang === 'zh' ? (AXIS_NAMES_ZH[ax.key]?.short ?? ax.name) : (shortEn[i] ?? ax.name.slice(0, 3));
-    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" data-radar-axis="${i}" style="cursor:pointer;" text-anchor="middle" font-size="${lang === 'zh' ? '10.5' : '9.5'}" font-weight="800" fill="currentColor" opacity="0.9">${lbl}</text>`;
+    labels += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" data-radar-axis="${i}" style="cursor:pointer;" text-anchor="middle" font-size="${lang === 'zh' ? '12' : '11'}" font-weight="800" fill="currentColor" opacity="0.92">${lbl}</text>`;
   });
 
   const dataPoly = card.axes
@@ -114,7 +114,7 @@ function buildRadarSvg(card: SpecimenCard, lang: Lang): string {
   const cHex = strokeColors[card.tier] ?? '#e0a646';
 
   return `
-    <svg viewBox="0 0 190 180" width="178" height="168" style="color: var(--ink-1);">
+    <svg viewBox="0 0 210 196" width="204" height="190" style="color: var(--ink-1); max-width: 100%; height: auto;">
       ${rings}
       ${spokes}
       <polygon points="${dataPoly}" fill="${cHex}" fill-opacity="0.28" stroke="${cHex}" stroke-width="2" />
@@ -226,9 +226,9 @@ export function mountSpecimenPlate(
                     </div>
                   </button>
                   <div class="axis-detail-drawer">
-                    <div style="margin-bottom:3px;">
-                      <span class="tier-${ax.tier}" style="font-weight:900; padding:0 4px; border:1px solid currentColor; font-size:10px;">${axTierKey}</span>
-                      <strong style="color:var(--ink-0); margin-left:4px;">${escapeHtml(ax.detail)}</strong>
+                    <div style="margin-bottom:4px;">
+                      <span class="tier-${ax.tier}" style="font-weight:900; padding:1px 5px; border:1px solid currentColor; font-size:11.5px;">${axTierKey}</span>
+                      <strong style="color:var(--ink-0); margin-left:5px;">${escapeHtml(ax.detail)}</strong>
                       <span style="color:var(--brass); margin-left:6px;">(${formatOddsRank(ax.rank, lang)})</span>
                     </div>
                     <div>${escapeHtml(explain)}</div>
@@ -249,17 +249,17 @@ export function mountSpecimenPlate(
     </section>
 
     <section class="plate-tags-section">
-      <div style="font-size:11px; font-weight:800; color:var(--ink-2); text-transform:uppercase; letter-spacing:0.06em;">
+      <div style="font-size:12.5px; font-weight:800; color:var(--ink-2); text-transform:uppercase; letter-spacing:0.05em;">
         ${
           zh
-            ? `演化适应性状与埋藏印记${card.tags.length ? '（点击词条查看古生物学释义）' : ''}`
-            : `Evolutionary Adaptations & Taphonomic Signatures ${card.tags.length ? '(Click chip for paleobiology note)' : ''}`
+            ? `演化适应性状与埋藏印记${card.tags.length ? '（点击词条查看释义）' : ''}`
+            : `Evolutionary Adaptations & Taphonomy ${card.tags.length ? '(Tap chip for details)' : ''}`
         }
       </div>
       <div class="tags-wrap" data-role="tags">
         ${
           card.tags.length === 0
-            ? `<span style="font-size:12px; color:var(--ink-2);">${
+            ? `<span style="font-size:13.5px; color:var(--ink-2);">${
                 zh ? '基础泛化体制构型（未检出罕见衍生特化性状）' : 'Unmodified Generalized Bauplan (No rare derived specializations)'
               }</span>`
             : card.tags
@@ -281,15 +281,15 @@ export function mountSpecimenPlate(
     </section>
 
     <footer class="plate-footer">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="plate-footer-group">
         <button type="button" class="px-btn" data-role="fav-btn">
           ${opts.isFavorite ? (zh ? '★ 已星标典藏' : '★ Favorited') : zh ? '☆ 设为星标' : '☆ Favorite'}
         </button>
         <button type="button" class="px-btn" data-role="share-btn">
-          ${zh ? '▣ 标本数字印章 / 导出图版' : '▣ Specimen Seal / PNG'}
+          ${zh ? '▣ 数字印章 / 图版' : '▣ Seal / PNG'}
         </button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="plate-footer-group nav-actions">
         ${opts.secondaryAction ? `<button type="button" class="px-btn" data-role="sec-btn">${escapeHtml(opts.secondaryAction.label)}</button>` : ''}
         ${opts.primaryAction ? `<button type="button" class="px-btn primary" data-role="pri-btn">${escapeHtml(opts.primaryAction.label)}</button>` : ''}
       </div>
@@ -429,7 +429,7 @@ export function openShareSealModal(
         <span class="section-title">${zh ? '标本专著数字印章' : 'Specimen Monograph Seal'}</span>
         <button type="button" class="px-btn icon-only" data-close="1">✕</button>
       </div>
-      <p style="font-size:12px; color:var(--ink-1); margin-top:0;">
+      <p style="font-size:13.5px; color:var(--ink-1); margin-top:0;">
         ${
           zh
             ? '将此标本图版 PNG 或 25 位印章口令分享给同行学者。扫描图版下方的 12×12 二进制像素矩阵或粘贴口令即可精确复现收录该标本（你自己的馆藏不会消失）。'
@@ -437,9 +437,9 @@ export function openShareSealModal(
         }
       </p>
       <div style="display:flex; justify-content:center; margin:10px 0;">
-        <img data-role="preview" alt="Specimen Share Card" style="max-width:250px; width:100%; border:2px solid var(--line-hi);" />
+        <img data-role="preview" alt="Specimen Share Card" style="max-width:260px; width:100%; border:2px solid var(--line-hi);" />
       </div>
-      <div style="background:var(--bg-0); border:2px solid var(--line-hi); padding:8px; text-align:center; font-weight:800; letter-spacing:0.06em; font-size:12px; margin-bottom:10px;">
+      <div style="background:var(--bg-0); border:2px solid var(--line-hi); padding:10px; text-align:center; font-weight:800; letter-spacing:0.05em; font-size:13.5px; word-break:break-all; margin-bottom:12px;">
         ${code}
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">

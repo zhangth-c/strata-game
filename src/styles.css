@@ -71,10 +71,11 @@ body {
   background: var(--bg-0);
   color: var(--ink-0);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 14px;
-  line-height: 1.48;
+  font-size: 15px;
+  line-height: 1.54;
   min-height: 100dvh;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 canvas.pixel-canvas {
@@ -84,9 +85,12 @@ canvas.pixel-canvas {
 
 button,
 input,
-select {
+select,
+textarea,
+label {
   font-family: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
 /* Pixel-bevel container helper */
@@ -103,9 +107,15 @@ select {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px 82px;
+  padding: 10px 12px calc(86px + env(safe-area-inset-bottom, 0px));
   position: relative;
   overflow-x: clip;
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 8px 10px calc(88px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .app-shell > main {
@@ -120,12 +130,11 @@ select {
 
 /* Header & Stratigraphic Core EXP Bar */
 .top-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 10px 14px;
+  padding: 10px 14px;
   margin-bottom: 12px;
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
@@ -136,30 +145,38 @@ select {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .brand-emblem {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   background: var(--bg-2);
   border: 2px solid var(--brass);
   display: grid;
   place-items: center;
   font-weight: 900;
   color: var(--brass);
-  font-size: 16px;
+  font-size: 18px;
+  flex-shrink: 0;
 }
 
 .brand-title {
   font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.06em;
+  font-size: 16px;
+  letter-spacing: 0.04em;
   color: var(--ink-0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .core-status {
@@ -172,10 +189,11 @@ select {
 .lv-pill {
   background: var(--bg-2);
   border: 2px solid var(--brass);
-  padding: 3px 8px;
+  padding: 4px 9px;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--brass);
+  flex-shrink: 0;
 }
 
 .exp-cells {
@@ -187,8 +205,8 @@ select {
 }
 
 .exp-cell {
-  width: 9px;
-  height: 14px;
+  width: 10px;
+  height: 15px;
   background: var(--bg-2);
   border: 1px solid var(--line);
   transition: transform 0.15s ease;
@@ -204,8 +222,9 @@ select {
   background: linear-gradient(180deg, #581c87, #3b0764);
   color: #fde68a;
   border: 2px solid #f59e0b;
-  padding: 4px 9px;
-  font-size: 12px;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   animation: pulse-geode 1.4s infinite ease-in-out;
@@ -218,7 +237,58 @@ select {
 
 .top-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 780px) {
+  .top-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .brand-emblem {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+  }
+
+  .top-actions {
+    gap: 5px;
+  }
+
+  .top-actions .save-label-text {
+    display: none;
+  }
+
+  .core-status {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    justify-content: space-between;
+  }
+
+  .exp-cells {
+    flex: 1;
+    min-width: 110px;
+    justify-content: space-between;
+  }
+
+  .exp-cell {
+    flex: 1;
+    width: auto;
+    height: 14px;
+  }
 }
 
 .px-btn {
@@ -226,8 +296,9 @@ select {
   color: var(--ink-0);
   border: 2px solid var(--line-hi);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.38);
-  padding: 6px 11px;
-  font-size: 12px;
+  padding: 7px 13px;
+  min-height: 38px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -265,8 +336,24 @@ select {
 }
 
 .px-btn.icon-only {
-  padding: 5px 8px;
-  font-size: 13px;
+  padding: 6px 10px;
+  min-width: 38px;
+  min-height: 38px;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .px-btn {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .px-btn.icon-only {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 6px 8px;
+  }
 }
 
 /* Outcrop Bench View */
@@ -289,12 +376,12 @@ select {
     var(--bg-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
-  padding: 18px 16px 20px;
+  padding: 18px 14px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 400px;
+  min-height: 390px;
   overflow: hidden;
 }
 
@@ -311,17 +398,18 @@ select {
   text-align: center;
   z-index: 2;
   margin-bottom: 8px;
+  max-width: 100%;
 }
 
 .pack-shelf-tag {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
-  padding: 2px 7px;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
   border: 1px solid currentColor;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .shelf-normal { color: var(--tier-0); background: var(--tier-0-bg); }
@@ -330,20 +418,21 @@ select {
 .shelf-gold { color: var(--tier-3); background: var(--tier-3-bg); }
 
 .pack-title-main {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
-  margin: 2px 0;
+  margin: 2px 0 4px;
+  line-height: 1.25;
 }
 
 .pack-subtitle-main {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-2);
 }
 
 .nodule-pedestal {
   position: relative;
-  width: 228px;
-  height: 228px;
+  width: 220px;
+  height: 220px;
   display: grid;
   place-items: center;
   cursor: crosshair;
@@ -353,8 +442,8 @@ select {
 }
 
 .nodule-canvas-main {
-  width: 208px;
-  height: 208px;
+  width: 204px;
+  height: 204px;
   transition: transform 0.08s ease;
   filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.34));
 }
@@ -376,8 +465,8 @@ select {
 }
 
 .fracture-meter {
-  width: 200px;
-  height: 10px;
+  width: 210px;
+  height: 11px;
   background: var(--bg-0);
   border: 2px solid var(--line-hi);
   margin: 4px 0 10px;
@@ -392,24 +481,43 @@ select {
 }
 
 .bench-hint {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   text-align: center;
   z-index: 3;
+  max-width: 520px;
 }
 
 .bench-cta-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   z-index: 3;
+  width: 100%;
+  max-width: 640px;
 }
 
-/* Nodule Queue Tray */
+@media (max-width: 560px) {
+  .bench-hint .desktop-key-tip {
+    display: none;
+  }
+
+  .bench-cta-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .bench-cta-row .px-btn {
+    width: 100%;
+  }
+}
+
+/* Nodule Queue Tray — Strictly Capped Items per Row (3 Desktop · 2 Tablet · 1 Phone) */
 .tray-panel {
-  padding: 12px;
+  padding: 14px;
   width: 100%;
   min-width: 0;
 }
@@ -419,27 +527,46 @@ select {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 8px 12px;
+  margin-bottom: 12px;
 }
 
 .section-title {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--brass);
 }
 
+.section-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+
 .nodule-tray-scroll {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  max-height: 228px;
+  max-height: 268px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 2px;
   padding-bottom: 4px;
+}
+
+@media (max-width: 820px) {
+  .nodule-tray-scroll {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .nodule-tray-scroll {
+    grid-template-columns: 1fr;
+    max-height: 290px;
+  }
 }
 
 .tray-item {
@@ -447,11 +574,11 @@ select {
   min-width: 0;
   background: var(--bg-2);
   border: 2px solid var(--line);
-  padding: 8px;
+  padding: 10px 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   position: relative;
 }
 
@@ -461,37 +588,41 @@ select {
 }
 
 .tray-item canvas {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
 }
 
 .tray-meta {
   min-width: 0;
   flex: 1;
+  padding-right: 34px;
 }
 
 .tray-name {
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .tray-sub {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-2);
+  margin-top: 2px;
 }
 
 .tray-qty {
   position: absolute;
-  top: 4px;
-  right: 5px;
+  top: 8px;
+  right: 8px;
   background: var(--bg-0);
   border: 1px solid var(--line-hi);
-  padding: 0 5px;
-  font-size: 10px;
+  padding: 1px 6px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--brass);
 }
@@ -536,8 +667,8 @@ select {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px 10px;
+  gap: 10px 14px;
+  padding: 14px 16px 12px;
   border-bottom: 2px solid var(--line);
 }
 
@@ -545,34 +676,39 @@ select {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
   font-weight: 700;
-  font-size: 24px;
-  line-height: 1.15;
+  font-size: 25px;
+  line-height: 1.2;
   color: var(--ink-0);
   margin: 0;
+  word-break: break-word;
 }
 
 .authority-line {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
-  margin-top: 3px;
+  margin-top: 4px;
+  line-height: 1.4;
 }
 
 .breadcrumb-line {
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--brass);
-  margin-top: 3px;
+  margin-top: 4px;
+  line-height: 1.4;
 }
 
 .rarity-score-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .tier-badge {
-  padding: 4px 10px;
+  padding: 5px 11px;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: 0.06em;
   border: 2px solid currentColor;
 }
@@ -592,14 +728,15 @@ select {
 }
 
 .score-num {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 900;
   line-height: 1;
 }
 
 .score-sub {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-2);
+  margin-top: 2px;
 }
 
 /* Specimen Artwork Frame */
@@ -615,7 +752,7 @@ select {
 .slab-tilt-wrap {
   position: relative;
   width: 100%;
-  max-width: 448px;
+  max-width: 468px;
   aspect-ratio: 112 / 68;
   border: 3px solid var(--line-hi);
   background: #0a0c10;
@@ -646,18 +783,18 @@ select {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  margin-top: 10px;
-  font-size: 11px;
+  margin-top: 12px;
 }
 
 .pill-chip {
-  padding: 2px 8px;
+  padding: 4px 10px;
   background: var(--bg-2);
   border: 1px solid var(--line-hi);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .pill-new {
@@ -675,24 +812,39 @@ select {
 /* Metadata Grid + 6-Axis Radar */
 .plate-body-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 14px;
-  padding: 14px 16px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 16px;
+  padding: 16px;
   border-bottom: 2px solid var(--line);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 740px) {
   .plate-body-grid {
     grid-template-columns: 1fr;
+    padding: 14px 12px;
+  }
+
+  .plate-top-bar,
+  .slab-stage,
+  .plate-tags-section,
+  .plate-vignette,
+  .plate-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .binomial-heading {
+    font-size: 22px;
   }
 }
 
 .meta-dl {
   display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 6px 10px;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px 12px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13.5px;
+  align-content: start;
 }
 
 .meta-dl dt {
@@ -703,12 +855,21 @@ select {
 .meta-dl dd {
   margin: 0;
   color: var(--ink-0);
+  word-break: break-word;
+}
+
+@media (max-width: 480px) {
+  .meta-dl {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px 10px;
+    font-size: 14px;
+  }
 }
 
 .radar-panel {
   background: var(--bg-2);
   border: 2px solid var(--line);
-  padding: 10px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -717,14 +878,15 @@ select {
 .radar-head {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 4px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .radar-hint {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--ink-2);
 }
@@ -733,8 +895,9 @@ select {
   background: var(--bg-1);
   border: 1px solid var(--line-hi);
   color: var(--brass);
-  padding: 2px 7px;
-  font-size: 10.5px;
+  padding: 4px 10px;
+  min-height: 32px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -746,8 +909,8 @@ select {
 .axes-bars {
   width: 100%;
   display: grid;
-  gap: 5px;
-  margin-top: 6px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .axis-item {
@@ -765,12 +928,13 @@ select {
   width: 100%;
   background: transparent;
   border: none;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  min-height: 36px;
   display: grid;
-  grid-template-columns: 104px 34px 1fr;
+  grid-template-columns: 118px 38px minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
+  gap: 8px;
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
@@ -781,17 +945,17 @@ select {
 
 .axis-chevron {
   display: inline-block;
-  width: 11px;
+  width: 13px;
   color: var(--brass);
   font-weight: 900;
 }
 
 .axis-detail-drawer {
   display: none;
-  padding: 6px 8px 8px;
+  padding: 8px 10px 10px;
   border-top: 1px dashed var(--line);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.55;
   color: var(--ink-1);
 }
 
@@ -803,10 +967,10 @@ select {
   display: none;
   width: 100%;
   margin-top: 8px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--bg-1);
   border-left: 3px solid var(--brass);
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
@@ -815,7 +979,7 @@ select {
 }
 
 .axis-bar-track {
-  height: 7px;
+  height: 8px;
   background: var(--bg-0);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -827,54 +991,86 @@ select {
 
 /* Adaptations & Taphonomy Vignette */
 .plate-tags-section {
-  padding: 12px 16px;
+  padding: 14px 16px;
   border-bottom: 2px solid var(--line);
 }
 
 .tags-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .adapt-tag {
-  padding: 4px 9px;
-  font-size: 11px;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-size: 13px;
   font-weight: 700;
   border: 1px solid currentColor;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  text-align: left;
 }
 
 .tag-tooltip-box {
-  margin-top: 8px;
-  padding: 7px 10px;
+  margin-top: 10px;
+  padding: 9px 12px;
   background: var(--bg-2);
   border-left: 3px solid var(--brass);
-  font-size: 11px;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--ink-1);
 }
 
 .plate-vignette {
-  padding: 12px 16px;
+  padding: 14px 16px;
   font-family: Georgia, 'Times New Roman', 'Noto Serif SC', 'Songti SC', serif;
   font-style: italic;
-  font-size: 13.5px;
+  font-size: 15px;
+  line-height: 1.62;
   color: var(--ink-1);
   background: var(--bg-2);
   border-bottom: 2px solid var(--line);
 }
 
 .plate-footer {
-  padding: 10px 16px;
+  padding: 12px 16px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+}
+
+.plate-footer-group {
+  display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 580px) {
+  .plate-footer {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .plate-footer-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .plate-footer-group.nav-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .plate-footer-group .px-btn {
+    width: 100%;
+  }
 }
 
 /* Batch Reveal Strip */
@@ -882,7 +1078,7 @@ select {
   width: 100%;
   min-width: 0;
   margin: 0 0 12px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
@@ -895,35 +1091,42 @@ select {
   min-width: 0;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding-bottom: 6px;
 }
 
 .batch-thumb-btn {
   background: var(--bg-2);
   border: 2px solid var(--line);
-  padding: 4px;
+  padding: 6px;
   cursor: pointer;
   flex-shrink: 0;
-  width: 88px;
+  width: 102px;
   text-align: center;
 }
 
 .batch-thumb-btn.selected {
   border-color: var(--brass);
+  background: var(--bg-3);
 }
 
 .batch-thumb-btn canvas {
-  width: 76px;
-  height: 46px;
+  width: 86px;
+  height: 52px;
   display: block;
-  margin: 0 auto 3px;
+  margin: 0 auto 4px;
 }
 
-/* Market Grid */
+/* Market Grid — Max 2 per row on Desktop, 1 per row on Mobile */
 .market-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 680px) {
+  .market-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .market-card {
@@ -931,39 +1134,106 @@ select {
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
-  padding: 12px;
+  padding: 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .market-card canvas {
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
 }
 
-/* Stratigraphic Binder */
+@media (max-width: 460px) {
+  .market-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .market-card .px-btn {
+    width: 100%;
+  }
+}
+
+/* Stratigraphic Binder — Filter Bar & Capped Grid (3 Desktop · 2 Tablet · 1 Phone) */
 .filter-bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
   padding: 12px;
   margin-bottom: 12px;
+}
+
+.filter-bar .search-input-full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 680px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+  }
+
+  .filter-bar .sort-dir-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 370px) {
+  .filter-bar {
+    grid-template-columns: 1fr;
+  }
 }
 
 .px-input,
 .px-select {
   background: var(--bg-0);
   border: 2px solid var(--line-hi);
-  padding: 6px 9px;
-  font-size: 12px;
+  padding: 8px 10px;
+  min-height: 40px;
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .px-input,
+  .px-select {
+    font-size: 16px;
+    min-height: 42px;
+  }
+}
+
+.catalog-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--ink-2);
 }
 
 .binder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 820px) {
+  .binder-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .binder-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 
 .binder-card {
@@ -983,32 +1253,106 @@ select {
   border-color: var(--brass);
 }
 
+.binder-card-ics {
+  height: 5px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
 .binder-card canvas {
   width: 100%;
   aspect-ratio: 112 / 68;
   background: #0a0c10;
   border-bottom: 2px solid var(--line);
+  display: block;
 }
 
 .binder-card-body {
-  padding: 8px 10px;
+  padding: 10px 12px;
+  min-width: 0;
+  flex: 1;
 }
 
 .binder-binomial {
   font-family: Georgia, serif;
   font-style: italic;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 15.5px;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Trophy Hall */
+.binder-common-zh {
+  font-size: 13px;
+  color: var(--ink-1);
+  font-weight: 700;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.binder-sub-line {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On phone screens (<500px), render each Plate Grid item as a crisp 1-per-row museum card */
+@media (max-width: 500px) {
+  .binder-card {
+    display: grid;
+    grid-template-columns: 6px 128px minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .binder-card-ics {
+    height: auto;
+    width: 6px;
+  }
+
+  .binder-card canvas {
+    width: 128px;
+    height: 100%;
+    min-height: 84px;
+    aspect-ratio: auto;
+    object-fit: contain;
+    border-bottom: none;
+    border-right: 2px solid var(--line);
+  }
+
+  .binder-card-body {
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .binder-binomial {
+    font-size: 16px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
+/* Trophy Hall — Max 2 per row on Desktop, 1 per row on Mobile */
 .trophy-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 680px) {
+  .trophy-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .trophy-card {
@@ -1016,22 +1360,22 @@ select {
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
-  padding: 12px;
+  padding: 14px;
 }
 
 .cup-pip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0;
+  margin: 10px 0;
 }
 
 .cup-pip {
-  padding: 2px 6px;
-  font-size: 10px;
+  padding: 3px 8px;
+  font-size: 12px;
   font-weight: 800;
   border: 1px solid var(--line-hi);
-  opacity: 0.35;
+  opacity: 0.38;
 }
 
 .cup-pip.earned {
@@ -1046,13 +1390,14 @@ select {
   right: 0;
   background: var(--bg-1);
   border-top: 2px solid var(--line-hi);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 30;
 }
 
 .bottom-nav-inner {
   max-width: 1020px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 8px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
@@ -1061,8 +1406,9 @@ select {
   background: transparent;
   border: none;
   border-right: 1px solid var(--line);
-  padding: 10px 4px;
-  font-size: 11.5px;
+  padding: 8px 4px 9px;
+  min-height: 58px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--ink-2);
   cursor: pointer;
@@ -1070,7 +1416,8 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
 }
 
 .nav-tab:last-child {
@@ -1082,12 +1429,62 @@ select {
   background: var(--bg-2);
 }
 
+.nav-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.nav-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.nav-count-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 0 5px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-hi);
+  color: var(--ink-1);
+}
+
+.nav-tab.active .nav-count-pill {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+@media (max-width: 560px) {
+  .bottom-nav-inner {
+    padding: 0;
+  }
+
+  .nav-tab {
+    font-size: 12px;
+    padding: 7px 2px 8px;
+  }
+
+  .nav-tab .nav-desktop-only {
+    display: none;
+  }
+
+  .nav-count-pill {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 10.5px;
+    padding: 0 4px;
+  }
+}
+
 .nav-dot {
   position: absolute;
   top: 6px;
-  right: calc(50% - 24px);
-  width: 8px;
-  height: 8px;
+  right: calc(50% - 20px);
+  width: 9px;
+  height: 9px;
   background: #ef4444;
   border: 1px solid #fff;
 }
@@ -1096,11 +1493,11 @@ select {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 14, 0.8);
+  background: rgba(5, 8, 14, 0.82);
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 14px;
+  padding: 12px;
   overflow-y: auto;
 }
 
@@ -1108,21 +1505,34 @@ select {
   background: var(--bg-1);
   border: 3px solid var(--brass);
   box-shadow: 0 10px 0 rgba(0, 0, 0, 0.55);
-  max-width: 560px;
+  max-width: 580px;
   width: 100%;
   padding: 16px;
   max-height: 90dvh;
   overflow-y: auto;
+  font-size: 14px;
+}
+
+@media (max-width: 520px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+
+  .modal-dialog {
+    padding: 14px 12px;
+  }
 }
 
 /* Toast Stack */
 .toast-stack {
   position: fixed;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
+  left: 12px;
   z-index: 90;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
   pointer-events: none;
 }
@@ -1131,9 +1541,10 @@ select {
   background: var(--bg-2);
   border: 2px solid var(--brass);
   box-shadow: var(--shadow-px);
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: 9px 14px;
+  font-size: 13.5px;
   font-weight: 700;
+  max-width: 100%;
   animation: plate-pop 0.22s ease;
 }
 
@@ -1320,19 +1731,14 @@ select {
   min-width: 0;
 }
 
-@media (max-width: 640px) {
-  .catalog-mode-bar {
-    grid-template-columns: 1fr;
-  }
-}
-
 .mode-switch-btn {
   background: var(--bg-1);
   color: var(--ink-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
-  padding: 9px 12px;
-  font-size: 12.5px;
+  padding: 10px 12px;
+  min-height: 44px;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -1340,6 +1746,25 @@ select {
   justify-content: center;
   gap: 7px;
   transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.mode-switch-btn .mode-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+@media (max-width: 560px) {
+  .catalog-mode-bar {
+    gap: 6px;
+  }
+
+  .mode-switch-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: 13px;
+    min-height: 52px;
+  }
 }
 
 .mode-switch-btn:hover {
@@ -1355,12 +1780,38 @@ select {
 }
 
 /* ==========================================================================
-   Phylogenetic Cladogram View
+   Phylogenetic Cladogram View (Compact Mobile Indentation + Capped Chips/Row)
    ========================================================================== */
 .phylo-container {
   width: 100%;
   min-width: 0;
   padding: 14px;
+}
+
+@media (max-width: 600px) {
+  .phylo-container {
+    padding: 10px;
+  }
+}
+
+.phylo-toolbar-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .phylo-toolbar-btns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+
+  .phylo-toolbar-btns .px-btn {
+    padding: 7px 6px;
+    font-size: 12.5px;
+  }
 }
 
 .phylo-tree-scroll {
@@ -1377,15 +1828,35 @@ select {
   width: 100%;
   background: var(--bg-2);
   border: 2px solid var(--line-hi);
-  padding: 7px 10px;
+  padding: 9px 11px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.phylo-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.phylo-bar-counts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.phylo-clade-progress {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 700;
 }
 
 .phylo-clade-bar:hover {
@@ -1398,8 +1869,8 @@ select {
 }
 
 .phylo-children {
-  margin-left: 13px;
-  padding-left: 16px;
+  margin-left: 9px;
+  padding-left: 12px;
   padding-top: 7px;
   border-left: 2px solid var(--brass-dim);
   display: grid;
@@ -1411,38 +1882,73 @@ select {
 .phylo-children > .phylo-branch::before {
   content: '';
   position: absolute;
-  left: -16px;
-  top: 16px;
-  width: 14px;
+  left: -12px;
+  top: 18px;
+  width: 10px;
   height: 2px;
   background: var(--brass-dim);
+}
+
+/* Prevent deep cladogram branches (up to 13 clades deep) from crushing width! */
+.phylo-clade.deep-clade > .phylo-children {
+  margin-left: 5px;
+  padding-left: 9px;
+}
+
+.phylo-clade.deep-clade > .phylo-children > .phylo-clade::before,
+.phylo-clade.deep-clade > .phylo-children > .phylo-branch::before {
+  left: -9px;
+  width: 7px;
+}
+
+@media (max-width: 680px) {
+  .phylo-children {
+    margin-left: 4px;
+    padding-left: 7px;
+    gap: 6px;
+  }
+
+  .phylo-children > .phylo-clade::before,
+  .phylo-children > .phylo-branch::before {
+    left: -7px;
+    width: 5px;
+  }
+
+  .phylo-clade.deep-clade > .phylo-children {
+    margin-left: 2px;
+    padding-left: 5px;
+  }
+
+  .phylo-clade.deep-clade > .phylo-children > .phylo-clade::before,
+  .phylo-clade.deep-clade > .phylo-children > .phylo-branch::before {
+    left: -5px;
+    width: 4px;
+  }
 }
 
 .phylo-branch {
   position: relative;
   background: var(--bg-0);
   border: 1px solid var(--line-hi);
-  padding: 8px 10px;
+  padding: 10px 11px;
   min-width: 0;
 }
 
 .phylo-empty > .phylo-clade-bar,
 .phylo-branch.phylo-empty {
-  opacity: 0.58;
+  opacity: 0.6;
 }
 
 .phylo-leaf-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
 .phylo-node-title-wrap {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 7px;
   min-width: 0;
 }
@@ -1450,21 +1956,24 @@ select {
 .phylo-chev {
   color: var(--brass);
   font-weight: 900;
-  width: 12px;
+  width: 13px;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .phylo-clade-name {
-  font-size: 12.5px;
+  font-size: 14px;
+  line-height: 1.3;
   color: var(--ink-0);
 }
 
 .phylo-leaf-dot {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   background: var(--bg-2);
   border: 1px solid var(--line-hi);
   flex-shrink: 0;
+  transform: translateY(1px);
 }
 
 .phylo-leaf-dot.tier-dot-0 { background: var(--tier-0); border-color: var(--tier-0); }
@@ -1474,25 +1983,27 @@ select {
 .phylo-leaf-dot.tier-dot-4 { background: var(--tier-4); border-color: #fde68a; }
 
 .phylo-leaf-title {
-  font-size: 12px;
+  font-size: 13.5px;
+  line-height: 1.3;
   color: var(--ink-0);
 }
 
-.phylo-synap {
-  font-size: 10.5px;
+.phylo-synap-line {
+  font-size: 12px;
   color: var(--brass);
-  background: var(--bg-1);
-  border: 1px solid var(--brass-dim);
-  padding: 1px 6px;
+  line-height: 1.35;
+  margin-top: 2px;
+  padding-left: 18px;
 }
 
 .phylo-count-badge {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 1px 7px;
+  padding: 2px 8px;
   background: var(--bg-1);
   border: 1px solid var(--line);
   color: var(--ink-2);
+  flex-shrink: 0;
 }
 
 .phylo-count-badge.active {
@@ -1501,23 +2012,37 @@ select {
   background: var(--bg-2);
 }
 
+/* Capped Specimen Chips per Row: 3 Desktop · 2 Tablet · 1 Horizontal Card on Phone */
 .phylo-specimens-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
   min-width: 0;
+}
+
+@media (max-width: 840px) {
+  .phylo-specimens-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .phylo-specimens-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 .phylo-specimen-chip {
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
-  padding: 5px;
+  padding: 7px;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   transition: transform 0.08s ease, border-color 0.12s ease;
 }
@@ -1544,30 +2069,59 @@ select {
   min-width: 0;
 }
 
+.phylo-chip-badges {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
 .phylo-chip-name {
   font-family: Georgia, serif;
   font-style: italic;
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 14.5px;
   color: var(--ink-0);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .phylo-chip-sub {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+@media (max-width: 540px) {
+  .phylo-specimen-chip {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 7px 9px;
+  }
+
+  .phylo-chip-name {
+    font-size: 15px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 }
 
 .phylo-overflow-note {
   align-self: center;
   justify-self: start;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 /* ==========================================================================
@@ -1577,6 +2131,40 @@ select {
   width: 100%;
   min-width: 0;
   padding: 14px;
+}
+
+@media (max-width: 600px) {
+  .bedrock-container {
+    padding: 10px;
+  }
+}
+
+.bedrock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bedrock-era-jumps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .bedrock-toolbar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .bedrock-era-jumps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
 }
 
 .bedrock-cliff {
@@ -1589,13 +2177,13 @@ select {
 }
 
 .bedrock-surface-cap {
-  padding: 8px 12px;
+  padding: 10px 12px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 800;
   color: #ecfccb;
   background:
@@ -1605,11 +2193,11 @@ select {
 }
 
 .bedrock-basement-cap {
-  padding: 11px 12px;
+  padding: 12px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: #fbcfe8;
   background:
     repeating-linear-gradient(135deg, #24122d 0 10px, #160b1e 10px 20px);
@@ -1620,10 +2208,10 @@ select {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 12px;
-  font-size: 11px;
+  padding: 7px 12px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .bedrock-horizon-seam .seam-line {
@@ -1635,6 +2223,7 @@ select {
 
 .bedrock-horizon-seam .seam-tag {
   text-align: center;
+  line-height: 1.35;
 }
 
 .seam-iridium {
@@ -1674,12 +2263,12 @@ select {
 
 .bedrock-stratum {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   border-bottom: 2px solid #07090e;
   min-width: 0;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .bedrock-stratum {
     grid-template-columns: 1fr;
   }
@@ -1689,14 +2278,14 @@ select {
   background: var(--bg-1);
   border-left: 8px solid var(--ics-color, var(--brass));
   border-right: 2px solid var(--line-hi);
-  padding: 8px 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .bedrock-ics-col {
     border-right: none;
     border-bottom: 2px solid var(--line-hi);
@@ -1705,57 +2294,57 @@ select {
 
 .ics-depth-top,
 .ics-depth-bot {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink-2);
 }
 
 .ics-depth-bot {
   border-top: 1px dashed var(--line);
-  padding-top: 3px;
+  padding-top: 4px;
 }
 
 .ics-era-kicker {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--ink-2);
 }
 
 .ics-period-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
   color: var(--ink-0);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   margin: 2px 0;
 }
 
 .ics-swatch {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   flex-shrink: 0;
 }
 
 .ics-stage-sub {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--ink-2);
 }
 
 .ics-badges-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
   margin-top: 6px;
 }
 
 .ics-mini-pill {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 2px 8px;
   background: var(--bg-2);
   border: 1px solid var(--line-hi);
   color: var(--ink-1);
@@ -1768,14 +2357,14 @@ select {
 
 /* Simulated Sedimentary Rock Faces (13 Distinct Lithological Bedding Textures) */
 .bedrock-matrix {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   min-width: 0;
   color: #e2e8f0;
   position: relative;
 }
 
 .bedrock-matrix.is-barren {
-  padding: 8px 12px;
+  padding: 10px 14px;
 }
 
 .bed-cenozoic {
@@ -1850,41 +2439,55 @@ select {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: #cbd5e1;
-  opacity: 0.85;
-  padding-bottom: 6px;
-  margin-bottom: 8px;
-  border-bottom: 1px dashed rgba(203, 213, 225, 0.22);
+  opacity: 0.9;
+  padding-bottom: 7px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(203, 213, 225, 0.25);
 }
 
 .bedrock-barren-band {
-  font-size: 11px;
+  font-size: 13px;
   color: #94a3b8;
   text-align: center;
-  padding: 6px 4px 2px;
-  letter-spacing: 0.04em;
+  padding: 8px 4px 4px;
+  letter-spacing: 0.03em;
 }
 
+/* Capped Bedrock Pockets per Row: 3 Desktop · 2 Tablet · 1 Horizontal Pocket on Phone */
 .bedrock-pockets-wrap {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
 
+@media (max-width: 860px) {
+  .bedrock-pockets-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .bedrock-pockets-wrap {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+
 .bedrock-fossil-pocket {
-  background: rgba(11, 14, 21, 0.9);
+  background: rgba(11, 14, 21, 0.92);
   color: #f3efe6;
   border: 2px solid #475569;
   box-shadow: inset 0 0 0 2px #05070b, 0 4px 0 rgba(0, 0, 0, 0.52);
-  padding: 6px;
+  padding: 8px;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   transition: transform 0.1s ease, border-color 0.12s ease;
 }
@@ -1899,19 +2502,6 @@ select {
 .bedrock-fossil-pocket.tier-border-3 { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.3), 0 4px 0 rgba(0, 0, 0, 0.52); }
 .bedrock-fossil-pocket.tier-border-4 { border-color: #ec4899; box-shadow: 0 0 22px rgba(236, 72, 153, 0.4), 0 4px 0 rgba(0, 0, 0, 0.52); }
 
-.pocket-depth-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-}
-
-.pocket-ma {
-  color: #cbd5e1;
-  font-weight: 800;
-}
-
 .bedrock-fossil-pocket canvas {
   width: 100%;
   aspect-ratio: 112 / 68;
@@ -1924,11 +2514,25 @@ select {
   min-width: 0;
 }
 
+.pocket-depth-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+
+.pocket-ma {
+  color: #cbd5e1;
+  font-weight: 800;
+}
+
 .pocket-binomial {
   font-family: Georgia, serif;
   font-style: italic;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14.5px;
   color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
@@ -1936,11 +2540,30 @@ select {
 }
 
 .pocket-sub {
-  font-size: 10px;
+  font-size: 12px;
   color: #94a3b8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+@media (max-width: 540px) {
+  .bedrock-fossil-pocket {
+    display: grid;
+    grid-template-columns: 114px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin-top: 0 !important;
+  }
+
+  .pocket-binomial {
+    font-size: 15px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 }
 
 .bedrock-overflow-btn {

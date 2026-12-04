@@ -101,7 +101,7 @@ let binderSpecialFilter = 'all';
 let binderSort = 'acquired';
 let binderSortAsc = false; // false = descending (highest/newest/oldest-Ma first), true = ascending (lowest/earliest/youngest-Ma first)
 let binderPage = 0;
-const BINDER_PAGE_SIZE = 36;
+const BINDER_PAGE_SIZE = 24;
 
 const appRoot = document.getElementById('app')!;
 const toastStack = document.createElement('div');
@@ -212,7 +212,7 @@ function promptEponymDedication(defaultName = 'Shen'): Promise<string | null> {
           <span class="section-title">${zh ? '模式新种献名（sp. nov.）' : 'Type-Species Dedication (sp. nov.)'}</span>
           <button type="button" class="px-btn icon-only" data-cancel="1">✕</button>
         </div>
-        <p style="font-size:12px; color:var(--ink-1); margin-top:0;">
+        <p style="font-size:13.5px; color:var(--ink-1); margin-top:0;">
           ${
             zh
               ? '请输入你的姓氏拼音或英文名（如 <code>Shen</code>、<code>Young</code>、<code>Xu</code>）。国际动物命名法规（ICZN）引擎将依据属名语法词性自动生成拉丁化种加词词尾（<em>-i</em> / <em>-ae</em>）：'
@@ -220,7 +220,7 @@ function promptEponymDedication(defaultName = 'Shen'): Promise<string | null> {
           }
         </p>
         <input type="text" class="px-input" data-role="name-in" maxlength="20" value="${escapeHtml(defaultName)}" style="width:100%; margin-bottom:12px;" />
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
           <button type="button" class="px-btn" data-cancel="1">${zh ? '取消' : 'Cancel'}</button>
           <button type="button" class="px-btn primary" data-confirm="1">${zh ? '劈开结核并正式命名' : 'Cleave & Name Holotype'}</button>
         </div>
@@ -448,7 +448,7 @@ function openSaveManagerModal(): void {
         <button type="button" class="px-btn icon-only" data-close="1">✕</button>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px; font-size:12px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px; font-size:13.5px;">
         <div style="font-weight:800; color:var(--brass); margin-bottom:4px;">
           ${zh ? '当前档案状态' : 'Current Archive Summary'}
         </div>
@@ -461,8 +461,8 @@ function openSaveManagerModal(): void {
         </div>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
-        <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:13.5px; color:var(--brass); margin-bottom:8px;">
           ${zh ? '1. 导出备份（文件或存档码）' : '1. Export Backup (File or Save Code)'}
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -473,11 +473,11 @@ function openSaveManagerModal(): void {
             zh ? '📋 复制便携存档码' : '📋 Copy Save Code'
           }</button>
         </div>
-        <textarea class="px-input" data-role="export-box" readonly rows="2" style="width:100%; font-size:11px; resize:vertical; word-break:break-all;">${escapeHtml(saveCode)}</textarea>
+        <textarea class="px-input" data-role="export-box" readonly rows="2" style="width:100%; font-size:12.5px; resize:vertical; word-break:break-all;">${escapeHtml(saveCode)}</textarea>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
-        <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:13.5px; color:var(--brass); margin-bottom:8px;">
           ${zh ? '2. 导入恢复（上传文件或粘贴存档码）' : '2. Import Save (Upload File or Paste Code)'}
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -488,21 +488,21 @@ function openSaveManagerModal(): void {
         </div>
         <textarea class="px-input" data-role="import-box" rows="2" placeholder="${
           zh ? '在此粘贴 STRATA1:... 存档码或完整 JSON 文本...' : 'Paste STRATA1:... save code or raw JSON here...'
-        }" style="width:100%; font-size:11px; resize:vertical; margin-bottom:8px;"></textarea>
+        }" style="width:100%; font-size:13px; resize:vertical; margin-bottom:8px;"></textarea>
         <button type="button" class="px-btn accent-blue" data-role="import-text-btn">${
           zh ? '📥 确认从文本框导入存档' : '📥 Restore from Pasted Text'
         }</button>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px;">
-        <div style="font-weight:800; font-size:12px; color:var(--danger); margin-bottom:6px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px;">
+        <div style="font-weight:800; font-size:13.5px; color:var(--danger); margin-bottom:8px;">
           ${zh ? '3. 危险操作：清空并重新开始' : '3. Danger Zone: Reset Progress'}
         </div>
         <button type="button" class="px-btn" style="border-color:var(--danger); color:var(--danger);" data-role="ask-reset">
           ${zh ? '⚠ 重置全部馆藏进度（回到 Lv.1）' : '⚠ Reset Entire Archive (Start at Lv.1)'}
         </button>
         <div data-role="reset-confirm-bar" style="display:none; margin-top:10px; padding:10px; background:rgba(239,68,68,0.12); border:2px solid var(--danger);">
-          <div style="font-size:12px; font-weight:700; color:var(--ink-0); margin-bottom:8px;">
+          <div style="font-size:13.5px; font-weight:700; color:var(--ink-0); margin-bottom:8px;">
             ${
               zh
                 ? `确定要永久清空全部 ${state.collected.length.toLocaleString()} 件标本并从 Lv.1 重新开始吗？`
@@ -631,7 +631,7 @@ function openScienceAndOddsModal(): void {
         <button type="button" class="px-btn icon-only" data-close="1">✕</button>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px; font-size:12px; color:var(--ink-1); display:grid; gap:6px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px; font-size:13.5px; color:var(--ink-1); display:grid; gap:8px;">
         <div>⛏ <strong>${zh ? '敲石寻宝' : 'Cleave Nodules'}：</strong>${
           zh
             ? '点击、滑动或连劈不同岩性的沉积岩结核，发掘跨越四十亿年的远古生物标本。'
@@ -649,23 +649,23 @@ function openScienceAndOddsModal(): void {
         }</div>
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
-        <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:13.5px; color:var(--brass); margin-bottom:8px;">
           ${zh ? `当前普通坡积结核发现率（勘探等级 Lv.${state.level.lv}）` : `Current Field Talus Drop Rates (Lv. ${state.level.lv})`}
         </div>
         ${RARITY_META.map((rm, i) => {
           const rmZh = RARITY_META_ZH[i];
           return `
-            <div style="display:flex; justify-content:space-between; font-size:11.5px; padding:2px 0;">
-              <span><strong class="tier-${i}" style="padding:0 4px;">${rm.key}</strong> · ${zh ? `${rmZh.name}（${rmZh.pctLabel}）` : `${rm.name} (${rm.pctLabel})`}</span>
-              <span>${(shares[i] * 100).toFixed(shares[i] < 0.005 ? 4 : 2)}%</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
+              <span><strong class="tier-${i}" style="padding:1px 5px;">${rm.key}</strong> · ${zh ? `${rmZh.name}（${rmZh.pctLabel}）` : `${rm.name} (${rm.pctLabel})`}</span>
+              <strong>${(shares[i] * 100).toFixed(shares[i] < 0.005 ? 4 : 2)}%</strong>
             </div>
           `;
         }).join('')}
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span style="font-size:11px; color:var(--ink-2);">
+        <span style="font-size:12.5px; color:var(--ink-2);">
           ${zh ? 'MIT 开源协议 · 古生物学数据库 (PBDB)' : 'MIT License · Paleobiology Database (PBDB)'}
         </span>
         <button type="button" class="px-btn" data-role="open-save-mgr">${zh ? '💾 打开存档管理' : '💾 Open Save Manager'}</button>
@@ -739,13 +739,13 @@ function renderTopBar(): HTMLElement {
     </div>
 
     <div class="top-actions">
-      <button type="button" class="px-btn" data-role="save-btn" title="${zh ? '导出、导入或重置存档' : 'Export, Import, or Reset Save'}">${
-    zh ? '💾 存档' : '💾 Save'
-  }</button>
-      <button type="button" class="px-btn icon-only" data-role="lang-btn" title="${zh ? 'Switch to English' : '切换为简体中文'}">${zh ? 'EN' : '简体'}</button>
+      <button type="button" class="px-btn icon-only" data-role="save-btn" title="${zh ? '导出、导入或重置存档' : 'Export, Import, or Reset Save'}"><span>💾</span><span class="save-label-text">${
+    zh ? '存档' : 'Save'
+  }</span></button>
+      <button type="button" class="px-btn icon-only" data-role="lang-btn" title="${zh ? 'Switch to English' : '切换为简体中文'}">${zh ? 'EN' : '中'}</button>
       <button type="button" class="px-btn icon-only" data-role="mute-btn" title="${zh ? '音效开关' : 'Toggle Sound'}">${state.muted ? '🔇' : '🔊'}</button>
       <button type="button" class="px-btn icon-only" data-role="theme-btn" title="${zh ? '切换玄武岩深色 / 灰岩浅色主题' : 'Toggle Basalt/Limestone Theme'}">${state.theme === 'dark' ? '☀' : '☾'}</button>
-      <button type="button" class="px-btn icon-only" data-role="info-btn" title="${zh ? '古生物模型与概率表' : 'Paleobiology Model & Odds'}">?</button>
+      <button type="button" class="px-btn icon-only" data-role="info-btn" title="${zh ? '野外考察指南与发现概率' : 'Field Guide & Drop Odds'}">?</button>
     </div>
   `;
 
@@ -892,8 +892,8 @@ function renderBenchView(main: HTMLElement): void {
       <div class="bench-hint">
         ${
           zh
-            ? '⛏ 用地质锤点击敲击结核，或沿层理面滑动劈裂（亦可使用空格键 <code>Space</code>）'
-            : '⛏ Tap/strike the rock nodule or swipe across its bedding plane to fracture (or press <code>Space</code>)'
+            ? '⛏ 点击敲击结核或沿层理面滑动劈裂<span class="desktop-key-tip">（电脑端可按空格键 <code>Space</code>）</span>'
+            : '⛏ Tap/strike the rock nodule or swipe across its seam<span class="desktop-key-tip"> (or press <code>Space</code>)</span>'
         }
       </div>
 
@@ -904,7 +904,7 @@ function renderBenchView(main: HTMLElement): void {
         ${
           selectedQty >= 2
             ? `<button type="button" class="px-btn accent-blue" data-role="batch-selected">
-                ${zh ? `⚡ 本类连劈（${maxSameBatch}×）` : `⚡ Batch ${escapeHtml(pkLoc.name)} (${maxSameBatch}×)`}
+                ${zh ? `⚡ 本类连劈（${maxSameBatch}×）` : `⚡ Batch This Pack (${maxSameBatch}×)`}
               </button>`
             : ''
         }
@@ -920,17 +920,17 @@ function renderBenchView(main: HTMLElement): void {
 
     <section class="px-box tray-panel">
       <div class="section-head">
-        <span class="section-title">${zh ? `待劈野外结核托盘（共 ${totalQueued} 枚）` : `Queued Field Nodules (${totalQueued} total)`}</span>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:11px; color:var(--ink-2);">${zh ? '点击任意岩相切换至工作台' : 'Select any lithology to place on bench'}</span>
-          ${
-            totalQueued >= 2
-              ? `<button type="button" class="px-btn" data-role="tray-open-all" style="padding:3px 8px; font-size:11px;">
-                  ${zh ? `🔥 一键全劈 (${trayBatchQty})` : `🔥 Open All (${trayBatchQty})`}
-                </button>`
-              : ''
-          }
+        <div>
+          <div class="section-title">${zh ? `待劈野外结核托盘（共 ${totalQueued} 枚）` : `Queued Field Nodules (${totalQueued} total)`}</div>
+          <div class="section-sub">${zh ? '点击任意岩包切换至工作台' : 'Tap any rock pack to place on bench'}</div>
         </div>
+        ${
+          totalQueued >= 2
+            ? `<button type="button" class="px-btn" data-role="tray-open-all">
+                ${zh ? `🔥 一键全劈 (${trayBatchQty})` : `🔥 Open All (${trayBatchQty})`}
+              </button>`
+            : ''
+        }
       </div>
       <div class="nodule-tray-scroll" data-role="tray-scroll">
         ${packEntries
@@ -1149,12 +1149,12 @@ function renderRevealView(main: HTMLElement): void {
     const strip = document.createElement('section');
     strip.className = 'batch-strip';
     strip.innerHTML = `
-      <div class="section-head" style="margin-bottom:6px;">
+      <div class="section-head" style="margin-bottom:8px;">
         <div>
           <div class="section-title">${escapeHtml(srcLabel)} · ${
-      zh ? `第 ${session.index + 1} / ${session.cards.length} 件标本` : `Plate ${session.index + 1} of ${session.cards.length}`
+      zh ? `第 ${session.index + 1} / ${session.cards.length} 件` : `Plate ${session.index + 1} / ${session.cards.length}`
     }</div>
-          <div style="font-size:11px; color:var(--ink-2); margin-top:2px;">
+          <div class="section-sub">
             ${
               zh
                 ? `${raritySummary} · 新收录 ${session.newKeys.size} 件`
@@ -1162,7 +1162,7 @@ function renderRevealView(main: HTMLElement): void {
             }
           </div>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${
             session.cards.length >= 3
               ? `<button type="button" class="px-btn" data-role="toggle-batch-order">${
@@ -1176,7 +1176,7 @@ function renderRevealView(main: HTMLElement): void {
                 }</button>`
               : ''
           }
-          <button type="button" class="px-btn" data-role="finish-batch">${zh ? '完成 → 返回露头台' : 'Done → Outcrop Bench'}</button>
+          <button type="button" class="px-btn" data-role="finish-batch">${zh ? '完成 → 返回露头台' : 'Done → Bench'}</button>
         </div>
       </div>
       <div class="batch-thumbs">
@@ -1185,8 +1185,8 @@ function renderRevealView(main: HTMLElement): void {
             (c, idx) => `
           <button type="button" class="batch-thumb-btn ${idx === session.index ? 'selected' : ''}" data-batch-idx="${idx}">
             <canvas class="pixel-canvas" data-thumb-idx="${idx}"></canvas>
-            <div style="font-size:10px; font-weight:800;">
-              <span class="tier-${c.tier}" style="padding:0 3px;">${c.tierKey}</span> ${c.score}
+            <div style="font-size:12px; font-weight:800;">
+              <span class="tier-${c.tier}" style="padding:0 4px;">${c.tierKey}</span> ${c.score}
               ${session.newKeys.has(c.key) ? '<span style="color:var(--ok)">●</span>' : ''}
             </div>
           </button>
@@ -1345,15 +1345,15 @@ function renderMarketView(main: HTMLElement): void {
             ? `<button type="button" class="px-btn primary" data-role="claim-all-supply">${
                 zh ? '⚡ 一键领取全部可用补给' : '⚡ Claim All Ready Supplies'
               }</button>`
-            : `<span style="font-size:11px; color:var(--ink-2);">${zh ? '定时定量免费地质补给' : 'Free geological field supplies'}</span>`
+            : `<span class="section-sub">${zh ? '定时定量免费地质补给' : 'Free geological field supplies'}</span>`
         }
       </div>
       <div class="market-grid">
         <div class="market-card" style="background:var(--bg-2);">
           <canvas class="pixel-canvas" data-supply-canvas="talus"></canvas>
-          <div style="flex:1;">
-            <div style="font-weight:800; font-size:13px;">${zh ? '5× 野外坡积结核' : '5× Field Talus Nodules'}</div>
-            <div style="font-size:11px; color:var(--ink-2); margin:2px 0 8px;">${zh ? '每 5 分钟免费补充一次' : 'Restocks every 5 minutes'}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; font-size:15px;">${zh ? '5× 野外坡积结核' : '5× Field Talus Nodules'}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${zh ? '每 5 分钟免费补充一次' : 'Restocks every 5 minutes'}</div>
             <button type="button" class="px-btn ${talusReady ? 'primary' : ''}" data-role="claim-talus" ${talusReady ? '' : 'disabled'}>
               ${
                 talusReady
@@ -1370,9 +1370,9 @@ function renderMarketView(main: HTMLElement): void {
 
         <div class="market-card" style="background:var(--bg-2);">
           <canvas class="pixel-canvas" data-supply-canvas="holotype"></canvas>
-          <div style="flex:1;">
-            <div style="font-weight:800; font-size:13px;">${zh ? '正模标本金库岩板' : 'Holotype Vault Slab'}</div>
-            <div style="font-size:11px; color:var(--ink-2); margin:2px 0 8px;">${
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; font-size:15px;">${zh ? '正模标本金库岩板' : 'Holotype Vault Slab'}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${
               zh
                 ? `每提升 10 级免费获赠 1 块（下一档：Lv.${nextMilestone}）`
                 : `Free every 10 Stratigraphic Levels (Next: Lv.${nextMilestone})`
@@ -1396,7 +1396,7 @@ function renderMarketView(main: HTMLElement): void {
     <section class="px-box" style="padding:14px;">
       <div class="section-head">
         <span class="section-title">${zh ? '全球露头轮换层位（6 处免费采集）' : 'Global Outcrop Horizon (6 Free Picks)'}</span>
-        <span style="font-size:11px; color:var(--brass);" data-role="rot-timer">${
+        <span style="font-size:13px; font-weight:700; color:var(--brass);" data-role="rot-timer">${
           zh ? `下次轮换：${formatDurationClock(nextRefreshMs)}` : `Next rotation in ${formatDurationClock(nextRefreshMs)}`
         }</span>
       </div>
@@ -1410,8 +1410,8 @@ function renderMarketView(main: HTMLElement): void {
                 <canvas class="pixel-canvas" data-slot-canvas="${idx}"></canvas>
                 <div style="flex:1; min-width:0;">
                   <span class="pack-shelf-tag shelf-${kind.shelf}">${escapeHtml(pkLoc.shelfLabel)}</span>
-                  <div style="font-weight:800; font-size:13px;">${escapeHtml(pkLoc.name)}</div>
-                  <div style="font-size:11px; color:var(--ink-2); margin:2px 0 8px;">${escapeHtml(pkLoc.subtitle)}（${
+                  <div style="font-weight:800; font-size:15px; line-height:1.3;">${escapeHtml(pkLoc.name)}</div>
+                  <div style="font-size:12.5px; color:var(--ink-2); margin:3px 0 9px;">${escapeHtml(pkLoc.subtitle)}（${
               zh ? `${count} 件` : `${count} plates`
             }）</div>
                   <button type="button" class="px-btn ${slot.claimed ? '' : 'primary'}" data-slot-claim="${idx}" ${slot.claimed ? 'disabled' : ''}>
@@ -1623,23 +1623,23 @@ function renderBinderView(main: HTMLElement): void {
   wrap.innerHTML = `
     <div class="catalog-mode-bar" role="tablist">
       <button type="button" class="mode-switch-btn ${binderViewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">
-        <span>▤</span>
+        <span class="mode-icon">▤</span>
         <span>${zh ? '图版网格' : 'Plate Grid'}</span>
       </button>
       <button type="button" class="mode-switch-btn ${binderViewMode === 'phylogeny' ? 'active' : ''}" data-view-mode="phylogeny">
-        <span>🌿</span>
-        <span>${zh ? '系统发育树' : 'Phylogenetic Tree'}</span>
+        <span class="mode-icon">🌿</span>
+        <span>${zh ? '系统发育树' : 'Phylogeny'}</span>
       </button>
       <button type="button" class="mode-switch-btn ${binderViewMode === 'bedrock' ? 'active' : ''}" data-view-mode="bedrock">
-        <span>⛰</span>
-        <span>${zh ? '地层岩床剖面' : 'Layered Bedrock'}</span>
+        <span class="mode-icon">⛰</span>
+        <span>${zh ? '岩床剖面' : 'Bedrock'}</span>
       </button>
     </div>
 
     <section class="px-box filter-bar">
-      <input type="search" class="px-input" data-role="q" placeholder="${
+      <input type="search" class="px-input search-input-full" data-role="q" placeholder="${
         zh ? '搜索学名、中文名、地层、产地、演化词条...' : 'Search taxon, formation, clade, tag...'
-      }" value="${escapeHtml(binderQuery)}" style="flex:1; min-width:190px;" />
+      }" value="${escapeHtml(binderQuery)}" />
       <select class="px-select" data-role="tier">
         <option value="all" ${binderTierFilter === 'all' ? 'selected' : ''}>${zh ? '全部稀有度' : 'All Rarities'}</option>
         <option value="UR" ${binderTierFilter === 'UR' ? 'selected' : ''}>UR · ${zh ? '正模绝品' : 'Holotype'}</option>
@@ -1675,35 +1675,35 @@ function renderBinderView(main: HTMLElement): void {
           <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：生物体积' : 'Sort: Biovolume'}</option>
           <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级 (G0–4)' : 'Sort: Grade (G0–4)'}</option>
         </select>
-        <button type="button" class="px-btn" data-role="sort-dir" title="${
+        <button type="button" class="px-btn sort-dir-btn" data-role="sort-dir" title="${
           zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
         }">${escapeHtml(sortDirLabel)}</button>
       `
-          : `<span style="font-size:11.5px; color:var(--brass); font-weight:800; align-self:center; padding:0 4px;">${
+          : `<div class="sort-dir-btn" style="font-size:13px; color:var(--brass); font-weight:800; align-self:center; padding:4px;">${
               zh ? '▼ 按岩床埋深 (Ma) 自然叠覆' : '▼ Ordered by Stratum Depth (Ma)'
-            }</span>`
+            }</div>`
       }
     </section>
 
     ${
       binderViewMode === 'grid'
         ? `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:var(--ink-2);">
+      <div class="catalog-summary-bar">
         <span>${
           zh
-            ? `共筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件标本图版 · PBDB 经典代表种：<strong>${curatedOwned.toLocaleString()}</strong>`
-            : `Showing <strong>${filtered.length.toLocaleString()}</strong> specimen plates · PBDB Iconic Taxa: <strong>${curatedOwned.toLocaleString()}</strong>`
+            ? `筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件图版 · PBDB 正模：<strong>${curatedOwned.toLocaleString()}</strong>`
+            : `Showing <strong>${filtered.length.toLocaleString()}</strong> plates · PBDB Iconic: <strong>${curatedOwned.toLocaleString()}</strong>`
         }</span>
-        <div style="display:flex; gap:6px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center;">
           <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
-          <span>${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `Page ${binderPage + 1}/${totalPages}`}</span>
+          <span style="font-weight:700;">${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `${binderPage + 1}/${totalPages}`}</span>
           <button type="button" class="px-btn icon-only" data-page="1" ${binderPage + 1 >= totalPages ? 'disabled' : ''}>▶</button>
         </div>
       </div>
 
       ${
         slice.length === 0
-          ? `<div class="px-box" style="padding:28px; text-align:center; color:var(--ink-2);">
+          ? `<div class="px-box" style="padding:28px 16px; text-align:center; font-size:14px; color:var(--ink-2);">
               ${
                 zh
                   ? '暂无符合当前筛选条件的化石图版，快去【露头台】劈开沉积岩结核吧！'
@@ -1716,20 +1716,20 @@ function renderBinderView(main: HTMLElement): void {
                   const c = localizeSpecimen(rawC, state.lang);
                   return `
                     <article class="binder-card" data-open-idx="${i}">
-                      <div style="height:4px; background:${escapeHtml(c.icsColor)}"></div>
+                      <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
                       <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
                       <div class="binder-card-body">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-                          <span class="tier-${c.tier}" style="font-size:10px; font-weight:900; padding:1px 5px; border:1px solid currentColor;">${c.tierKey} · ${c.score}</span>
-                          <span style="font-size:10px; color:var(--ink-2);">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                          <span class="tier-${c.tier}" style="font-size:12px; font-weight:900; padding:1px 6px; border:1px solid currentColor;">${c.tierKey} · ${c.score}</span>
+                          <span style="font-size:12px; font-weight:700; color:var(--ink-2);">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
                         </div>
                         <div class="binder-binomial">${c.extinct ? '† ' : ''}${escapeHtml(c.binomial)}</div>
                         ${
                           zh && c.commonName
-                            ? `<div style="font-size:11px; color:var(--ink-1); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.commonName)}</div>`
+                            ? `<div class="binder-common-zh">${escapeHtml(c.commonName)}</div>`
                             : ''
                         }
-                        <div style="font-size:10.5px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        <div class="binder-sub-line">
                           ${escapeHtml(c.period)} (${c.fadMa} Ma) · ${escapeHtml(c.modernOutcrop)}
                         </div>
                       </div>
@@ -1853,25 +1853,25 @@ function renderTrophiesView(main: HTMLElement): void {
 
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-    <section class="px-box" style="padding:12px 14px; margin-bottom:12px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+    <section class="px-box" style="padding:14px; margin-bottom:12px; display:grid; gap:10px;">
       <div>
         <div class="section-title">${
           zh
             ? `古生物荣誉殿堂 · 已获 ${earnedTotal} / ${possibleTotal} 枚矿物奖杯`
             : `Paleobiology Trophy Hall · ${earnedTotal} / ${possibleTotal} Mineral Cups`
         }</div>
-        <div style="font-size:11.5px; color:var(--ink-2);">${
+        <div class="section-sub">${
           zh
             ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数（+1 / +2 / +4 / +8 / +16 格）。'
             : 'Each unlocked mineral cup charges your Stratigraphic Core (+1 / +2 / +4 / +8 / +16 cells).'
         }</div>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:10.5px;">
-        <span class="tier-0" style="padding:2px 6px; border:1px solid currentColor;">${zh ? '石英 +1' : 'Quartz +1'}</span>
-        <span class="tier-1" style="padding:2px 6px; border:1px solid currentColor;">${zh ? '蓝铜 +2' : 'Azurite +2'}</span>
-        <span class="tier-2" style="padding:2px 6px; border:1px solid currentColor;">${zh ? '紫晶 +4' : 'Amethyst +4'}</span>
-        <span class="tier-3" style="padding:2px 6px; border:1px solid currentColor;">${zh ? '琥珀 +8' : 'Amber +8'}</span>
-        <span class="tier-4" style="padding:2px 6px; border:1px solid currentColor;">${zh ? '斑彩 +16' : 'Ammolite +16'}</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:700;">
+        <span class="tier-0" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '石英 +1' : 'Quartz +1'}</span>
+        <span class="tier-1" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '蓝铜 +2' : 'Azurite +2'}</span>
+        <span class="tier-2" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '紫晶 +4' : 'Amethyst +4'}</span>
+        <span class="tier-3" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '琥珀 +8' : 'Amber +8'}</span>
+        <span class="tier-4" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '斑彩 +16' : 'Ammolite +16'}</span>
       </div>
     </section>
 
@@ -1884,11 +1884,11 @@ function renderTrophiesView(main: HTMLElement): void {
         const pct = Math.min(100, Math.round((val / nextTier.goal) * 100));
         return `
           <article class="trophy-card">
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <strong style="font-size:13px;">${escapeHtml(loc.name)}</strong>
-              <span style="font-size:11px; color:var(--brass); font-weight:800;">${val.toLocaleString()} / ${nextTier.goal.toLocaleString()} ${escapeHtml(loc.unit)}</span>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+              <strong style="font-size:15px;">${escapeHtml(loc.name)}</strong>
+              <span style="font-size:13px; color:var(--brass); font-weight:800; flex-shrink:0;">${val.toLocaleString()} / ${nextTier.goal.toLocaleString()} ${escapeHtml(loc.unit)}</span>
             </div>
-            <div style="font-size:11px; color:var(--ink-2); margin-top:2px;">${escapeHtml(loc.desc)}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin-top:4px;">${escapeHtml(loc.desc)}</div>
             <div class="cup-pip-row">
               ${track.tiers
                 .map(
@@ -1902,7 +1902,7 @@ function renderTrophiesView(main: HTMLElement): void {
                 )
                 .join('')}
             </div>
-            <div class="axis-bar-track" style="height:8px;">
+            <div class="axis-bar-track" style="height:9px;">
               <div class="axis-bar-fill" style="width:${pct}%; background:var(--brass);"></div>
             </div>
           </article>
@@ -1950,11 +1950,11 @@ function renderSealScannerView(main: HTMLElement): void {
   box.innerHTML = `
     <div class="section-head">
       <span class="section-title">${zh ? '学术标本数字印章解码器' : 'Academic Specimen Seal Decoder'}</span>
-      <span style="font-size:11.5px; color:var(--brass);">${
+      <span style="font-size:13px; font-weight:700; color:var(--brass);">${
         zh ? `今日剩余收录配额：${allowance.remaining} / 3` : `Daily Exchange Quota: ${allowance.remaining} / 3 remaining`
       }</span>
     </div>
-    <p style="font-size:12px; color:var(--ink-1); margin-top:0;">
+    <p style="font-size:13.5px; color:var(--ink-1); margin-top:0;">
       ${
         zh
           ? '粘贴 25 位标本数字印章口令（<code>XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</code>），或点击上传含有 12×12 像素印章矩阵的标本分享图版 PNG：'
@@ -1965,14 +1965,14 @@ function renderSealScannerView(main: HTMLElement): void {
       <input type="text" class="px-input" data-role="seal-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1; min-width:220px; text-transform:uppercase;" />
       <button type="button" class="px-btn primary" data-role="decode-btn">${zh ? '解析并收录标本' : 'Catalog Seal'}</button>
     </div>
-    <label class="px-box" style="display:block; padding:22px; text-align:center; background:var(--bg-2); cursor:pointer; border-style:dashed;">
-      <div style="font-weight:800; color:var(--brass); margin-bottom:4px;">${
+    <label class="px-box" style="display:block; padding:22px 14px; text-align:center; background:var(--bg-2); cursor:pointer; border-style:dashed;">
+      <div style="font-weight:800; font-size:14.5px; color:var(--brass); margin-bottom:4px;">${
         zh ? '▣ 点击上传分享图版 PNG 自动识别像素印章' : '▣ Upload or Drop Shared Specimen Plate PNG'
       }</div>
-      <div style="font-size:11px; color:var(--ink-2);">${
+      <div style="font-size:12.5px; color:var(--ink-2);">${
         zh
-          ? '连通域图像识别算法将自动提取 125 位双射物种与保存等级编码'
-          : 'Flood-fill matrix scanner extracts the 125-bit paleobiology key automatically'
+          ? '图像识别算法将自动提取 125 位物种与保存等级编码'
+          : 'Matrix scanner extracts the specimen seal code automatically'
       }</div>
       <input type="file" accept="image/*" data-role="img-input" style="display:none;" />
     </label>
@@ -2062,12 +2062,12 @@ function renderBottomNav(): HTMLElement {
   const marketReady = hasMarketReadyClaim(state);
   const queuedCount = totalQueuedNodules(state);
 
-  const tabs: { id: ActiveTab; icon: string; label: string; dot?: boolean }[] = [
-    { id: 'bench', icon: '⛏', label: zh ? `露头台 (${queuedCount})` : `Outcrop (${queuedCount})` },
-    { id: 'market', icon: '⛺', label: state.level.lv < 2 ? (zh ? '补给站 🔒' : 'Supply 🔒') : zh ? '补给站' : 'Supply', dot: marketReady },
-    { id: 'binder', icon: '▤', label: zh ? `标本库 (${state.collected.length})` : `Catalog (${state.collected.length})` },
+  const tabs: { id: ActiveTab; icon: string; label: string; count?: number; dot?: boolean }[] = [
+    { id: 'bench', icon: '⛏', label: zh ? '露头台' : 'Outcrop', count: queuedCount },
+    { id: 'market', icon: '⛺', label: state.level.lv < 2 ? (zh ? '补给🔒' : 'Supply🔒') : zh ? '补给站' : 'Supply', dot: marketReady },
+    { id: 'binder', icon: '▤', label: zh ? '标本库' : 'Catalog', count: state.collected.length },
     { id: 'trophies', icon: '🏆', label: zh ? '荣誉厅' : 'Trophies' },
-    { id: 'seal', icon: '▣', label: state.level.lv < 3 ? (zh ? '印章码 🔒' : 'Seal 🔒') : zh ? '印章码' : 'Seal' },
+    { id: 'seal', icon: '▣', label: state.level.lv < 3 ? (zh ? '印章🔒' : 'Seal🔒') : zh ? '印章码' : 'Seal' },
   ];
 
   nav.innerHTML = `
@@ -2077,8 +2077,11 @@ function renderBottomNav(): HTMLElement {
           t => `
         <button type="button" class="nav-tab ${activeTab === t.id ? 'active' : ''}" data-nav="${t.id}">
           ${t.dot ? '<span class="nav-dot"></span>' : ''}
-          <span>${t.icon}</span>
-          <span>${escapeHtml(t.label)}</span>
+          <span class="nav-icon">${t.icon}</span>
+          <span class="nav-label-wrap">
+            <span>${escapeHtml(t.label)}</span>
+            ${typeof t.count === 'number' ? `<span class="nav-count-pill">${t.count}</span>` : ''}
+          </span>
         </button>
       `
         )
