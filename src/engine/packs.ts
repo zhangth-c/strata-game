@@ -2,10 +2,11 @@ import { GEOGRAPHY_ACCEPT } from '../data/calibration.ts';
 import { CURATED_TAXA } from '../data/curatedTaxa.ts';
 import { INTERVAL_ID_BOUNDS, INTERVALS, REGIONS, TOTAL_SPECIES } from '../data/epochs.ts';
 import type { LithStyle, RarityTier, SpecimenCard } from '../data/types.ts';
-import { cryptoUniform, speciesIdInGiftBlock, weightedPick } from './bigintRNG.ts';
+import { cryptoUniform, giftTierOf, speciesIdInGiftBlock, weightedPick } from './bigintRNG.ts';
 import { computeRawSpecimen, resolveSpecimen } from './generator.ts';
 
 export type ShelfTier = 'normal' | 'blue' | 'purple' | 'gold';
+export type PackWeightMode = 'normal' | 'blueThematic' | 'rarePlus' | 'purpleLager' | 'srPlus';
 
 export interface PackKindDef {
   id: string;
@@ -13,7 +14,8 @@ export interface PackKindDef {
   subtitle: string;
   shelf: ShelfTier;
   noduleStyle: LithStyle | 'geode';
-  weights?: [number, number, number, number, number]; // undefined => uses dynamic player level weights!
+  weightMode?: PackWeightMode;
+  weights?: [number, number, number, number, number]; // explicit static weights ONLY for Gold / Monograph vaults
   defaultCards: number;
   curatedOnly?: boolean;
   eponymous?: boolean;
@@ -60,33 +62,54 @@ export function getLevelWeights(lv: number): [number, number, number, number, nu
   return [nShare, rare, high[0], high[1], high[2]];
 }
 
-export const PACK_KINDS: Record<string, PackKindDef> = {
-  // Core & Rarity Boosters
-  talus:     { id:'talus', name:'Field Talus Nodule', subtitle:'Mixed Phanerozoic outcrop cobble', shelf:'normal', noduleStyle:'limestone', defaultCards:1 },
-  rareCore:  { id:'rareCore', name:'Enriched Seam Core', subtitle:'Guaranteed R or higher specimen', shelf:'blue', noduleStyle:'siderite', weights:[0, 500, 100, 10, 1], defaultCards:3 },
-  superCore: { id:'superCore', name:'Konservat Seam Slab', subtitle:'Guaranteed SR or higher specimen', shelf:'purple', noduleStyle:'blackShale', weights:[0, 0, 100, 12, 1], defaultCards:1, minGrade:2 },
-  megaCrate: { id:'megaCrate', name:'10-Core Expedition Crate', subtitle:'10 guaranteed R+ field specimens', shelf:'purple', noduleStyle:'sandstone', weights:[0, 500, 100, 12, 1], defaultCards:10 },
-  goldGeode: { id:'goldGeode', name:'Auriferous Geode', subtitle:'Guaranteed SSR or UR marvel', shelf:'gold', noduleStyle:'geode', weights:[0, 0, 0, 18, 2], defaultCards:1, minGrade:3 },
-  holotype:  { id:'holotype', name:'Holotype Vault Slab', subtitle:'Guaranteed named PBDB iconic taxon', shelf:'gold', noduleStyle:'geode', curatedOnly:true, weights:[0, 0, 8, 70, 22], defaultCards:1 },
-  famous:    { id:'famous', name:'Museum Monograph Pack', subtitle:'Named PBDB fossil taxon (SR–UR)', shelf:'purple', noduleStyle:'chalk', curatedOnly:true, weights:[0, 0, 60, 35, 5], defaultCards:1 },
-  eponym:    { id:'eponym', name:'Type-Species Dedication', subtitle:'Names a newly discovered taxon after you!', shelf:'purple', noduleStyle:'siderite', eponymous:true, weights:[0, 350, 120, 20, 2], defaultCards:1, minGrade:2 },
+export function resolvePackWeights(kind: PackKindDef, playerLevel: number): [number, number, number, number, number] {
+  if (kind.weights) return normalizeShares(kind.weights);
+  const [wN, wR, wSR, wSSR, wUR] = getLevelWeights(playerLevel);
+  const mode: PackWeightMode =
+    kind.weightMode ??
+    (kind.shelf === 'blue' ? 'blueThematic' : kind.shelf === 'purple' ? 'purpleLager' : 'normal');
+  switch (mode) {
+    case 'rarePlus':
+      return normalizeShares([0, wR, wSR, wSSR, wUR]);
+    case 'srPlus':
+      return normalizeShares([0, 0, wSR, wSSR, wUR]);
+    case 'blueThematic':
+      return normalizeShares([wN * 0.35, wR * 1.45, wSR * 1.9, wSSR * 1.5, wUR * 1.4]);
+    case 'purpleLager':
+      return normalizeShares([wN * 0.12, wR * 1.65, wSR * 4.2, wSSR * 2.4, wUR * 2.0]);
+    case 'normal':
+    default:
+      return [wN, wR, wSR, wSSR, wUR];
+  }
+}
 
-  // 8 Famous Lagerstätten & Lithology Windows
-  amber:     { id:'amber', name:'Fossiliferous Amber Piece', subtitle:'3D resin inclusions (Cretaceous–Eocene)', shelf:'blue', noduleStyle:'amber', amberMode:true, minGrade:4, intervalFilter:['cretaceous','cenozoic'], morphFilter:['insect','plant','fungi_lichen','ichnofossil'], weights:[150, 450, 140, 20, 3], defaultCards:2 },
-  burgess:   { id:'burgess', name:'Cambrian Black Shale', subtitle:'Burgess & Chengjiang soft-bodied fauna', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['cambrian','ediacaran'], weights:[100, 400, 150, 25, 4], defaultCards:2 },
-  mazon:     { id:'mazon', name:'Mazon Siderite Concretion', subtitle:'Carboniferous braid-delta ironstone', shelf:'blue', noduleStyle:'siderite', minGrade:3, intervalFilter:['carbonif'], weights:[200, 450, 120, 15, 2], defaultCards:2 },
-  solnhofen: { id:'solnhofen', name:'Lithographic Plattenkalk', subtitle:'Jurassic lagoon flyers & ammonites', shelf:'blue', noduleStyle:'chalk', minGrade:3, intervalFilter:['jurassic'], weights:[200, 450, 120, 15, 2], defaultCards:2 },
-  jehol:     { id:'jehol', name:'Jehol Volcanic Tuff Slab', subtitle:'Feathered dinosaurs, birds & lake fauna', shelf:'purple', noduleStyle:'limestone', minGrade:3, intervalFilter:['cretaceous'], morphFilter:['dinosaur','avialae','insect','osteichthyes','plant'], weights:[100, 400, 150, 25, 4], defaultCards:2 },
-  chert:     { id:'chert', name:'Precambrian–Devonian Chert', subtitle:'Silicified microbes & earliest land life', shelf:'blue', noduleStyle:'chert', minGrade:2, intervalFilter:['archean','paleoprot','mesoneo','sildev'], weights:[250, 450, 110, 14, 2], defaultCards:3 },
-  bonebed:   { id:'bonebed', name:'Fluvial Megafauna Bonebed', subtitle:'Continental dinosaurs, synapsids & fish', shelf:'blue', noduleStyle:'sandstone', morphFilter:['dinosaur','synapsid','placoderm','osteichthyes'], weights:[250, 450, 110, 14, 2], defaultCards:3 },
-  asphalt:   { id:'asphalt', name:'Tar Seep & Permafrost Core', subtitle:'Cenozoic Ice Age & asphalt traps', shelf:'blue', noduleStyle:'asphalt', minGrade:2, intervalFilter:['cenozoic'], morphFilter:['synapsid','avialae','insect'], weights:[200, 450, 120, 16, 2], defaultCards:2 },
+export const PACK_KINDS: Record<string, PackKindDef> = {
+  // Core & Rarity Boosters (calibrated 1:1 with 100 Billion Cards dynamic level-scaled curves)
+  talus:     { id:'talus', name:'Field Talus Nodule', subtitle:'Mixed Phanerozoic outcrop cobble', shelf:'normal', noduleStyle:'limestone', weightMode:'normal', defaultCards:1 },
+  rareCore:  { id:'rareCore', name:'Enriched Seam Core', subtitle:'Guaranteed R or higher specimen', shelf:'blue', noduleStyle:'siderite', weightMode:'rarePlus', defaultCards:3 },
+  superCore: { id:'superCore', name:'Konservat Seam Slab', subtitle:'Guaranteed SR or higher specimen', shelf:'purple', noduleStyle:'blackShale', weightMode:'srPlus', defaultCards:1, minGrade:2 },
+  megaCrate: { id:'megaCrate', name:'10-Core Expedition Crate', subtitle:'10 guaranteed R+ field specimens', shelf:'purple', noduleStyle:'sandstone', weightMode:'rarePlus', defaultCards:10 },
+  goldGeode: { id:'goldGeode', name:'Auriferous Geode', subtitle:'Guaranteed SSR or UR marvel', shelf:'gold', noduleStyle:'geode', weights:[0, 0, 0, 99, 1], defaultCards:1, minGrade:3 },
+  holotype:  { id:'holotype', name:'Holotype Vault Slab', subtitle:'Guaranteed named PBDB iconic taxon', shelf:'gold', noduleStyle:'geode', curatedOnly:true, weights:[0, 0, 0, 95, 5], defaultCards:1 },
+  famous:    { id:'famous', name:'Museum Monograph Pack', subtitle:'Named PBDB fossil taxon (R–UR)', shelf:'purple', noduleStyle:'chalk', curatedOnly:true, weights:[0, 62, 32, 5, 1], defaultCards:1 },
+  eponym:    { id:'eponym', name:'Type-Species Dedication', subtitle:'Names a newly discovered taxon after you!', shelf:'purple', noduleStyle:'siderite', eponymous:true, weightMode:'rarePlus', defaultCards:1, minGrade:2 },
+
+  // 8 Famous Lagerstätten & Lithology Windows (dynamic level-scaled blueThematic / purpleLager)
+  amber:     { id:'amber', name:'Fossiliferous Amber Piece', subtitle:'3D resin inclusions (Cretaceous–Eocene)', shelf:'blue', noduleStyle:'amber', amberMode:true, minGrade:4, intervalFilter:['cretaceous','cenozoic'], morphFilter:['insect','plant','fungi_lichen','ichnofossil'], defaultCards:2 },
+  burgess:   { id:'burgess', name:'Cambrian Black Shale', subtitle:'Burgess & Chengjiang soft-bodied fauna', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['cambrian','ediacaran'], defaultCards:2 },
+  mazon:     { id:'mazon', name:'Mazon Siderite Concretion', subtitle:'Carboniferous braid-delta ironstone', shelf:'blue', noduleStyle:'siderite', minGrade:3, intervalFilter:['carbonif'], defaultCards:2 },
+  solnhofen: { id:'solnhofen', name:'Lithographic Plattenkalk', subtitle:'Jurassic lagoon flyers & ammonites', shelf:'blue', noduleStyle:'chalk', minGrade:3, intervalFilter:['jurassic'], defaultCards:2 },
+  jehol:     { id:'jehol', name:'Jehol Volcanic Tuff Slab', subtitle:'Feathered dinosaurs, birds & lake fauna', shelf:'purple', noduleStyle:'limestone', minGrade:3, intervalFilter:['cretaceous'], morphFilter:['dinosaur','avialae','insect','osteichthyes','plant'], defaultCards:2 },
+  chert:     { id:'chert', name:'Precambrian–Devonian Chert', subtitle:'Silicified microbes & earliest land life', shelf:'blue', noduleStyle:'chert', minGrade:2, intervalFilter:['archean','paleoprot','mesoneo','sildev'], defaultCards:3 },
+  bonebed:   { id:'bonebed', name:'Fluvial Megafauna Bonebed', subtitle:'Continental dinosaurs, synapsids & fish', shelf:'blue', noduleStyle:'sandstone', morphFilter:['dinosaur','synapsid','placoderm','osteichthyes'], defaultCards:3 },
+  asphalt:   { id:'asphalt', name:'Tar Seep & Permafrost Core', subtitle:'Cenozoic Ice Age & asphalt traps', shelf:'blue', noduleStyle:'asphalt', minGrade:2, intervalFilter:['cenozoic'], morphFilter:['synapsid','avialae','insect'], defaultCards:2 },
 
   // 8 Clade & Ecological Guild Packs
   trilobites:{ id:'trilobites', name:'Trilobite Bed Slab', subtitle:'Cambrian to Permian trilobites', shelf:'normal', noduleStyle:'blackShale', morphFilter:['trilobite_camb','trilobite_post'], defaultCards:3 },
   ammonites: { id:'ammonites', name:'Ammonoid Suture Nodule', subtitle:'Devonian–Cretaceous coiled cephalopods', shelf:'normal', noduleStyle:'siderite', morphFilter:['ammonoid','nautiloid'], defaultCards:3 },
-  dinosaurs: { id:'dinosaurs', name:'Archosaur Sandstone Block', subtitle:'Dinosaurs, pterosaurs & early birds', shelf:'blue', noduleStyle:'sandstone', intervalFilter:['triassic','jurassic','cretaceous'], morphFilter:['dinosaur','avialae'], weights:[300, 450, 110, 15, 2], defaultCards:2 },
+  dinosaurs: { id:'dinosaurs', name:'Archosaur Sandstone Block', subtitle:'Dinosaurs, pterosaurs & early birds', shelf:'blue', noduleStyle:'sandstone', intervalFilter:['triassic','jurassic','cretaceous'], morphFilter:['dinosaur','avialae'], defaultCards:2 },
   synapsids: { id:'synapsids', name:'Synapsid & Mammal Matrix', subtitle:'Pelycosaurs, therapsids & mammals', shelf:'normal', noduleStyle:'sandstone', morphFilter:['synapsid'], defaultCards:3 },
-  oceans:    { id:'oceans', name:'Pelagic Superpredator Slab', subtitle:'Marine reptiles, sharks & arthrodires', shelf:'blue', noduleStyle:'blackShale', morphFilter:['marine_reptile','chondrichthyes','placoderm'], weights:[250, 450, 110, 15, 2], defaultCards:2 },
+  oceans:    { id:'oceans', name:'Pelagic Superpredator Slab', subtitle:'Marine reptiles, sharks & arthrodires', shelf:'blue', noduleStyle:'blackShale', morphFilter:['marine_reptile','chondrichthyes','placoderm'], defaultCards:2 },
   paleobot:  { id:'paleobot', name:'Coal-Ball & Frond Slab', subtitle:'420 Myr of ferns, lycopsids & trees', shelf:'normal', noduleStyle:'coal', morphFilter:['plant'], defaultCards:3 },
   reefs:     { id:'reefs', name:'Ancient Bioherm Limestone', subtitle:'Corals, sponges, crinoids & brachiopods', shelf:'normal', noduleStyle:'limestone', morphFilter:['coral_paleo','coral_modern','sponge','crinoid','spiriferid','productid'], defaultCards:4 },
   micro:     { id:'micro', name:'Micropaleontology Core', subtitle:'Radiolarians, foraminifera & stromatolites', shelf:'normal', noduleStyle:'chert', morphFilter:['radiolarian','foram_paleo','foram_modern','stromatolite'], defaultCards:4 },
@@ -99,33 +122,33 @@ export const PACK_KINDS: Record<string, PackKindDef> = {
   cenozoicP: { id:'cenozoicP', name:'Cenozoic Basin Core', subtitle:'66 Ma–Recent Age of Mammals', shelf:'normal', noduleStyle:'chalk', intervalFilter:['cenozoic'], defaultCards:3 },
 
   // 22 Expanded World Lagerstätten, Clade & Taphonomy Specialty Packs
-  chengjiang:      { id:'chengjiang', name:'Chengjiang Maotianshan Claystone', subtitle:'518 Ma Yunnan dawn fishes & soft panarthropods', shelf:'purple', noduleStyle:'limestone', minGrade:4, intervalFilter:['cambrian'], regionFilter:1, weights:[60, 380, 170, 30, 5], defaultCards:2 },
-  fezouata:        { id:'fezouata', name:'Fezouata Polar Argillite Nodule', subtitle:'Ordovician giant filter-radiodonts & trilobites', shelf:'purple', noduleStyle:'siderite', minGrade:3, intervalFilter:['ordovician'], morphFilter:['trilobite_camb','trilobite_post','graptolite','conodont_agnatha','chelicerate','nautiloid'], weights:[100, 420, 150, 24, 4], defaultCards:2 },
-  rhynie:          { id:'rhynie', name:'Rhynie Hot-Spring Chert Sinter', subtitle:'3D cellular Devonian flora, fungi & arthropods', shelf:'purple', noduleStyle:'chert', minGrade:3, intervalFilter:['sildev'], morphFilter:['plant','fungi_lichen','chelicerate','insect'], weights:[100, 420, 150, 24, 4], defaultCards:2 },
-  hunsruck:        { id:'hunsruck', name:'Hunsrück Pyritic Roofing Slate', subtitle:'Golden pyritized Devonian crinoids & trilobites', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['sildev'], morphFilter:['trilobite_post','crinoid','echinoid','placoderm','conodont_agnatha'], weights:[100, 420, 150, 24, 4], defaultCards:2 },
-  gogo:            { id:'gogo', name:'Gogo Reef Acid-Prep Nodule', subtitle:'Uncrushed 3D Devonian placoderms & lobe-fins', shelf:'blue', noduleStyle:'limestone', minGrade:3, intervalFilter:['sildev'], morphFilter:['placoderm','osteichthyes','coral_paleo','sponge','spiriferid'], weights:[180, 450, 130, 18, 2], defaultCards:2 },
-  tetrapodLanding: { id:'tetrapodLanding', name:'Water-To-Land Tetrapod Core', subtitle:'Devonian–Permian stem-tetrapods & temnospondyls', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['sildev','carbonif','permian'], morphFilter:['amphibian','osteichthyes'], weights:[200, 450, 130, 18, 3], defaultCards:2 },
+  chengjiang:      { id:'chengjiang', name:'Chengjiang Maotianshan Claystone', subtitle:'518 Ma Yunnan dawn fishes & soft panarthropods', shelf:'purple', noduleStyle:'limestone', minGrade:4, intervalFilter:['cambrian'], regionFilter:1, defaultCards:2 },
+  fezouata:        { id:'fezouata', name:'Fezouata Polar Argillite Nodule', subtitle:'Ordovician giant filter-radiodonts & trilobites', shelf:'purple', noduleStyle:'siderite', minGrade:3, intervalFilter:['ordovician'], morphFilter:['trilobite_camb','trilobite_post','graptolite','conodont_agnatha','chelicerate','nautiloid'], defaultCards:2 },
+  rhynie:          { id:'rhynie', name:'Rhynie Hot-Spring Chert Sinter', subtitle:'3D cellular Devonian flora, fungi & arthropods', shelf:'purple', noduleStyle:'chert', minGrade:3, intervalFilter:['sildev'], morphFilter:['plant','fungi_lichen','chelicerate','insect'], defaultCards:2 },
+  hunsruck:        { id:'hunsruck', name:'Hunsrück Pyritic Roofing Slate', subtitle:'Golden pyritized Devonian crinoids & trilobites', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['sildev'], morphFilter:['trilobite_post','crinoid','echinoid','placoderm','conodont_agnatha'], defaultCards:2 },
+  gogo:            { id:'gogo', name:'Gogo Reef Acid-Prep Nodule', subtitle:'Uncrushed 3D Devonian placoderms & lobe-fins', shelf:'blue', noduleStyle:'limestone', minGrade:3, intervalFilter:['sildev'], morphFilter:['placoderm','osteichthyes','coral_paleo','sponge','spiriferid'], defaultCards:2 },
+  tetrapodLanding: { id:'tetrapodLanding', name:'Water-To-Land Tetrapod Core', subtitle:'Devonian–Permian stem-tetrapods & temnospondyls', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['sildev','carbonif','permian'], morphFilter:['amphibian','osteichthyes'], defaultCards:2 },
   graptolites:     { id:'graptolites', name:'Graptolite & Conodont Zone Shale', subtitle:'Planktonic sawblade colonies & jawless fishes', shelf:'normal', noduleStyle:'blackShale', intervalFilter:['cambrian','ordovician','sildev','carbonif'], morphFilter:['graptolite','conodont_agnatha'], defaultCards:3 },
   bryozoans:       { id:'bryozoans', name:'Lacy Bryozoan & Small Shelly Slab', subtitle:'Archimedes corkscrews, fans & early tube shells', shelf:'normal', noduleStyle:'limestone', morphFilter:['bryozoa_ssfs','spiriferid','productid'], defaultCards:3 },
-  fungiPack:       { id:'fungiPack', name:'Paleomycology & Lichen Core', subtitle:'Giant Prototaxites spires, mycelia & mushrooms', shelf:'blue', noduleStyle:'chert', morphFilter:['fungi_lichen','plant'], weights:[200, 450, 130, 18, 3], defaultCards:2 },
-  posidonia:       { id:'posidonia', name:'Holzmaden Posidonia Oil Shale', subtitle:'Jurassic ichthyosaurs, driftwood crinoids & ammonites', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['jurassic'], morphFilter:['marine_reptile','crinoid','ammonoid','osteichthyes'], weights:[90, 400, 160, 26, 4], defaultCards:2 },
-  morrison:        { id:'morrison', name:'Morrison Fluvial Channel Block', subtitle:'Jurassic stegosaurs, sauropods & apex theropods', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['jurassic'], morphFilter:['dinosaur','turtle_croc','plant'], weights:[200, 450, 130, 18, 3], defaultCards:3 },
-  hellCreek:       { id:'hellCreek', name:'Hell Creek K–Pg Boundary Block', subtitle:'Maastrichtian Triceratops, T. rex & Ankylosaurus', shelf:'purple', noduleStyle:'sandstone', minGrade:2, intervalFilter:['cretaceous'], morphFilter:['dinosaur','turtle_croc','synapsid'], weights:[80, 400, 165, 28, 5], defaultCards:2 },
-  gobiDune:        { id:'gobiDune', name:'Gobi Djadokhta & Nemegt Slab', subtitle:'Brooding egg nests, Velociraptor & scythe-claws', shelf:'purple', noduleStyle:'sandstone', minGrade:3, intervalFilter:['cretaceous'], morphFilter:['dinosaur','ichnofossil','synapsid','avialae'], weights:[90, 400, 160, 28, 5], defaultCards:2 },
-  westernSeaway:   { id:'westernSeaway', name:'Western Interior Chalk & Shale', subtitle:'Elasmosaurs, giant sea turtles & mosasaurs', shelf:'blue', noduleStyle:'chalk', minGrade:2, intervalFilter:['cretaceous'], morphFilter:['marine_reptile','turtle_croc','ammonoid','chondrichthyes','osteichthyes'], weights:[180, 450, 135, 20, 3], defaultCards:3 },
-  armoredHerbi:    { id:'armoredHerbi', name:'Horned & Armored Dinosaur Block', subtitle:'Frilled ceratopsians, stegosaurs & nodosaur mummies', shelf:'blue', noduleStyle:'siderite', minGrade:2, intervalFilter:['jurassic','cretaceous'], morphFilter:['dinosaur'], weights:[180, 450, 135, 20, 3], defaultCards:2 },
+  fungiPack:       { id:'fungiPack', name:'Paleomycology & Lichen Core', subtitle:'Giant Prototaxites spires, mycelia & mushrooms', shelf:'blue', noduleStyle:'chert', morphFilter:['fungi_lichen','plant'], defaultCards:2 },
+  posidonia:       { id:'posidonia', name:'Holzmaden Posidonia Oil Shale', subtitle:'Jurassic ichthyosaurs, driftwood crinoids & ammonites', shelf:'purple', noduleStyle:'blackShale', minGrade:3, intervalFilter:['jurassic'], morphFilter:['marine_reptile','crinoid','ammonoid','osteichthyes'], defaultCards:2 },
+  morrison:        { id:'morrison', name:'Morrison Fluvial Channel Block', subtitle:'Jurassic stegosaurs, sauropods & apex theropods', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['jurassic'], morphFilter:['dinosaur','turtle_croc','plant'], defaultCards:3 },
+  hellCreek:       { id:'hellCreek', name:'Hell Creek K–Pg Boundary Block', subtitle:'Maastrichtian Triceratops, T. rex & Ankylosaurus', shelf:'purple', noduleStyle:'sandstone', minGrade:2, intervalFilter:['cretaceous'], morphFilter:['dinosaur','turtle_croc','synapsid'], defaultCards:2 },
+  gobiDune:        { id:'gobiDune', name:'Gobi Djadokhta & Nemegt Slab', subtitle:'Brooding egg nests, Velociraptor & scythe-claws', shelf:'purple', noduleStyle:'sandstone', minGrade:3, intervalFilter:['cretaceous'], morphFilter:['dinosaur','ichnofossil','synapsid','avialae'], defaultCards:2 },
+  westernSeaway:   { id:'westernSeaway', name:'Western Interior Chalk & Shale', subtitle:'Elasmosaurs, giant sea turtles & mosasaurs', shelf:'blue', noduleStyle:'chalk', minGrade:2, intervalFilter:['cretaceous'], morphFilter:['marine_reptile','turtle_croc','ammonoid','chondrichthyes','osteichthyes'], defaultCards:3 },
+  armoredHerbi:    { id:'armoredHerbi', name:'Horned & Armored Dinosaur Block', subtitle:'Frilled ceratopsians, stegosaurs & nodosaur mummies', shelf:'blue', noduleStyle:'siderite', minGrade:2, intervalFilter:['jurassic','cretaceous'], morphFilter:['dinosaur'], defaultCards:2 },
   turtlesCrocs:    { id:'turtlesCrocs', name:'Testudine & Crocodylomorph Slab', subtitle:'Stem-turtles, sea testudines & giant crocodylians', shelf:'normal', noduleStyle:'sandstone', morphFilter:['turtle_croc','amphibian'], defaultCards:3 },
-  messel:          { id:'messel', name:'Messel Maar Bituminous Oil Shale', subtitle:'Eocene fur-haloed primates, birds & beetles', shelf:'purple', noduleStyle:'blackShale', minGrade:4, intervalFilter:['cenozoic'], morphFilter:['synapsid','avialae','insect','turtle_croc','plant'], weights:[80, 390, 170, 28, 4], defaultCards:2 },
-  patagoniaIso:    { id:'patagoniaIso', name:'Patagonian Island-Continent Block', subtitle:'Terror birds, giant ground sloths & glyptodonts', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['cenozoic'], regionFilter:3, weights:[160, 450, 140, 22, 4], defaultCards:2 },
-  ichnoPack:       { id:'ichnoPack', name:'Ichnology: Track, Egg & Coprolite Slab', subtitle:'Footprint trackways, dinosaur egg clutches & burrows', shelf:'blue', noduleStyle:'sandstone', minGrade:2, morphFilter:['ichnofossil'], weights:[180, 450, 140, 22, 4], defaultCards:3 },
-  pyriteNodule:    { id:'pyriteNodule', name:'Auriferous Pyrite Replacement Nodule', subtitle:'Fool’s-gold soft-tissue limbs, sutures & crinoids', shelf:'gold', noduleStyle:'blackShale', minGrade:4, morphFilter:['trilobite_camb','trilobite_post','ammonoid','crinoid','graptolite'], weights:[0, 180, 240, 55, 8], defaultCards:2 },
-  lazarusVault:    { id:'lazarusVault', name:'Bradytelic Living-Fossil Vault', subtitle:'Coelacanths, lamp shells, ginkgos & dawn redwoods', shelf:'gold', noduleStyle:'geode', minGrade:3, morphFilter:['osteichthyes','productid','nautiloid','chelicerate','plant'], weights:[0, 80, 260, 75, 14], defaultCards:1 },
-  screenWash:      { id:'screenWash', name:'8× Microfossil Screen-Wash Sieve', subtitle:'8 acid-sieved microfossils, conodonts & tiny teeth', shelf:'blue', noduleStyle:'chert', morphFilter:['radiolarian','foram_paleo','foram_modern','conodont_agnatha','bryozoa_ssfs','synapsid'], weights:[450, 380, 90, 12, 2], defaultCards:8 },
+  messel:          { id:'messel', name:'Messel Maar Bituminous Oil Shale', subtitle:'Eocene fur-haloed primates, birds & beetles', shelf:'purple', noduleStyle:'blackShale', minGrade:4, intervalFilter:['cenozoic'], morphFilter:['synapsid','avialae','insect','turtle_croc','plant'], defaultCards:2 },
+  patagoniaIso:    { id:'patagoniaIso', name:'Patagonian Island-Continent Block', subtitle:'Terror birds, giant ground sloths & glyptodonts', shelf:'blue', noduleStyle:'sandstone', minGrade:2, intervalFilter:['cenozoic'], regionFilter:3, defaultCards:2 },
+  ichnoPack:       { id:'ichnoPack', name:'Ichnology: Track, Egg & Coprolite Slab', subtitle:'Footprint trackways, dinosaur egg clutches & burrows', shelf:'blue', noduleStyle:'sandstone', minGrade:2, morphFilter:['ichnofossil'], defaultCards:3 },
+  pyriteNodule:    { id:'pyriteNodule', name:'Auriferous Pyrite Replacement Nodule', subtitle:'Fool’s-gold soft-tissue limbs, sutures & crinoids', shelf:'gold', noduleStyle:'blackShale', minGrade:4, morphFilter:['trilobite_camb','trilobite_post','ammonoid','crinoid','graptolite'], weights:[0, 0, 84, 15, 1], defaultCards:1 },
+  lazarusVault:    { id:'lazarusVault', name:'Bradytelic Living-Fossil Vault', subtitle:'Coelacanths, lamp shells, ginkgos & dawn redwoods', shelf:'gold', noduleStyle:'geode', minGrade:3, morphFilter:['osteichthyes','productid','nautiloid','chelicerate','plant'], weights:[0, 0, 80, 18, 2], defaultCards:1 },
+  screenWash:      { id:'screenWash', name:'8× Microfossil Screen-Wash Sieve', subtitle:'8 acid-sieved microfossils, conodonts & tiny teeth', shelf:'blue', noduleStyle:'chert', weightMode:'normal', morphFilter:['radiolarian','foram_paleo','foram_modern','conodont_agnatha','bryozoa_ssfs','synapsid'], defaultCards:8 },
 
   // 4 Modern & Near-Modern Biosphere Expansion Packs
-  modernBio:         { id:'modernBio', name:'Living Biosphere Core', subtitle:'Extant wildlife, giant flora & Holocene survivors', shelf:'blue', noduleStyle:'limestone', intervalFilter:['modern'], weights:[150, 440, 145, 25, 5], defaultCards:3 },
-  anthropocene:      { id:'anthropocene', name:'Human Origins & Anthropocene Slab', subtitle:'Homo sapiens, hominins, primates & hearth fauna', shelf:'purple', noduleStyle:'sandstone', intervalFilter:['modern','cenozoic'], morphFilter:['synapsid','avialae','ichnofossil','plant'], weights:[80, 390, 170, 30, 6], defaultCards:2 },
-  modernOcean:       { id:'modernOcean', name:'Living Abyss & Coral Reef Core', subtitle:'Blue whales, great whites, giant squids & reefs', shelf:'blue', noduleStyle:'chalk', intervalFilter:['modern'], morphFilter:['synapsid','chondrichthyes','osteichthyes','coral_modern','nautiloid','bivalve','gastropod','turtle_croc','chelicerate','bryozoa_ssfs'], weights:[150, 440, 145, 24, 4], defaultCards:3 },
+  modernBio:         { id:'modernBio', name:'Living Biosphere Core', subtitle:'Extant wildlife, giant flora & Holocene survivors', shelf:'blue', noduleStyle:'limestone', intervalFilter:['modern'], defaultCards:3 },
+  anthropocene:      { id:'anthropocene', name:'Human Origins & Anthropocene Slab', subtitle:'Homo sapiens, hominins, primates & hearth fauna', shelf:'purple', noduleStyle:'sandstone', intervalFilter:['modern','cenozoic'], morphFilter:['synapsid','avialae','ichnofossil','plant'], defaultCards:2 },
+  modernOcean:       { id:'modernOcean', name:'Living Abyss & Coral Reef Core', subtitle:'Blue whales, great whites, giant squids & reefs', shelf:'blue', noduleStyle:'chalk', intervalFilter:['modern'], morphFilter:['synapsid','chondrichthyes','osteichthyes','coral_modern','nautiloid','bivalve','gastropod','turtle_croc','chelicerate','bryozoa_ssfs'], defaultCards:3 },
   holoceneSubfossil: { id:'holoceneSubfossil', name:'Holocene Peat & Cave Subfossil', subtitle:'Near-modern island, cave & peatland subfossils', shelf:'normal', noduleStyle:'coal', intervalFilter:['modern'], defaultCards:3 },
 };
 
@@ -164,7 +187,7 @@ export function drawFromPackKind(
   ownedKeys: Set<string>,
   eponymName?: string
 ): SpecimenCard {
-  const weights = kind.weights ?? getLevelWeights(playerLevel);
+  const weights = resolvePackWeights(kind, playerLevel);
   const targetTier = rollRarityTier(weights);
 
   const ownedSpecies = new Set<number>();
@@ -173,7 +196,7 @@ export function drawFromPackKind(
     if (Number.isFinite(sid) && sid > 0) ownedSpecies.add(sid);
   }
 
-  // 1. Curated-only pack OR elevated natural chance of hitting one of the 2,200+ real PBDB species on R+ draws!
+  // 1. Curated-only pack OR elevated natural chance of hitting one of the 2,369 real PBDB species on R+ draws!
   const curatedChance = kind.eponymous
     ? 0
     : kind.curatedOnly
@@ -192,18 +215,30 @@ export function drawFromPackKind(
       return true;
     };
 
-    const desiredTier = kind.curatedOnly ? Math.max(2, targetTier) : targetTier;
+    const desiredTier = kind.curatedOnly ? Math.max(1, targetTier) : targetTier;
     let unownedCurated = CURATED_TAXA.filter(
       t => !ownedSpecies.has(t.speciesId) && t.meritTier === desiredTier && matchesPackFilters(t)
     );
     if (unownedCurated.length === 0 && kind.curatedOnly) {
-      // If rolled SR–UR tier is exhausted, offer any remaining SR–UR curated taxon first, then any R curated taxon!
-      unownedCurated = CURATED_TAXA.filter(
-        t => !ownedSpecies.has(t.speciesId) && t.meritTier >= 2 && matchesPackFilters(t)
-      );
-      if (unownedCurated.length === 0) {
+      if (desiredTier >= 3) {
+        // Holotype vault step-down if SSR/UR exhausted
         unownedCurated = CURATED_TAXA.filter(
-          t => !ownedSpecies.has(t.speciesId) && matchesPackFilters(t)
+          t => !ownedSpecies.has(t.speciesId) && t.meritTier === 3 && matchesPackFilters(t)
+        );
+        if (unownedCurated.length === 0) {
+          unownedCurated = CURATED_TAXA.filter(
+            t => !ownedSpecies.has(t.speciesId) && t.meritTier === 2 && matchesPackFilters(t)
+          );
+        }
+        if (unownedCurated.length === 0) {
+          unownedCurated = CURATED_TAXA.filter(
+            t => !ownedSpecies.has(t.speciesId) && matchesPackFilters(t)
+          );
+        }
+      } else {
+        // Never upgrade an R/SR monograph roll into SSR/UR
+        unownedCurated = CURATED_TAXA.filter(
+          t => !ownedSpecies.has(t.speciesId) && t.meritTier <= 2 && matchesPackFilters(t)
         );
       }
     }
@@ -272,8 +307,17 @@ export function drawFromPackKind(
 
     const card = resolveSpecimen(candId, grOverride, kind.eponymous ? eponymName : undefined);
 
-    // If we fell back from GiftBlock due to narrow interval filter, enforce targetTier score band if needed
-    if (attempt < 110 && card.tier !== targetTier && !(targetTier === 0 && card.tier <= 1)) {
+    // Strict ceiling guard: NEVER allow a low-tier roll to leak a higher rarity tier (especially SSR/UR!)
+    const maxAllowedTier: RarityTier =
+      targetTier === 0 && attempt >= 180 && (kind.minGrade ?? 0) >= 3 ? 1 : targetTier;
+    if (card.tier > maxAllowedTier) {
+      continue;
+    }
+    if (
+      attempt < 180 &&
+      card.tier !== targetTier &&
+      !(targetTier === 0 && card.tier <= 1 && (kind.minGrade ?? 0) >= 4 && attempt >= 90)
+    ) {
       continue;
     }
     if (!ownedKeys.has(card.key) && !ownedSpecies.has(card.speciesId)) {
@@ -283,6 +327,7 @@ export function drawFromPackKind(
 
   // 3. Deterministic Zero-Duplicate Coprime Probe across 5,000,000,000 species (guaranteed fresh species in O(1)!)
   const stride = 7919; // coprime to 5,000,000,000
+  const maxProbeTier: RarityTier = targetTier === 0 && (kind.minGrade ?? 0) >= 3 ? 1 : targetTier;
   let baseId = targetTier >= 1
     ? speciesIdInGiftBlock(targetTier === 4 ? 3 : targetTier, cryptoUniform())
     : Math.floor(cryptoUniform() * TOTAL_SPECIES) + 1;
@@ -294,10 +339,16 @@ export function drawFromPackKind(
       kind.amberMode ? 4 : kind.minGrade,
       kind.eponymous ? eponymName : undefined
     );
+    if (probeCard.tier > maxProbeTier) continue;
+    if (targetTier >= 1 && step < 4_000 && probeCard.tier < targetTier && !(targetTier === 4 && probeCard.tier === 3)) {
+      continue;
+    }
     if (!ownedKeys.has(probeCard.key) && !ownedSpecies.has(probeCard.speciesId)) {
       return probeCard;
     }
   }
-  baseId = Math.floor(cryptoUniform() * TOTAL_SPECIES) + 1;
+  do {
+    baseId = Math.floor(cryptoUniform() * TOTAL_SPECIES) + 1;
+  } while (giftTierOf(baseId) > maxProbeTier);
   return resolveSpecimen(baseId, kind.minGrade, kind.eponymous ? eponymName : undefined);
 }

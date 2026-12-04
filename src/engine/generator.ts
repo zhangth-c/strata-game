@@ -382,7 +382,14 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
       : ['dinosaur', 'avialae', 'synapsid'].includes(mg.code) ? 'plumage'
       : 'bst';
     const [sName, sDesc] = TAPHONOMIC_SIGNATURES[sigKey];
-    const tRank = mg.pPres < 0.08 ? Math.floor(1 + taphRng() * 4500) : Math.floor(5001 + taphRng() * 350_000);
+    const gTier = giftTierOf(speciesId);
+    const uTap1 = taphRng();
+    const uTap2 = taphRng();
+    const tRank = gTier >= 3 && mg.pPres < 0.12
+      ? Math.floor(55 + uTap2 * 4400)
+      : gTier >= 2 || (!fm.isAmber && mg.pPres < 0.08 && uTap1 < 0.08)
+      ? Math.floor(15_000 + uTap2 * 420_000)
+      : Math.floor(600_000 + uTap2 * 32_000_000);
     const tTier = tierForRank(tRank);
     tags.push({ name: sName, tier: tTier, tierKey: RARITY_META[tTier].key as RarityKey, guild: 'Taphonomy', rank: tRank, desc: sDesc });
   } else if (grade === 3 && taphRng() < 0.65) {

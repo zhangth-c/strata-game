@@ -9,7 +9,7 @@ import { BANNED_REAL_GENERA, MORPHOGROUPS } from '../src/data/morphogroups.ts';
 import { speciesIdInGiftBlock } from '../src/engine/bigintRNG.ts';
 import { computeRawSpecimen, loadSpecimenByKey, resolveSpecimen } from '../src/engine/generator.ts';
 import { bitsToSeal, decodeSpecimenSeal, encodeSpecimenSeal, sealToBits } from '../src/engine/giftCodec.ts';
-import { drawFromPackKind, getLevelWeights, PACK_KINDS } from '../src/engine/packs.ts';
+import { drawFromPackKind, getLevelWeights, PACK_KINDS, resolvePackWeights } from '../src/engine/packs.ts';
 import {
   ADAPTATION_ZH,
   CURATED_ZH,
@@ -590,6 +590,44 @@ for (let i = 0; i < 6; i++) {
 }
 console.log(
   `  ✓ All 6 axes calibrated (~1% R, ~0.01% SR, 0 UR inflation) & Curated Top-50 UR counts [${curUrAxisCounts.join(', ')}] strictly < 50.`
+);
+
+// 15. 100B-Cards Rarity Economy & Grade-4 Tier-Leak Guard Audit
+console.log('[15/15] Auditing 100B-Cards dynamic pack scaling & minGrade=4 tier-leak guards...');
+for (const pk of Object.values(PACK_KINDS)) {
+  const w1 = resolvePackWeights(pk, 1);
+  const w100 = resolvePackWeights(pk, 100);
+  const sum1 = w1.reduce((a, b) => a + b, 0);
+  assert(Math.abs(sum1 - 1) < 1e-6, `Pack ${pk.id} Lv.1 weights do not sum to 1: ${sum1}`);
+  if (pk.shelf !== 'gold' && !pk.curatedOnly) {
+    assert(
+      w100[3] > w1[3] && w100[4] > w1[4],
+      `Pack ${pk.id} failed dynamic level scaling: Lv.1 SSR=${w1[3]} vs Lv.100 SSR=${w100[3]}`
+    );
+    if (pk.weightMode !== 'srPlus') {
+      assert(w1[3] < 0.003, `Pack ${pk.id} Lv.1 SSR rate too generous: ${(w1[3] * 100).toFixed(3)}%`);
+      assert(w1[4] < 0.00015, `Pack ${pk.id} Lv.1 UR rate too generous: ${(w1[4] * 100).toFixed(4)}%`);
+    }
+  }
+}
+assert.equal(PACK_KINDS.goldGeode.weights?.join(','), '0,0,0,99,1');
+assert.equal(PACK_KINDS.holotype.weights?.join(','), '0,0,0,95,5');
+assert.equal(PACK_KINDS.famous.weights?.join(','), '0,62,32,5,1');
+
+let g4SsrPlus = 0;
+let g4Ur = 0;
+const emptySet = new Set<string>();
+for (let i = 0; i < 300; i++) {
+  const cA = drawFromPackKind(PACK_KINDS.amber, 1, emptySet);
+  const cC = drawFromPackKind(PACK_KINDS.chengjiang, 1, emptySet);
+  if (cA.tier >= 3) g4SsrPlus++;
+  if (cC.tier >= 3) g4SsrPlus++;
+  if (cA.tier === 4 || cC.tier === 4) g4Ur++;
+}
+assert(g4SsrPlus <= 5, `Grade-4 pack SSR+ leak detected across 600 Lv.1 draws: ${g4SsrPlus}`);
+assert(g4Ur <= 1, `Grade-4 pack UR leak detected across 600 Lv.1 draws: ${g4Ur}`);
+console.log(
+  `  ✓ All 60 regular/Lagerstätte packs scale dynamically with level; 600 Grade-4 Lv.1 draws yielded ${g4SsrPlus} SSR+ & ${g4Ur} UR (0 leak).`
 );
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

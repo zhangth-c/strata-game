@@ -63,11 +63,12 @@ export interface GameState {
   };
 }
 
+// Calibrated for 8 slots every 5 min (96 slots/hr): 1% Gold = 0.96 Gold packs/hr (exact 1:1 parity with 100B Cards' 6 slots / 15 min @ 4%)
 const SHELF_WEIGHTS: [number, ShelfTier][] = [
-  [30, 'normal'],
-  [12, 'blue'],
-  [6, 'purple'],
-  [2, 'gold'],
+  [72, 'normal'],
+  [20, 'blue'],
+  [7, 'purple'],
+  [1, 'gold'],
 ];
 
 const PACKS_BY_SHELF: Record<ShelfTier, PackKindDef[]> = {
@@ -117,11 +118,10 @@ export function createInitialState(): GameState {
     muted: false,
     packs: {
       'talus:1': 8,
-      'amber:2': 1,
-      'burgess:2': 1,
       'trilobites:3': 1,
-      'ichnoPack:3': 1,
-      'modernBio:3': 1,
+      'paleobot:3': 1,
+      'holoceneSubfossil:3': 1,
+      'amber:2': 1,
     },
     selectedPackKey: 'talus:1',
     collected: [],
@@ -427,16 +427,16 @@ export function crackLevelGeode(state: GameState): { packKey: string; kind: Pack
 
   const u = cryptoUniform();
   let packKey = 'talus:3';
-  if (u < 0.55) {
+  if (u < 0.62) {
     packKey = 'talus:3';
-  } else if (u < 0.77) {
+  } else if (u < 0.82) {
     const pool = PACKS_BY_SHELF.normal.filter(p => p.id !== 'talus');
     const pk = pool[Math.floor(cryptoUniform() * pool.length)];
     packKey = `${pk.id}:${pk.defaultCards}`;
-  } else if (u < 0.89) {
+  } else if (u < 0.935) {
     const pk = PACKS_BY_SHELF.blue[Math.floor(cryptoUniform() * PACKS_BY_SHELF.blue.length)];
     packKey = `${pk.id}:${pk.defaultCards}`;
-  } else if (u < 0.95) {
+  } else if (u < 0.985) {
     const pk = PACKS_BY_SHELF.purple[Math.floor(cryptoUniform() * PACKS_BY_SHELF.purple.length)];
     packKey = `${pk.id}:${pk.defaultCards}`;
   } else {

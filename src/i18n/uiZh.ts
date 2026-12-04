@@ -25,7 +25,7 @@ export const PACK_ZH: Record<string, { name: string; subtitle: string }> = {
   megaCrate:  { name: '十连科考岩芯箱', subtitle: '一次劈开 10 件保底 R+ 野外标本' },
   goldGeode:  { name: '含金紫晶晶洞', subtitle: '保底产出 SSR 或 UR 传世级奇珍' },
   holotype:   { name: '正模标本金库岩板', subtitle: '百分百产出 PBDB 真实命名经典正模种' },
-  famous:     { name: '博物馆专著标本包', subtitle: '产出 PBDB 真实命名代表物种（SR–UR）' },
+  famous:     { name: '博物馆专著标本包', subtitle: '产出 PBDB 真实命名代表物种（R–UR）' },
   eponym:     { name: '模式新种献名岩核', subtitle: '以你的姓氏拉丁化命名一件全新发现物种！' },
 
   // 8 Famous Lagerstatten & Lithology Windows
