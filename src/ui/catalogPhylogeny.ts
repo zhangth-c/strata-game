@@ -577,46 +577,53 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
       const overflow = leafCards.length - shownCards.length;
 
       return `
-        <div class="phylo-branch" data-depth="${depth}">
-          <div class="phylo-leaf-header">
-            <div class="phylo-node-title-wrap">
-              <span class="phylo-leaf-dot tier-dot-${st.maxTier}"></span>
-              <strong class="phylo-leaf-title">${escapeHtml(title)}</strong>
+        <div class="phylo-branch ${isCollapsed ? 'is-collapsed' : ''}" data-depth="${depth}">
+          <button type="button" class="phylo-leaf-bar" data-toggle-clade="${escapeHtml(node.id)}" aria-expanded="${!isCollapsed}">
+            <div class="phylo-leaf-header">
+              <div class="phylo-node-title-wrap">
+                <span class="phylo-chev">${isCollapsed ? '▸' : '▾'}</span>
+                <span class="phylo-leaf-dot tier-dot-${st.maxTier}"></span>
+                <strong class="phylo-leaf-title">${escapeHtml(title)}</strong>
+              </div>
+              <span class="phylo-count-badge active">
+                ${zh ? `${st.count} 件` : `${st.count} plate${st.count > 1 ? 's' : ''}`}
+              </span>
             </div>
-            <span class="phylo-count-badge active">
-              ${zh ? `${st.count} 件` : `${st.count} plate${st.count > 1 ? 's' : ''}`}
-            </span>
-          </div>
-          ${synap ? `<div class="phylo-synap-line" title="${zh ? '关键演化共衍征' : 'Key Synapomorphy'}">✦ ${escapeHtml(synap)}</div>` : ''}
-          <div class="phylo-specimens-strip">
-            ${shownCards
-              .map(rawC => {
-                const loc = localizeSpecimen(rawC, lang);
-                const cid = `phy_cv_${canvasQueue.length}`;
-                canvasQueue.push({ id: cid, card: rawC });
-                return `
-                  <button type="button" class="phylo-specimen-chip tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}">
-                    <canvas class="pixel-canvas" data-phy-cv="${cid}"></canvas>
-                    <div class="phylo-chip-meta">
-                      <div class="phylo-chip-badges">
-                        <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
-                        <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
-                      </div>
-                      <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
-                      ${zh && loc.commonName ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>` : `<div class="phylo-chip-sub">${escapeHtml(loc.period)}</div>`}
-                    </div>
-                  </button>
-                `;
-              })
-              .join('')}
-            ${
-              overflow > 0
-                ? `<button type="button" class="px-btn phylo-overflow-note" data-expand-leaf="${escapeHtml(node.id)}">${
-                    zh ? `+展开其余 ${overflow} 件同支系标本` : `+Show ${overflow} more in clade`
-                  }</button>`
-                : ''
-            }
-          </div>
+            ${synap ? `<div class="phylo-synap-line" title="${zh ? '关键演化共衍征' : 'Key Synapomorphy'}">✦ ${escapeHtml(synap)}</div>` : ''}
+          </button>
+          ${
+            isCollapsed
+              ? ''
+              : `<div class="phylo-specimens-strip">
+                  ${shownCards
+                    .map(rawC => {
+                      const loc = localizeSpecimen(rawC, lang);
+                      const cid = `phy_cv_${canvasQueue.length}`;
+                      canvasQueue.push({ id: cid, card: rawC });
+                      return `
+                        <button type="button" class="phylo-specimen-chip tier-border-${rawC.tier}" data-card-key="${escapeHtml(rawC.key)}">
+                          <canvas class="pixel-canvas" data-phy-cv="${cid}"></canvas>
+                          <div class="phylo-chip-meta">
+                            <div class="phylo-chip-badges">
+                              <span class="tier-${rawC.tier}" style="padding:1px 5px; font-weight:900;">${rawC.tierKey} ${rawC.score}</span>
+                              <span>${rawC.fadMa} Ma ${opts.isFavorite(rawC.key) ? '★' : ''}</span>
+                            </div>
+                            <div class="phylo-chip-name">${rawC.extinct ? '† ' : ''}${escapeHtml(rawC.binomial)}</div>
+                            ${zh && loc.commonName ? `<div class="phylo-chip-sub">${escapeHtml(loc.commonName)}</div>` : `<div class="phylo-chip-sub">${escapeHtml(loc.period)}</div>`}
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                  ${
+                    overflow > 0
+                      ? `<button type="button" class="px-btn phylo-overflow-note" data-expand-leaf="${escapeHtml(node.id)}">${
+                          zh ? `+展开其余 ${overflow} 件同支系标本` : `+Show ${overflow} more in clade`
+                        }</button>`
+                      : ''
+                  }
+                </div>`
+          }
         </div>
       `;
     }
@@ -671,7 +678,8 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
         rootStats.count > 0
           ? `<div class="phylo-toolbar-btns">
               <button type="button" class="px-btn" data-role="expand-all">${zh ? '全部展开' : 'Expand All'}</button>
-              <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级' : 'Collapse Deep'}</button>
+              <button type="button" class="px-btn" data-role="collapse-leaves">${zh ? '折叠标本卡' : 'Fold Cards'}</button>
+              <button type="button" class="px-btn" data-role="collapse-sub">${zh ? '折叠次级分支' : 'Collapse Deep'}</button>
             </div>`
           : ''
       }
@@ -715,6 +723,15 @@ export function mountPhylogenyView(container: HTMLElement, opts: PhylogenyMountO
   wrapper.querySelector('[data-role="expand-all"]')?.addEventListener('click', () => {
     sfx.nav();
     collapsedCladeIds.clear();
+    mountPhylogenyView(container, opts);
+  });
+
+  wrapper.querySelector('[data-role="collapse-leaves"]')?.addEventListener('click', () => {
+    sfx.nav();
+    collapsedCladeIds.clear();
+    for (const lf of LEAF_NODES) {
+      collapsedCladeIds.add(lf.id);
+    }
     mountPhylogenyView(container, opts);
   });
 

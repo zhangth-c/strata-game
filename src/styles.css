@@ -2014,6 +2014,22 @@ label {
   min-width: 0;
 }
 
+.phylo-leaf-bar {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.phylo-branch:has(.phylo-leaf-bar:hover) {
+  border-color: var(--brass);
+}
+
 .phylo-empty > .phylo-clade-bar,
 .phylo-branch.phylo-empty {
   opacity: 0.6;
