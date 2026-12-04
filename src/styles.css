@@ -1166,30 +1166,36 @@ label {
 /* Stratigraphic Binder — Filter Bar & Capped Grid (3 Desktop · 2 Tablet · 1 Phone) */
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding: 12px;
   margin-bottom: 12px;
 }
 
-.filter-bar .search-input-full {
+.filter-bar .search-row-full {
   grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
 }
 
-@media (max-width: 680px) {
+.filter-bar .search-row-full .px-input {
+  flex: 1;
+}
+
+@media (max-width: 780px) {
   .filter-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px;
-  }
-
-  .filter-bar .sort-dir-btn {
-    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 370px) {
   .filter-bar {
     grid-template-columns: 1fr;
+  }
+
+  .filter-bar .search-row-full {
+    flex-direction: column;
   }
 }
 
@@ -1795,11 +1801,11 @@ label {
 }
 
 /* ==========================================================================
-   Catalog 3-Mode View Switcher (Grid · Phylogenetic Tree · Layered Bedrock)
+   Catalog 4-Mode View Switcher (Grid · Categorize · Phylogeny · Bedrock)
    ========================================================================== */
 .catalog-mode-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 10px;
   width: 100%;
@@ -1811,7 +1817,7 @@ label {
   color: var(--ink-1);
   border: 2px solid var(--line-hi);
   box-shadow: var(--shadow-px);
-  padding: 10px 12px;
+  padding: 10px 10px;
   min-height: 44px;
   font-size: 14px;
   font-weight: 800;
@@ -1828,17 +1834,16 @@ label {
   line-height: 1;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 680px) {
   .catalog-mode-bar {
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
 
   .mode-switch-btn {
-    flex-direction: column;
-    gap: 3px;
-    padding: 8px 4px;
-    font-size: 13px;
-    min-height: 52px;
+    padding: 9px 8px;
+    font-size: 13.5px;
+    min-height: 44px;
   }
 }
 
@@ -2868,4 +2873,210 @@ label {
   background: rgba(11, 14, 22, 0.65);
   padding: 4px 12px;
   border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* ==========================================================================
+   Property Categorization View (Host Matrix · Skeletal Phase · Material)
+   ========================================================================== */
+.cat-container {
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+}
+
+@media (max-width: 600px) {
+  .cat-container {
+    padding: 10px;
+  }
+}
+
+.cat-dim-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  .cat-dim-bar {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+.cat-dim-btn {
+  background: var(--bg-2);
+  color: var(--ink-1);
+  border: 2px solid var(--line-hi);
+  padding: 9px 12px;
+  min-height: 42px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.cat-dim-btn:hover {
+  border-color: var(--brass);
+  color: var(--ink-0);
+}
+
+.cat-dim-btn.active {
+  background: var(--bg-3);
+  color: var(--brass);
+  border-color: var(--brass);
+}
+
+.cat-shelves-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cat-shelf {
+  background: var(--bg-0);
+  border: 2px solid var(--line-hi);
+  min-width: 0;
+}
+
+.cat-shelf.is-empty {
+  opacity: 0.6;
+}
+
+.cat-shelf-header {
+  width: 100%;
+  background: var(--bg-2);
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 0.12s ease;
+}
+
+.cat-shelf-header:hover {
+  background: var(--bg-3);
+}
+
+.cat-shelf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.cat-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cat-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.cat-title {
+  font-size: 14.5px;
+  color: var(--ink-0);
+}
+
+.cat-desc {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  padding-left: 20px;
+}
+
+.cat-specimens-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 840px) {
+  .cat-specimens-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .cat-specimens-grid {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 8px;
+  }
+}
+
+.cat-specimen-card {
+  background: var(--bg-1);
+  border: 2px solid var(--line-hi);
+  padding: 8px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+
+.cat-specimen-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass);
+}
+
+.cat-specimen-card.tier-border-1 { border-color: var(--tier-1); }
+.cat-specimen-card.tier-border-2 { border-color: var(--tier-2); }
+.cat-specimen-card.tier-border-3 { border-color: var(--tier-3); }
+.cat-specimen-card.tier-border-4 { border-color: var(--tier-4); }
+
+.cat-specimen-card canvas {
+  width: 100%;
+  aspect-ratio: 112 / 68;
+  background: #0a0c10;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.cat-card-meta {
+  min-width: 0;
+}
+
+.cat-prop-pill {
+  margin-top: 5px;
+  padding: 3px 7px;
+  font-size: 12px;
+  color: var(--ink-0);
+  background: var(--bg-2);
+  border-left: 3px solid var(--brass);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 540px) {
+  .cat-specimen-card {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cat-prop-pill {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 }

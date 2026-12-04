@@ -1,4 +1,13 @@
 import { RARITY_META } from './data/epochs.ts';
+import {
+  classifyHostMatrix,
+  classifyMaterial,
+  classifySkeletalPhase,
+  getSpecimenBilingualSearchText,
+  HOST_MATRIX_CATEGORIES,
+  MATERIAL_CATEGORIES,
+  SKELETAL_PHASE_CATEGORIES,
+} from './data/taphonomyCategories.ts';
 import type { RarityTier, SpecimenCard } from './data/types.ts';
 import { decodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, LEVEL_CELLS, parsePackKey } from './engine/packs.ts';
@@ -34,6 +43,7 @@ import {
 } from './state/store.ts';
 import { buildTrophyContext, CUP_GRADE_NAMES, evaluateAndAwardTrophies, TROPHY_TRACKS } from './state/trophies.ts';
 import { mountBedrockView } from './ui/catalogBedrock.ts';
+import { mountCategoriesView, type CategoryDimension } from './ui/catalogCategories.ts';
 import { mountPhylogenyView } from './ui/catalogPhylogeny.ts';
 import { showLevelUpCelebration } from './ui/levelUpOverlay.ts';
 import { playRareCrackSequence } from './ui/rareCrackOverlay.ts';
@@ -93,11 +103,15 @@ let isCleaving = false;
 let benchTick = 0;
 
 // Binder filter & view-mode state
-type BinderViewMode = 'grid' | 'phylogeny' | 'bedrock';
+type BinderViewMode = 'grid' | 'categories' | 'phylogeny' | 'bedrock';
 let binderViewMode: BinderViewMode = 'grid';
+let binderCategoryDim: CategoryDimension = 'matrix';
 let binderQuery = '';
 let binderTierFilter = 'all';
 let binderEraFilter = 'all';
+let binderMatrixFilter = 'all';
+let binderSkeletalFilter = 'all';
+let binderMaterialFilter = 'all';
 let binderSpecialFilter = 'all';
 let binderSort = 'acquired';
 let binderSortAsc = false; // false = descending (highest/newest/oldest-Ma first), true = ascending (lowest/earliest/youngest-Ma first)
@@ -1583,7 +1597,11 @@ function renderBinderView(main: HTMLElement): void {
       },
       primaryAction: {
         label:
-          binderViewMode === 'phylogeny'
+          binderViewMode === 'categories'
+            ? zh
+              ? '← 返回属性分类陈列'
+              : '← Back to Categorized Catalog'
+            : binderViewMode === 'phylogeny'
             ? zh
               ? '← 返回系统发育演化树'
               : '← Back to Phylogenetic Tree'
@@ -1610,47 +1628,79 @@ function renderBinderView(main: HTMLElement): void {
     if (c) allOrdered.push(c);
   }
 
-  const qLower = binderQuery.trim().toLowerCase();
-  const filtered = allOrdered.filter(c => {
-    if (binderTierFilter !== 'all' && c.tierKey !== binderTierFilter) return false;
-    if (binderEraFilter !== 'all' && c.era !== binderEraFilter) return false;
-    if (binderSpecialFilter === 'fav' && !isFavoriteKey(c.key)) return false;
-    if (binderSpecialFilter === 'curated' && !c.isCurated) return false;
-    if (binderSpecialFilter === 'grade4' && c.grade !== 4) return false;
-    if (binderSpecialFilter === 'living' && c.extinct) return false;
-    if (qLower) {
-      // Bilingual search across both English/Latin and Simplified Chinese metadata!
-      const cz = localizeSpecimen(c, 'zh');
-      const hay = `${c.binomial} ${c.commonName ?? ''} ${c.breadcrumb} ${c.modernOutcrop} ${c.period} ${c.tags.map(t => t.name).join(' ')} ${cz.commonName ?? ''} ${cz.breadcrumb} ${cz.modernOutcrop} ${cz.period} ${cz.tags.map(t => t.name).join(' ')}`.toLowerCase();
-      if (!hay.includes(qLower)) return false;
-    }
-    return true;
-  });
-
-  const dir = binderSortAsc ? -1 : 1;
-  if (binderSort === 'acquired') {
-    if (binderSortAsc) filtered.reverse();
-  } else if (binderSort === 'score') {
-    filtered.sort((a, b) => dir * ((b.score - a.score) || (a.cardX - b.cardX)));
-  } else if (binderSort === 'age') {
-    filtered.sort((a, b) => dir * ((b.fadMa - a.fadMa) || (b.score - a.score)));
-  } else if (binderSort === 'duration') {
-    filtered.sort((a, b) => dir * ((b.durationMyr - a.durationMyr) || (b.score - a.score)));
-  } else if (binderSort === 'size') {
-    filtered.sort((a, b) => dir * (((b.axes[0]?.score ?? 0) - (a.axes[0]?.score ?? 0)) || (a.axes[0]?.rank ?? 0) - (b.axes[0]?.rank ?? 0)));
-  } else if (binderSort === 'grade') {
-    filtered.sort((a, b) => dir * ((b.grade - a.grade) || (b.score - a.score)));
+  // Precompute owned counts per Host Matrix, Skeletal Phase & Material for dropdown badges
+  const matrixCounts = new Map<string, number>();
+  const skeletalCounts = new Map<string, number>();
+  const materialCounts = new Map<string, number>();
+  for (const c of allOrdered) {
+    const mx = classifyHostMatrix(c);
+    const sk = classifySkeletalPhase(c);
+    const mt = classifyMaterial(c);
+    matrixCounts.set(mx, (matrixCounts.get(mx) ?? 0) + 1);
+    skeletalCounts.set(sk, (skeletalCounts.get(sk) ?? 0) + 1);
+    materialCounts.set(mt, (materialCounts.get(mt) ?? 0) + 1);
   }
+
+  const computeFilteredAndSorted = (): { filtered: SpecimenCard[]; hasActive: boolean } => {
+    const qTokens = binderQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const hasActive =
+      qTokens.length > 0 ||
+      binderTierFilter !== 'all' ||
+      binderEraFilter !== 'all' ||
+      binderMatrixFilter !== 'all' ||
+      binderSkeletalFilter !== 'all' ||
+      binderMaterialFilter !== 'all' ||
+      binderSpecialFilter !== 'all';
+
+    const list = allOrdered.filter(c => {
+      if (binderTierFilter !== 'all' && c.tierKey !== binderTierFilter) return false;
+      if (binderEraFilter !== 'all' && c.era !== binderEraFilter) return false;
+      if (binderMatrixFilter !== 'all' && classifyHostMatrix(c) !== binderMatrixFilter) return false;
+      if (binderSkeletalFilter !== 'all' && classifySkeletalPhase(c) !== binderSkeletalFilter) return false;
+      if (binderMaterialFilter !== 'all' && classifyMaterial(c) !== binderMaterialFilter) return false;
+      if (binderSpecialFilter === 'fav' && !isFavoriteKey(c.key)) return false;
+      if (binderSpecialFilter === 'curated' && !c.isCurated) return false;
+      if (binderSpecialFilter === 'grade4' && c.grade !== 4) return false;
+      if (binderSpecialFilter === 'living' && c.extinct) return false;
+      if (qTokens.length > 0) {
+        const hay = getSpecimenBilingualSearchText(c);
+        for (const tok of qTokens) {
+          if (!hay.includes(tok)) return false;
+        }
+      }
+      return true;
+    });
+
+    const dir = binderSortAsc ? -1 : 1;
+    if (binderSort === 'acquired') {
+      if (binderSortAsc) list.reverse();
+    } else if (binderSort === 'score') {
+      list.sort((a, b) => dir * ((b.score - a.score) || (a.cardX - b.cardX)));
+    } else if (binderSort === 'age') {
+      list.sort((a, b) => dir * ((b.fadMa - a.fadMa) || (b.score - a.score)));
+    } else if (binderSort === 'duration') {
+      list.sort((a, b) => dir * ((b.durationMyr - a.durationMyr) || (b.score - a.score)));
+    } else if (binderSort === 'size') {
+      list.sort(
+        (a, b) => dir * (((b.axes[0]?.score ?? 0) - (a.axes[0]?.score ?? 0)) || (a.axes[0]?.rank ?? 0) - (b.axes[0]?.rank ?? 0))
+      );
+    } else if (binderSort === 'grade') {
+      list.sort((a, b) => dir * ((b.grade - a.grade) || (b.score - a.score)));
+    }
+
+    return { filtered: list, hasActive };
+  };
 
   const sortDirLabel = (() => {
     if (binderSort === 'acquired') return binderSortAsc ? (zh ? '↑ 最早收录' : '↑ Earliest') : zh ? '↓ 最新收录' : '↓ Newest';
     if (binderSort === 'age') return binderSortAsc ? (zh ? '↑ 最年轻层位' : '↑ Youngest') : zh ? '↓ 最古老层位' : '↓ Oldest';
     return binderSortAsc ? (zh ? '↑ 低 → 高' : '↑ Low → High') : zh ? '↓ 高 → 低' : '↓ High → Low';
   })();
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / BINDER_PAGE_SIZE));
-  if (binderPage >= totalPages) binderPage = totalPages - 1;
-  const slice = filtered.slice(binderPage * BINDER_PAGE_SIZE, (binderPage + 1) * BINDER_PAGE_SIZE);
 
   const curatedOwned = allOrdered.filter(c => c.isCurated).length;
 
@@ -1660,6 +1710,10 @@ function renderBinderView(main: HTMLElement): void {
       <button type="button" class="mode-switch-btn ${binderViewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">
         <span class="mode-icon">▤</span>
         <span>${zh ? '图版网格' : 'Plate Grid'}</span>
+      </button>
+      <button type="button" class="mode-switch-btn ${binderViewMode === 'categories' ? 'active' : ''}" data-view-mode="categories">
+        <span class="mode-icon">🗂</span>
+        <span>${zh ? '属性分类' : 'Categorize'}</span>
       </button>
       <button type="button" class="mode-switch-btn ${binderViewMode === 'phylogeny' ? 'active' : ''}" data-view-mode="phylogeny">
         <span class="mode-icon">🌿</span>
@@ -1672,26 +1726,66 @@ function renderBinderView(main: HTMLElement): void {
     </div>
 
     <section class="px-box filter-bar">
-      <input type="search" class="px-input search-input-full" data-role="q" placeholder="${
-        zh ? '搜索学名、中文名、地层、产地、演化词条...' : 'Search taxon, formation, clade, tag...'
-      }" value="${escapeHtml(binderQuery)}" />
+      <div class="search-row-full">
+        <input type="search" class="px-input" data-role="q" placeholder="${
+          zh
+            ? '中英搜索：学名、围岩基质（如燧石/琥珀）、骨骼矿物相（方解石/磷灰石）、保存材料（齿冠/内核模）、产地...'
+            : 'Search EN/中文: taxon, host matrix, skeletal phase, material, outcrop, tag...'
+        }" value="${escapeHtml(binderQuery)}" />
+        <button type="button" class="px-btn" data-role="reset-filters" style="display:none;">${
+          zh ? '↺ 重置筛选' : '↺ Reset'
+        }</button>
+      </div>
+
       <select class="px-select" data-role="tier">
-        <option value="all" ${binderTierFilter === 'all' ? 'selected' : ''}>${zh ? '全部稀有度' : 'All Rarities'}</option>
+        <option value="all" ${binderTierFilter === 'all' ? 'selected' : ''}>${zh ? '稀有度：全部' : 'Rarity: All'}</option>
         <option value="UR" ${binderTierFilter === 'UR' ? 'selected' : ''}>UR · ${zh ? '正模绝品' : 'Holotype'}</option>
         <option value="SSR" ${binderTierFilter === 'SSR' ? 'selected' : ''}>SSR · ${zh ? '珍稀特异' : 'Ultra Rare'}</option>
         <option value="SR" ${binderTierFilter === 'SR' ? 'selected' : ''}>SR · ${zh ? '超稀有' : 'Super Rare'}</option>
         <option value="R" ${binderTierFilter === 'R' ? 'selected' : ''}>R · ${zh ? '稀有' : 'Rare'}</option>
         <option value="N" ${binderTierFilter === 'N' ? 'selected' : ''}>N · ${zh ? '常规层位' : 'Common'}</option>
       </select>
+
       <select class="px-select" data-role="era">
-        <option value="all" ${binderEraFilter === 'all' ? 'selected' : ''}>${zh ? '全部地质代' : 'All Eras'}</option>
+        <option value="all" ${binderEraFilter === 'all' ? 'selected' : ''}>${zh ? '地质代：全部' : 'Era: All'}</option>
         <option value="Precambrian" ${binderEraFilter === 'Precambrian' ? 'selected' : ''}>${zh ? '前寒武纪' : 'Precambrian'}</option>
         <option value="Paleozoic" ${binderEraFilter === 'Paleozoic' ? 'selected' : ''}>${zh ? '古生代' : 'Paleozoic'}</option>
         <option value="Mesozoic" ${binderEraFilter === 'Mesozoic' ? 'selected' : ''}>${zh ? '中生代' : 'Mesozoic'}</option>
         <option value="Cenozoic" ${binderEraFilter === 'Cenozoic' ? 'selected' : ''}>${zh ? '新生代' : 'Cenozoic'}</option>
       </select>
+
+      <select class="px-select" data-role="matrix">
+        <option value="all" ${binderMatrixFilter === 'all' ? 'selected' : ''}>${zh ? '围岩基质：全部' : 'Host Matrix: All'}</option>
+        ${HOST_MATRIX_CATEGORIES.map(
+          m =>
+            `<option value="${m.id}" ${binderMatrixFilter === m.id ? 'selected' : ''}>${m.icon} ${escapeHtml(
+              zh ? m.shortZh : m.shortEn
+            )} (${matrixCounts.get(m.id) ?? 0})</option>`
+        ).join('')}
+      </select>
+
+      <select class="px-select" data-role="skeletal">
+        <option value="all" ${binderSkeletalFilter === 'all' ? 'selected' : ''}>${zh ? '骨骼矿物相：全部' : 'Skeletal Phase: All'}</option>
+        ${SKELETAL_PHASE_CATEGORIES.map(
+          s =>
+            `<option value="${s.id}" ${binderSkeletalFilter === s.id ? 'selected' : ''}>${s.icon} ${escapeHtml(
+              zh ? s.shortZh : s.shortEn
+            )} (${skeletalCounts.get(s.id) ?? 0})</option>`
+        ).join('')}
+      </select>
+
+      <select class="px-select" data-role="material">
+        <option value="all" ${binderMaterialFilter === 'all' ? 'selected' : ''}>${zh ? '保存材料：全部' : 'Material: All'}</option>
+        ${MATERIAL_CATEGORIES.map(
+          mt =>
+            `<option value="${mt.id}" ${binderMaterialFilter === mt.id ? 'selected' : ''}>${mt.icon} ${escapeHtml(
+              zh ? mt.shortZh : mt.shortEn
+            )} (${materialCounts.get(mt.id) ?? 0})</option>`
+        ).join('')}
+      </select>
+
       <select class="px-select" data-role="special">
-        <option value="all" ${binderSpecialFilter === 'all' ? 'selected' : ''}>${zh ? '全部馆藏标本' : 'All Specimens'}</option>
+        <option value="all" ${binderSpecialFilter === 'all' ? 'selected' : ''}>${zh ? '收藏筛选：全部' : 'Collection: All'}</option>
         <option value="fav" ${binderSpecialFilter === 'fav' ? 'selected' : ''}>${zh ? '★ 星标典藏' : '★ Favorites'}</option>
         <option value="curated" ${binderSpecialFilter === 'curated' ? 'selected' : ''}>${
     zh ? `PBDB 经典正模 (${curatedOwned.toLocaleString()})` : `PBDB Iconic Taxa (${curatedOwned.toLocaleString()})`
@@ -1699,6 +1793,7 @@ function renderBinderView(main: HTMLElement): void {
         <option value="grade4" ${binderSpecialFilter === 'grade4' ? 'selected' : ''}>${zh ? '4级特异埋藏标本' : 'Grade 4 Konservat'}</option>
         <option value="living" ${binderSpecialFilter === 'living' ? 'selected' : ''}>${zh ? '现存活化石谱系' : 'Extant Living Fossils'}</option>
       </select>
+
       ${
         binderViewMode !== 'bedrock'
           ? `
@@ -1710,76 +1805,148 @@ function renderBinderView(main: HTMLElement): void {
           <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：生物体积' : 'Sort: Biovolume'}</option>
           <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级 (G0–4)' : 'Sort: Grade (G0–4)'}</option>
         </select>
-        <button type="button" class="px-btn sort-dir-btn" data-role="sort-dir" title="${
+        <button type="button" class="px-btn" data-role="sort-dir" title="${
           zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
         }">${escapeHtml(sortDirLabel)}</button>
       `
-          : `<div class="sort-dir-btn" style="font-size:13px; color:var(--brass); font-weight:800; align-self:center; padding:4px;">${
+          : `<div style="grid-column: span 2; font-size:13px; color:var(--brass); font-weight:800; align-self:center; padding:4px;">${
               zh ? '▼ 按岩床埋深 (Ma) 自然叠覆' : '▼ Ordered by Stratum Depth (Ma)'
             }</div>`
       }
     </section>
 
-    ${
-      binderViewMode === 'grid'
-        ? `
-      <div class="catalog-summary-bar">
-        <span>${
-          zh
-            ? `筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件图版 · PBDB 正模：<strong>${curatedOwned.toLocaleString()}</strong>`
-            : `Showing <strong>${filtered.length.toLocaleString()}</strong> plates · PBDB Iconic: <strong>${curatedOwned.toLocaleString()}</strong>`
-        }</span>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
-          <span style="font-weight:700;">${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `${binderPage + 1}/${totalPages}`}</span>
-          <button type="button" class="px-btn icon-only" data-page="1" ${binderPage + 1 >= totalPages ? 'disabled' : ''}>▶</button>
-        </div>
-      </div>
-
-      ${
-        slice.length === 0
-          ? `<div class="px-box" style="padding:28px 16px; text-align:center; font-size:14px; color:var(--ink-2);">
-              ${
-                zh
-                  ? '暂无符合当前筛选条件的化石图版，快去【露头台】劈开沉积岩结核吧！'
-                  : 'No fossil plates match these stratigraphic filters yet. Head to the Outcrop Bench to split rock nodules!'
-              }
-            </div>`
-          : `<div class="binder-grid">
-              ${slice
-                .map((rawC, i) => {
-                  const c = localizeSpecimen(rawC, state.lang);
-                  return `
-                    <article class="binder-card" data-open-idx="${i}">
-                      <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
-                      <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
-                      <div class="binder-card-body">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
-                          <span class="tier-${c.tier}" style="font-size:12px; font-weight:900; padding:1px 6px; border:1px solid currentColor;">${c.tierKey} · ${c.score}</span>
-                          <span style="font-size:12px; font-weight:700; color:var(--ink-2);">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
-                        </div>
-                        <div class="binder-binomial">${c.extinct ? '† ' : ''}${escapeHtml(c.binomial)}</div>
-                        ${
-                          zh && c.commonName
-                            ? `<div class="binder-common-zh">${escapeHtml(c.commonName)}</div>`
-                            : ''
-                        }
-                        <div class="binder-sub-line">
-                          ${escapeHtml(c.period)} (${c.fadMa} Ma) · ${escapeHtml(c.modernOutcrop)}
-                        </div>
-                      </div>
-                    </article>
-                  `;
-                })
-                .join('')}
-            </div>`
-      }
-    `
-        : `<div data-role="alt-catalog-host" style="width:100%; min-width:0;"></div>`
-    }
+    <div data-role="binder-results-zone" style="width:100%; min-width:0;"></div>
   `;
 
   main.appendChild(wrap);
+
+  const resultsZone = wrap.querySelector<HTMLElement>('[data-role="binder-results-zone"]')!;
+  const resetBtn = wrap.querySelector<HTMLButtonElement>('[data-role="reset-filters"]')!;
+
+  const updateBinderResults = () => {
+    const { filtered, hasActive } = computeFilteredAndSorted();
+    resetBtn.style.display = hasActive ? 'inline-flex' : 'none';
+
+    if (binderViewMode === 'grid') {
+      const totalPages = Math.max(1, Math.ceil(filtered.length / BINDER_PAGE_SIZE));
+      if (binderPage >= totalPages) binderPage = totalPages - 1;
+      const slice = filtered.slice(binderPage * BINDER_PAGE_SIZE, (binderPage + 1) * BINDER_PAGE_SIZE);
+
+      resultsZone.innerHTML = `
+        <div class="catalog-summary-bar">
+          <span>${
+            zh
+              ? `筛选出 <strong>${filtered.length.toLocaleString()}</strong> 件图版 · PBDB 正模：<strong>${curatedOwned.toLocaleString()}</strong>`
+              : `Showing <strong>${filtered.length.toLocaleString()}</strong> plates · PBDB Iconic: <strong>${curatedOwned.toLocaleString()}</strong>`
+          }</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="px-btn icon-only" data-page="-1" ${binderPage <= 0 ? 'disabled' : ''}>◀</button>
+            <span style="font-weight:700;">${zh ? `第 ${binderPage + 1}/${totalPages} 页` : `${binderPage + 1}/${totalPages}`}</span>
+            <button type="button" class="px-btn icon-only" data-page="1" ${binderPage + 1 >= totalPages ? 'disabled' : ''}>▶</button>
+          </div>
+        </div>
+
+        ${
+          slice.length === 0
+            ? `<div class="px-box" style="padding:28px 16px; text-align:center; font-size:14px; color:var(--ink-2);">
+                ${
+                  zh
+                    ? '暂无符合当前筛选条件的化石图版，可点击上方【↺ 重置筛选】或前往【露头台】劈开结核！'
+                    : 'No fossil plates match these filters. Click "↺ Reset" above or head to the Outcrop Bench to split nodules!'
+                }
+              </div>`
+            : `<div class="binder-grid">
+                ${slice
+                  .map((rawC, i) => {
+                    const c = localizeSpecimen(rawC, state.lang);
+                    return `
+                      <article class="binder-card" data-open-idx="${i}">
+                        <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
+                        <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
+                        <div class="binder-card-body">
+                          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                            <span class="tier-${c.tier}" style="font-size:12px; font-weight:900; padding:1px 6px; border:1px solid currentColor;">${c.tierKey} · ${c.score}</span>
+                            <span style="font-size:12px; font-weight:700; color:var(--ink-2);">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
+                          </div>
+                          <div class="binder-binomial">${c.extinct ? '† ' : ''}${escapeHtml(c.binomial)}</div>
+                          ${
+                            zh && c.commonName
+                              ? `<div class="binder-common-zh">${escapeHtml(c.commonName)}</div>`
+                              : ''
+                          }
+                          <div class="binder-sub-line">
+                            ${escapeHtml(c.period)} (${c.fadMa} Ma) · ${escapeHtml(c.lithology)}
+                          </div>
+                          <div class="binder-sub-line" title="${escapeHtml(`${c.mineralogy} · ${c.specimenElement}`)}">
+                            ${escapeHtml(c.specimenElement)}
+                          </div>
+                        </div>
+                      </article>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+      `;
+
+      slice.forEach((c, i) => {
+        const cv = resultsZone.querySelector<HTMLCanvasElement>(`[data-binder-canvas="${i}"]`);
+        if (cv) paintPixelSpecimen(cv, c, 2);
+      });
+
+      resultsZone.querySelectorAll<HTMLElement>('[data-open-idx]').forEach(el => {
+        el.addEventListener('click', () => {
+          sfx.nav();
+          binderInspectCard = slice[Number(el.dataset.openIdx)];
+          renderApp();
+        });
+      });
+
+      resultsZone.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.nav();
+          binderPage += Number(btn.dataset.page);
+          updateBinderResults();
+        });
+      });
+    } else if (binderViewMode === 'categories') {
+      mountCategoriesView(resultsZone, {
+        cards: filtered,
+        lang: state.lang,
+        initialDimension: binderCategoryDim,
+        onDimensionChange: dim => {
+          binderCategoryDim = dim;
+        },
+        isFavorite: isFavoriteKey,
+        onSelectCard: c => {
+          binderInspectCard = c;
+          renderApp();
+        },
+      });
+    } else if (binderViewMode === 'phylogeny') {
+      mountPhylogenyView(resultsZone, {
+        cards: filtered,
+        lang: state.lang,
+        isFavorite: isFavoriteKey,
+        onSelectCard: c => {
+          binderInspectCard = c;
+          renderApp();
+        },
+      });
+    } else if (binderViewMode === 'bedrock') {
+      mountBedrockView(resultsZone, {
+        cards: filtered,
+        lang: state.lang,
+        isFavorite: isFavoriteKey,
+        onSelectCard: c => {
+          binderInspectCard = c;
+          renderApp();
+        },
+      });
+    }
+  };
+
+  updateBinderResults();
 
   wrap.querySelectorAll<HTMLButtonElement>('[data-view-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1792,87 +1959,78 @@ function renderBinderView(main: HTMLElement): void {
     });
   });
 
-  if (binderViewMode === 'grid') {
-    slice.forEach((c, i) => {
-      const cv = wrap.querySelector<HTMLCanvasElement>(`[data-binder-canvas="${i}"]`);
-      if (cv) paintPixelSpecimen(cv, c, 2);
-    });
-
-    wrap.querySelectorAll<HTMLElement>('[data-open-idx]').forEach(el => {
-      el.addEventListener('click', () => {
-        sfx.nav();
-        binderInspectCard = slice[Number(el.dataset.openIdx)];
-        renderApp();
-      });
-    });
-  } else if (binderViewMode === 'phylogeny') {
-    const altHost = wrap.querySelector<HTMLElement>('[data-role="alt-catalog-host"]')!;
-    mountPhylogenyView(altHost, {
-      cards: filtered,
-      lang: state.lang,
-      isFavorite: isFavoriteKey,
-      onSelectCard: c => {
-        binderInspectCard = c;
-        renderApp();
-      },
-    });
-  } else if (binderViewMode === 'bedrock') {
-    const altHost = wrap.querySelector<HTMLElement>('[data-role="alt-catalog-host"]')!;
-    mountBedrockView(altHost, {
-      cards: filtered,
-      lang: state.lang,
-      isFavorite: isFavoriteKey,
-      onSelectCard: c => {
-        binderInspectCard = c;
-        renderApp();
-      },
-    });
-  }
-
+  // IME-safe live search (never destroys <input>, preserving Chinese Pinyin composition!)
   const qInput = wrap.querySelector<HTMLInputElement>('[data-role="q"]')!;
-  qInput.addEventListener('input', () => {
+  let isImeComposing = false;
+  qInput.addEventListener('compositionstart', () => {
+    isImeComposing = true;
+  });
+  qInput.addEventListener('compositionend', () => {
+    isImeComposing = false;
     binderQuery = qInput.value;
     binderPage = 0;
+    updateBinderResults();
+  });
+  qInput.addEventListener('input', ev => {
+    if (isImeComposing || (ev as InputEvent).isComposing) return;
+    binderQuery = qInput.value;
+    binderPage = 0;
+    updateBinderResults();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    sfx.nav();
+    binderQuery = '';
+    binderTierFilter = 'all';
+    binderEraFilter = 'all';
+    binderMatrixFilter = 'all';
+    binderSkeletalFilter = 'all';
+    binderMaterialFilter = 'all';
+    binderSpecialFilter = 'all';
+    binderPage = 0;
     renderApp();
-    const nextQ = document.querySelector<HTMLInputElement>('[data-role="q"]');
-    if (nextQ) {
-      nextQ.focus();
-      nextQ.setSelectionRange(binderQuery.length, binderQuery.length);
-    }
   });
 
   wrap.querySelector<HTMLSelectElement>('[data-role="tier"]')!.addEventListener('change', e => {
     binderTierFilter = (e.target as HTMLSelectElement).value;
     binderPage = 0;
-    renderApp();
+    updateBinderResults();
   });
   wrap.querySelector<HTMLSelectElement>('[data-role="era"]')!.addEventListener('change', e => {
     binderEraFilter = (e.target as HTMLSelectElement).value;
     binderPage = 0;
-    renderApp();
+    updateBinderResults();
+  });
+  wrap.querySelector<HTMLSelectElement>('[data-role="matrix"]')!.addEventListener('change', e => {
+    binderMatrixFilter = (e.target as HTMLSelectElement).value;
+    binderPage = 0;
+    updateBinderResults();
+  });
+  wrap.querySelector<HTMLSelectElement>('[data-role="skeletal"]')!.addEventListener('change', e => {
+    binderSkeletalFilter = (e.target as HTMLSelectElement).value;
+    binderPage = 0;
+    updateBinderResults();
+  });
+  wrap.querySelector<HTMLSelectElement>('[data-role="material"]')!.addEventListener('change', e => {
+    binderMaterialFilter = (e.target as HTMLSelectElement).value;
+    binderPage = 0;
+    updateBinderResults();
   });
   wrap.querySelector<HTMLSelectElement>('[data-role="special"]')!.addEventListener('change', e => {
     binderSpecialFilter = (e.target as HTMLSelectElement).value;
     binderPage = 0;
-    renderApp();
+    updateBinderResults();
   });
   wrap.querySelector<HTMLSelectElement>('[data-role="sort"]')?.addEventListener('change', e => {
     binderSort = (e.target as HTMLSelectElement).value;
     binderPage = 0;
-    renderApp();
+    updateBinderResults();
   });
   wrap.querySelector<HTMLButtonElement>('[data-role="sort-dir"]')?.addEventListener('click', () => {
     sfx.nav();
     binderSortAsc = !binderSortAsc;
     binderPage = 0;
     renderApp();
-  });
-  wrap.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      sfx.nav();
-      binderPage += Number(btn.dataset.page);
-      renderApp();
-    });
   });
 }
 

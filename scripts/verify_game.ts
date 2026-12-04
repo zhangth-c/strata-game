@@ -18,6 +18,15 @@ import {
 } from '../src/i18n/paleoZh.ts';
 import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
 import { createInitialState, decodeSaveString, encodeSaveCode } from '../src/state/store.ts';
+import {
+  classifyHostMatrix,
+  classifyMaterial,
+  classifySkeletalPhase,
+  getSpecimenBilingualSearchText,
+  HOST_MATRIX_CATEGORIES,
+  MATERIAL_CATEGORIES,
+  SKELETAL_PHASE_CATEGORIES,
+} from '../src/data/taphonomyCategories.ts';
 import { CURATED_TAXONOMY, SUBCLADES } from '../src/data/taxonomy.ts';
 import { TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { findPhylogenyLeafId } from '../src/ui/catalogPhylogeny.ts';
@@ -296,5 +305,49 @@ assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[2310774502].en), 'phy_ornith_s
 assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[3412880105].en), 'phy_mammalia', 'Ambulocetus should map to Mammalia');
 assert.equal(findPhylogenyLeafId(CURATED_TAXONOMY[882940112].en), 'phy_problematica', 'Tullimonstrum should map to Bilateria Incertae Sedis');
 console.log(`  ✓ All ${SUBCLADES.length} procedural subclades & ${CURATED_TAXA.length} curated taxa mapped 100% to monophyletic cladogram leaves & bedrock strata.`);
+
+// 9. Host Matrix, Skeletal Phase & Material Classification + Bilingual Search Recall Audit
+console.log('[9/9] Auditing Host Matrix, Skeletal Phase & Material categorization + EN/ZH search recall...');
+const validMatrixIds = new Set(HOST_MATRIX_CATEGORIES.map(c => c.id));
+const validSkeletalIds = new Set(SKELETAL_PHASE_CATEGORIES.map(c => c.id));
+const validMaterialIds = new Set(MATERIAL_CATEGORIES.map(c => c.id));
+
+const seenMatrix = new Set<string>();
+const seenSkeletal = new Set<string>();
+const seenMaterial = new Set<string>();
+
+for (let i = 0; i < 600; i++) {
+  const sid = i < CURATED_TAXA.length ? CURATED_TAXA[i].speciesId : Math.floor(((i + 0.31) / 600) * TOTAL_SPECIES) + 1;
+  const enC = resolveSpecimen(sid);
+  const zhC = localizeSpecimen(enC, 'zh');
+
+  const mx = classifyHostMatrix(enC);
+  const sk = classifySkeletalPhase(enC);
+  const mt = classifyMaterial(enC);
+
+  assert(validMatrixIds.has(mx), `Invalid matrix category ${mx}`);
+  assert(validSkeletalIds.has(sk), `Invalid skeletal category ${sk} for ${enC.mineralogy}`);
+  assert(validMaterialIds.has(mt), `Invalid material category ${mt} for ${enC.specimenElement}`);
+
+  seenMatrix.add(mx);
+  seenSkeletal.add(sk);
+  seenMaterial.add(mt);
+
+  // Every specimen MUST be searchable by its exact English AND Simplified Chinese Host Matrix, Skeletal Phase, and Material!
+  const searchBlob = getSpecimenBilingualSearchText(enC);
+  assert(searchBlob.includes(enC.lithology.toLowerCase()), `EN Host Matrix missing from search: ${enC.lithology}`);
+  assert(searchBlob.includes(zhC.lithology.toLowerCase()), `ZH Host Matrix missing from search: ${zhC.lithology}`);
+  assert(searchBlob.includes(enC.mineralogy.toLowerCase()), `EN Skeletal Phase missing from search: ${enC.mineralogy}`);
+  assert(searchBlob.includes(zhC.mineralogy.toLowerCase()), `ZH Skeletal Phase missing from search: ${zhC.mineralogy}`);
+  assert(searchBlob.includes(enC.specimenElement.toLowerCase()), `EN Material missing from search: ${enC.specimenElement}`);
+  assert(searchBlob.includes(zhC.specimenElement.toLowerCase()), `ZH Material missing from search: ${zhC.specimenElement}`);
+}
+
+assert.equal(seenMatrix.size, HOST_MATRIX_CATEGORIES.length, `Expected all ${HOST_MATRIX_CATEGORIES.length} host matrices to appear`);
+assert.equal(seenSkeletal.size, SKELETAL_PHASE_CATEGORIES.length, `Expected all ${SKELETAL_PHASE_CATEGORIES.length} skeletal phases to appear`);
+assert.equal(seenMaterial.size, MATERIAL_CATEGORIES.length, `Expected all ${MATERIAL_CATEGORIES.length} material categories to appear`);
+console.log(
+  `  ✓ 100% EN + zh-CN search recall & categorization verified across all ${HOST_MATRIX_CATEGORIES.length} Host Matrices, ${SKELETAL_PHASE_CATEGORIES.length} Skeletal Phases, and ${MATERIAL_CATEGORIES.length} Material classes.`
+);
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL & ENGINE VERIFICATION CHECKS PASSED!');
