@@ -253,7 +253,7 @@ export function renderPixelSpecimenBuffer(card: SpecimenCard, animTick = 0): Ima
 }
 
 function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteArchetype, main: RGB, shade: RGB, hi: RGB, rng: () => number): void {
-  if (['shark', 'theropod', 'ichthyosaur', 'placoderm', 'fish', 'synapsid', 'tiktaalik', 'helicoprion'].includes(art)) {
+  if (['shark', 'theropod', 'ichthyosaur', 'plesiosaur', 'placoderm', 'fish', 'synapsid', 'tiktaalik', 'helicoprion', 'amphibian', 'croc', 'ceratopsian', 'megatherium'].includes(art)) {
     // Pixelated Serrated Tooth / Molar Crown + Root
     S.line(cx - 8, cy + 7, cx + 8, cy + 7, shade, 3);
     for (let y = -10; y <= 5; y++) {
@@ -261,6 +261,24 @@ function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteA
       S.line(cx - w + Math.round((y + 10) * 0.15), cy + y, cx + w, cy + y, y < -4 ? hi : main);
       if (y % 2 === 0) S.set(cx + w + 1, cy + y, hi); // serrations!
     }
+  } else if (art === 'conodont' || art === 'agnathan') {
+    // Comb-like phosphatic conodont denticle bar
+    S.line(cx - 11, cy + 5, cx + 11, cy + 4, main, 3);
+    for (let k = -9; k <= 9; k += 3) {
+      const h = k === 0 ? 12 : 8 - Math.abs(k) * 0.35;
+      S.line(cx + k, cy + 4, cx + k + 1, cy + 4 - h, hi, 2);
+    }
+  } else if (art === 'turtle') {
+    // Sutured polygonal costal osteoderm plate
+    S.ellipse(cx, cy, 10, 8, main, hi);
+    for (let x = -8; x <= 8; x += 4) S.set(cx + x, cy - 8, shade);
+    S.line(cx - 8, cy, cx + 8, cy, shade);
+  } else if (['trackway', 'egg_clutch', 'coprolite'].includes(art)) {
+    // Single three-toed ichnite / eggshell fragment
+    S.disc(cx, cy + 4, 4, shade);
+    S.line(cx, cy + 4, cx - 6, cy - 6, hi, 2);
+    S.line(cx, cy + 4, cx, cy - 8, hi, 2);
+    S.line(cx, cy + 4, cx + 6, cy - 6, hi, 2);
   } else if (['crinoid', 'echinoid'].includes(art)) {
     // Pentagonal Star Columnal Ossicle
     S.disc(cx, cy, 8, shade);
@@ -270,13 +288,13 @@ function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteA
       S.line(cx, cy, cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, shade);
     }
     S.set(cx, cy, shade);
-  } else if (['trilobite', 'anomalocaris', 'opabinia', 'eurypterid', 'insect'].includes(art)) {
-    // Genal Spine / Serrated Appendage Claw
+  } else if (['trilobite', 'anomalocaris', 'opabinia', 'eurypterid', 'insect', 'graptolite'].includes(art)) {
+    // Genal Spine / Serrated Appendage / Graptolite Sicula
     S.line(cx - 10, cy - 6, cx + 4, cy - 2, main, 3);
     S.line(cx + 4, cy - 2, cx + 12, cy + 9, hi, 2);
     for (let k = -8; k <= 2; k += 3) S.line(cx + k, cy - 2, cx + k - 1, cy + 4, main);
   } else {
-    // Microfossil / Spore / Shell Hinge Fragment
+    // Microfossil / Spore / Hyphal / Bryozoan Fenestrule Fragment
     S.disc(cx, cy, 7, shade);
     S.disc(cx, cy, 5, main);
     for (let i = 0; i < 6; i++) {
@@ -568,6 +586,298 @@ function drawCladeSprite(
         S.line(cx + 10, cy - 3, cx + 11, cy + 20, hi, 2);
       } else {
         S.line(cx + 11, cy - 3, cx + 17, cy + 7, main, 2);
+      }
+      break;
+    }
+
+    case 'graptolite': {
+      // Tuning-fork / multiramous sawblade rhabdosome with sicula & serrated hydrothecae
+      const stipes = rng() < 0.45 ? 4 : 2;
+      S.line(cx, cy - 22, cx, cy - 15, hi, 2); // nema / sicula apex
+      const angles = stipes === 2 ? [-0.42, 0.42] : [-0.85, -0.32, 0.32, 0.85];
+      for (const a of angles) {
+        const xEnd = cx + Math.sin(a) * 34;
+        const yEnd = cy - 15 + Math.cos(a) * 38;
+        S.line(cx, cy - 15, xEnd, yEnd, hi, 2);
+        for (let step = 4; step <= 34; step += 4) {
+          const sx = cx + Math.sin(a) * step;
+          const sy = cy - 15 + Math.cos(a) * step * 1.08;
+          const nx = a < 0 ? 4 : -4;
+          S.line(sx, sy, sx + nx, sy + 2, main, 2);
+          S.set(sx + nx, sy + 1, hi);
+        }
+      }
+      if (grade === 4) {
+        S.disc(cx, cy - 22, 3.5, accent); // nema float pneumatophore!
+      }
+      break;
+    }
+
+    case 'conodont': {
+      // Paired multi-element phosphatic feeding apparatus (P1/P2 pectiniform + S ramiform bars)
+      if (grade === 4) {
+        // Eel-like soft chordate trunk & V-myomeres!
+        S.ellipse(cx - 4, cy, 34, 6, shade, null);
+        for (let x = cx - 32; x <= cx + 18; x += 4) {
+          S.line(x, cy, x - 3, cy - 4, accent);
+          S.line(x, cy, x - 3, cy + 4, accent);
+        }
+      }
+      for (const [oy, dir] of [[-7, 1], [7, -1]] as const) {
+        S.line(cx - 18, cy + oy, cx + 18, cy + oy * 0.6, main, 2);
+        for (let x = -15; x <= 16; x += 4) {
+          const h = x === 1 ? 8 : 5;
+          S.line(cx + x, cy + oy * 0.8, cx + x + 2, cy + oy * 0.8 + dir * h, hi, 1.5);
+        }
+      }
+      S.disc(cx + 22, cy - 4, 2, hi);
+      S.disc(cx + 22, cy + 4, 2, hi);
+      break;
+    }
+
+    case 'agnathan': {
+      // Jawless armored ostracoderm (Sacabambaspis / Cephalaspis crescentic headshield + scaly tail)
+      S.ellipse(cx + 12, cy, 18, 12, main, hi);
+      // Cornual lateral headshield spines
+      S.line(cx + 4, cy - 11, cx - 5, cy - 16, hi, 2);
+      S.line(cx + 4, cy + 11, cx - 5, cy + 16, hi, 2);
+      // Paired close-set dorsal orbits + pineal foramen
+      S.disc(cx + 22, cy - 4, 2, shade);
+      S.disc(cx + 22, cy + 4, 2, shade);
+      S.set(cx + 18, cy, hi);
+      // Segmented scale-covered trunk + hypocercal tail lobe
+      S.ellipse(cx - 14, cy, 16, 6, shade, main);
+      for (let x = cx - 26; x <= cx - 2; x += 4) S.line(x, cy - 5, x - 2, cy + 5, hi);
+      S.line(cx - 28, cy, cx - 39, cy + 8, hi, 2);
+      S.line(cx - 28, cy, cx - 37, cy - 6, main, 2);
+      break;
+    }
+
+    case 'bryozoan': {
+      // Helical Archimedes screw-axis / fenestrate lacy fan zoarium
+      S.line(cx - 2, cy + 23, cx + 2, cy - 22, hi, 2);
+      for (let k = -2; k <= 2; k++) {
+        const y = cy + k * 8;
+        const w = 18 - Math.abs(k) * 2.5;
+        S.ellipse(cx, y, w, 4.2, shade, hi);
+        for (let fx = -w + 3; fx <= w - 3; fx += 4) {
+          S.set(cx + fx, y, main);
+          S.line(cx + fx, y - 3, cx + fx + 1, y - 6, main);
+        }
+      }
+      break;
+    }
+
+    case 'fungus': {
+      // Columnar Prototaxites spire + secondary mycelial fruiting caps & basal hyphal network
+      for (let dx = -6; dx <= 6; dx += 3) {
+        S.line(cx + dx, cy + 18, cx + dx * 2.2, cy + 25, shade);
+      }
+      S.ellipse(cx - 3, cy + 1, 7, 19, main, hi);
+      for (let y = cy - 14; y <= cy + 16; y += 5) {
+        S.line(cx - 8, y, cx + 2, y - 1, shade);
+      }
+      // Umbrella pileus cap / sporangiophore branch
+      S.ellipse(cx + 11, cy - 4, 10, 5, hi, main);
+      S.line(cx + 11, cy + 1, cx + 9, cy + 18, main, 3);
+      for (let gx = 4; gx <= 18; gx += 3) S.line(cx + gx, cy - 2, cx + 11, cy, shade);
+      break;
+    }
+
+    case 'amphibian': {
+      // Dorsal sprawling stem-tetrapod / boomerang-headed Diplocaulus / broad-skulled temnospondyl
+      if (grade === 4) S.ellipse(cx, cy, 30, 15, shade, null);
+      const boomerang = rng() < 0.38;
+      // Vertebral column & tail
+      S.line(cx - 35, cy + 2, cx + 14, cy, hi, 2);
+      for (let x = cx - 14; x <= cx + 10; x += 4) {
+        S.line(x, cy - 6, x, cy + 6, main);
+      }
+      // Broad parabolic or boomerang skull
+      if (boomerang) {
+        S.line(cx + 14, cy, cx + 26, cy, hi, 4);
+        S.line(cx + 18, cy, cx + 10, cy - 18, hi, 3);
+        S.line(cx + 18, cy, cx + 10, cy + 18, hi, 3);
+      } else {
+        S.ellipse(cx + 21, cy, 11, 9, main, hi);
+      }
+      S.disc(cx + 22, cy - 4, 2, shade);
+      S.disc(cx + 22, cy + 4, 2, shade);
+      // 4 sprawling pentadactyl limbs!
+      for (const [lx, sy] of [[8, -1], [8, 1], [-12, -1], [-12, 1]] as const) {
+        S.line(cx + lx, cy + sy * 4, cx + lx + 3, cy + sy * 15, hi, 2);
+        S.line(cx + lx + 3, cy + sy * 15, cx + lx + 8, cy + sy * 18, main, 2);
+      }
+      break;
+    }
+
+    case 'turtle': {
+      // Sutured costal-plate oval carapace + 4 marine paddles + beaked skull + tail
+      S.ellipse(cx - 2, cy, 20, 16, main, hi);
+      S.ellipse(cx - 2, cy, 15, 11, shade, main);
+      // Neural & costal sutures
+      S.line(cx - 16, cy, cx + 12, cy, hi, 2);
+      for (let x = cx - 12; x <= cx + 8; x += 5) {
+        S.line(x, cy - 11, x, cy + 11, hi);
+      }
+      // Head & hooked beak
+      S.ellipse(cx + 23, cy, 6, 4.5, hi, main);
+      S.set(cx + 25, cy - 2, shade);
+      // 4 flippers & tail
+      S.line(cx + 11, cy - 13, cx + 22, cy - 23, hi, 3);
+      S.line(cx + 11, cy + 13, cx + 22, cy + 23, hi, 3);
+      S.line(cx - 15, cy - 12, cx - 25, cy - 19, main, 2);
+      S.line(cx - 15, cy + 12, cx - 25, cy + 19, main, 2);
+      S.line(cx - 22, cy, cx - 32, cy + 2, main, 2);
+      break;
+    }
+
+    case 'croc': {
+      // Osteoderm-armored crocodylomorph skeleton with long toothy rostrum & keeled tail
+      S.line(cx - 39, cy + 2, cx + 12, cy, hi, 3);
+      // Dorsal osteoderm scute rows
+      for (let x = cx - 32; x <= cx + 10; x += 4) {
+        S.set(x, cy - 3, hi);
+        S.line(x, cy, x - 1, cy + 6, main);
+      }
+      // Elongated skull + tooth row
+      S.line(cx + 12, cy - 4, cx + 38, cy - 1, hi, 3);
+      S.line(cx + 12, cy + 4, cx + 37, cy + 3, main, 2);
+      for (let tx = 18; tx <= 35; tx += 4) S.set(cx + tx, cy + 1, hi);
+      S.disc(cx + 17, cy - 3, 2, shade);
+      // Sprawling limbs
+      S.line(cx + 7, cy + 3, cx + 12, cy + 15, hi, 2);
+      S.line(cx - 12, cy + 3, cx - 8, cy + 15, hi, 2);
+      break;
+    }
+
+    case 'ceratopsian': {
+      // Horned frilled ceratopsian / armored quadrupedal ornithischian skeleton
+      S.line(cx - 35, cy + 1, cx + 10, cy - 4, hi, 3);
+      for (let x = cx - 12; x <= cx + 8; x += 3) {
+        S.line(x, cy - 4, x - 1, cy + 8, main);
+        // Dorsal armor plates / neural spines
+        S.line(x, cy - 5, x - 2, cy - 11, hi, 2);
+      }
+      // Massive parietal neck frill + parrot beak + brow/nasal horns!
+      S.ellipse(cx + 14, cy - 9, 7, 10, main, hi);
+      S.line(cx + 16, cy - 6, cx + 31, cy - 1, hi, 3);
+      S.line(cx + 18, cy - 12, cx + 34, cy - 17, hi, 2); // long brow horn!
+      S.line(cx + 28, cy - 3, cx + 31, cy - 8, hi, 2);   // nasal horn!
+      S.set(cx + 20, cy - 6, shade);
+      // Heavy quadrupedal limbs
+      S.line(cx - 9, cy - 1, cx - 7, cy + 19, hi, 3);
+      S.line(cx + 8, cy - 1, cx + 10, cy + 19, hi, 3);
+      break;
+    }
+
+    case 'plesiosaur': {
+      // Barrel torso + 4 hydrofoil paddles + sinuous multi-vertebra neck + small skull
+      if (grade === 4) S.ellipse(cx - 6, cy + 2, 22, 11, shade, null);
+      S.ellipse(cx - 6, cy + 2, 16, 8, main, hi);
+      S.line(cx - 22, cy + 2, cx - 34, cy + 4, main, 2);
+      // 4 wing-like paddles
+      S.line(cx + 4, cy - 5, cx + 12, cy - 20, hi, 3);
+      S.line(cx + 4, cy + 8, cx + 13, cy + 22, hi, 3);
+      S.line(cx - 15, cy - 4, cx - 23, cy - 17, main, 2.5);
+      S.line(cx - 15, cy + 7, cx - 23, cy + 19, main, 2.5);
+      // Long serpentine S-neck
+      S.line(cx + 9, cy, cx + 22, cy - 12, hi, 2.5);
+      S.line(cx + 22, cy - 12, cx + 33, cy - 10, hi, 2);
+      S.ellipse(cx + 36, cy - 9, 5, 2.5, hi, main);
+      break;
+    }
+
+    case 'megatherium': {
+      // Giant ground sloth / domed glyptodont xenarthran megafauna
+      const armored = rng() < 0.42;
+      if (armored) {
+        // Domed Glyptodon osteoderm carapace + tail club
+        S.ellipse(cx - 2, cy + 1, 21, 14, main, hi);
+        for (let y = cy - 9; y <= cy + 9; y += 5) {
+          for (let x = cx - 16; x <= cx + 12; x += 6) S.set(x, y, shade);
+        }
+        S.ellipse(cx + 23, cy + 3, 6, 5, hi, main);
+        S.line(cx - 23, cy + 4, cx - 36, cy + 2, hi, 3);
+        S.disc(cx - 37, cy + 2, 3.5, hi);
+        S.line(cx - 11, cy + 12, cx - 11, cy + 20, hi, 3);
+        S.line(cx + 10, cy + 12, cx + 10, cy + 20, hi, 3);
+      } else {
+        // Rearing Megatherium skeleton with huge pelvis, stout tail & curved foreclaws
+        S.line(cx - 28, cy + 16, cx - 8, cy + 4, hi, 3);
+        S.line(cx - 8, cy + 4, cx + 12, cy - 10, hi, 4);
+        for (let k = -4; k <= 8; k += 3) S.line(cx + k, cy - 4, cx + k + 2, cy + 7, main);
+        S.ellipse(cx + 18, cy - 14, 7, 4.5, hi, main);
+        S.line(cx - 8, cy + 5, cx - 5, cy + 21, hi, 3);
+        S.line(cx + 10, cy - 7, cx + 24, cy + 2, hi, 2.5);
+        S.line(cx + 24, cy + 2, cx + 30, cy + 6, hi, 1.5); // giant claws!
+        S.line(cx + 24, cy + 2, cx + 29, cy + 9, hi, 1.5);
+      }
+      break;
+    }
+
+    case 'trackway': {
+      // Alternating 3-toed tridactyl / pentadactyl trackway impressed across ripple-marked slab
+      for (let ry = -18; ry <= 18; ry += 9) {
+        S.line(cx - 34, cy + ry, cx + 34, cy + ry + 2, shade);
+      }
+      const prints = [[-22, 6, 0.2], [0, -7, 0.15], [21, 5, 0.22]] as const;
+      for (const [px, py, rot] of prints) {
+        const bx = cx + px, by = cy + py;
+        S.disc(bx, by, 4, shade);
+        for (const da of [-0.55, 0, 0.55]) {
+          const a = rot + da;
+          S.line(bx, by, bx + Math.cos(a) * 10, by + Math.sin(a) * 10, shade, 3);
+          S.line(bx + 1, by - 1, bx + Math.cos(a) * 9, by + Math.sin(a) * 9, hi, 1);
+        }
+      }
+      break;
+    }
+
+    case 'egg_clutch': {
+      // Paired radial ring of elongated dinosaur/amniote fossilized eggs in nest sediment
+      S.ellipse(cx, cy, 28, 17, shade, null);
+      const nEggs = 8;
+      for (let i = 0; i < nEggs; i++) {
+        const a = (i * Math.PI * 2) / nEggs + 0.2;
+        const ex = cx + Math.cos(a) * 15;
+        const ey = cy + Math.sin(a) * 8.5;
+        S.ellipse(ex, ey, 5.2, 3.4, main, hi);
+        S.set(ex - 1, ey - 1, hi);
+      }
+      if (grade === 4) {
+        // Curled embryonic skeleton visible inside central cracked egg!
+        S.ellipse(cx, cy, 6.5, 4.5, shade, hi);
+        S.line(cx - 3, cy + 1, cx + 2, cy - 2, accent, 1.5);
+        S.disc(cx + 3, cy - 1, 1.5, accent);
+      }
+      break;
+    }
+
+    case 'coprolite': {
+      // Spiral heteropolar phosphatic bromalite / Zoophycos-Cruziana spreiten burrow!
+      const isBurrow = rng() < 0.5;
+      if (isBurrow) {
+        // Bilobed Cruziana / spiral Zoophycos trace with chevron scratch ridges
+        S.line(cx - 32, cy - 3, cx + 32, cy - 1, main, 5);
+        S.line(cx - 32, cy + 4, cx + 32, cy + 6, main, 5);
+        S.line(cx - 32, cy + 1, cx + 32, cy + 3, shade, 2);
+        for (let x = -28; x <= 28; x += 5) {
+          S.line(cx + x, cy + 1, cx + x - 4, cy - 6, hi);
+          S.line(cx + x, cy + 2, cx + x - 4, cy + 9, hi);
+        }
+      } else {
+        // Coiled phosphatic spiral coprolite with bone/scale inclusions
+        for (let k = 0; k < 5; k++) {
+          const x = cx - 18 + k * 9;
+          const r = 9 - Math.abs(k - 1.8) * 1.6;
+          S.ellipse(x, cy, 6, Math.max(3, r), main, hi);
+          S.line(x - 3, cy - r + 1, x - 2, cy + r - 1, shade);
+        }
+        if (grade >= 3) {
+          S.line(cx - 6, cy - 2, cx + 2, cy + 2, accent);
+          S.set(cx + 8, cy - 1, accent);
+        }
       }
       break;
     }

@@ -54,6 +54,30 @@ export const PACK_ZH: Record<string, { name: string; subtitle: string }> = {
   latePal:    { name: '晚古生代煤系与礁岩', subtitle: '石炭纪–二叠纪巨型沼泽森林与盘古大陆' },
   mesozoic:   { name: '中生代红层岩块', subtitle: '三叠纪–白垩纪爬行动物与菊石时代' },
   cenozoicP:  { name: '新生代盆地岩芯', subtitle: '6600 万年以来哺乳动物与显花昆虫时代' },
+
+  // 22 Expanded World Lagerstätten, Clade & Taphonomy Specialty Packs
+  chengjiang:      { name: '澄江帽天山泥页岩', subtitle: '5.18 亿年前云南海口鱼与寒武纪软躯体群落' },
+  fezouata:        { name: '费祖瓦塔极地泥板结核', subtitle: '奥陶纪巨型滤食奇虾、三叶虫与笔石群' },
+  rhynie:          { name: '莱尼热泉硅华燧石', subtitle: '泥盆纪细胞级三维早期陆生植物、巨菌与节肢类' },
+  hunsruck:        { name: '洪斯吕克黄铁矿板岩', subtitle: '泥盆纪金色黄铁矿化海百合、三叶虫与甲胄鱼' },
+  gogo:            { name: '戈戈生物礁酸溶结核', subtitle: '西澳三维未压扁泥盆纪披甲盾皮鱼与肉鳍鱼' },
+  tetrapodLanding: { name: '四足动物登陆岩芯', subtitle: '泥盆纪–二叠纪鱼石螈、引螈与笠头螈两栖类' },
+  graptolites:     { name: '笔石与牙形石带页岩', subtitle: '浮游音叉笔石群落、牙形石齿器与无颌甲胄鱼' },
+  bryozoans:       { name: '窗格苔藓虫与小壳灰岩', subtitle: '阿基米德螺旋苔藓虫、窗格扇叶与寒武纪小壳' },
+  fungiPack:       { name: '古真菌与地衣硅质核', subtitle: '泥盆纪八米原杉菌巨柱、古菌丝体与琥珀伞菌' },
+  posidonia:       { name: '霍尔茨马登沥青油页岩', subtitle: '侏罗纪胎生鱼龙、十八米浮木海百合与菊石' },
+  morrison:        { name: '莫里森组河道砂岩块', subtitle: '晚侏罗世剑龙、梁龙、异特龙与泛滥平原生态' },
+  hellCreek:       { name: '地狱溪白垩末界线岩块', subtitle: '大灭绝前夜三角龙、霸王龙与甲龙共生层位' },
+  gobiDune:        { name: '戈壁风成红砂岩板', subtitle: '孵卵窃蛋龙蛋窝、伶盗龙与一米巨爪镰刀龙' },
+  westernSeaway:   { name: '西部内陆海道白垩岩', subtitle: '长颈薄板龙、四米帝龟与白垩纪顶级沧龙' },
+  armoredHerbi:    { name: '饰头与装甲恐龙结核', subtitle: '盾颈角龙、背板剑龙与三维木乃伊结节龙' },
+  turtlesCrocs:    { name: '古龟鳖与披甲鳄形岩板', subtitle: '半甲齿龟、海生巨龟与噬恐龙十米恐鳄' },
+  messel:          { name: '梅塞尔玛珥湖油页岩', subtitle: '始新世带毛晕灵长类、古鸟类与金属色甲虫' },
+  patagoniaIso:    { name: '巴塔哥尼亚孤岛巨兽岩块', subtitle: '南美骇鸟、象级大地懒与披甲雕齿兽群落' },
+  ichnoPack:       { name: '遗迹学：足迹·蛋窝·粪化石板', subtitle: '恐龙行迹板、成窝化石蛋、海底潜穴与螺旋粪化石' },
+  pyriteNodule:    { name: '含金黄铁矿交代结核', subtitle: '愚人金三维置换三叶虫鳃足、菊石与海百合冠' },
+  lazarusVault:    { name: '演化停滞活化石秘匣', subtitle: '穿越五次大灭绝的矛尾鱼、舌形贝、银杏与水杉' },
+  screenWash:      { name: '8× 微体化石酸洗富集筛', subtitle: '单次筛出 8 件放射虫、有孔虫、牙形石与微兽齿' },
 };
 
 // Add 10 Regional Bedrock Packs dynamically
@@ -117,6 +141,8 @@ export const TROPHY_ZH: Record<string, { name: string; desc: string; unit: strin
   field_camp:          { name: '野外补给站常客', desc: '在野外露头补给站领取免费轮换结核与坡积石补给', unit: '次补给' },
   monograph_press:     { name: '古生物专著出版人', desc: '导出或分享带有 12×12 二进制印章的标本图版 PNG', unit: '张图版' },
   fellowship_exchange: { name: '同行学术标本交换', desc: '扫码或输入口令收录同行分享的标本印章', unit: '枚印章' },
+  ichno_detective:     { name: '远古行为遗迹神探', desc: '收录恐龙足迹行迹、成窝化石蛋、潜穴与磷酸盐粪化石', unit: '件遗迹' },
+  water_to_land:       { name: '登陆先锋与铁甲爬行', desc: '收录基干四足类、离片椎两栖类、古龟鳖与鳄形类标本', unit: '件标本' },
 };
 
 export function localizeTrophyTrack(track: TrophyTrackDef, lang: Lang): { name: string; desc: string; unit: string } {

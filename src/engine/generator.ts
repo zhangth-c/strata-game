@@ -35,6 +35,11 @@ const INTERVAL_MORPH_WEIGHTS: [number, number][][] = INTERVALS.map(iv => {
       else if (mg.code === 'ediacaran') w = 28.0;
       else if (mg.code === 'stromatolite' && iv.startMa >= 635) w = 16.0;
       else if (mg.code === 'plant' && iv.startMa <= 360) w = 3.2;
+      else if (mg.code === 'graptolite' && iv.endMa >= 358) w = 2.6;
+      else if (mg.code === 'conodont_agnatha' && iv.endMa >= 251) w = 2.1;
+      else if (mg.code === 'bryozoa_ssfs' && iv.endMa >= 251) w = 2.0;
+      else if (mg.code === 'ichnofossil') w = 0.45;
+      else if (mg.code === 'fungi_lichen') w = 0.38;
 
       const hasFormation = FORMATIONS.some(f => f.intervalId === iv.id && mg.salinity.includes(f.salinity));
       if (hasFormation) elig.push([w, mi]);

@@ -51,7 +51,21 @@ export type SpriteArchetype =
   | 'tullimonstrum'
   | 'opabinia'
   | 'tiktaalik'
-  | 'helicoprion';
+  | 'helicoprion'
+  | 'graptolite'
+  | 'conodont'
+  | 'agnathan'
+  | 'bryozoan'
+  | 'fungus'
+  | 'amphibian'
+  | 'turtle'
+  | 'croc'
+  | 'ceratopsian'
+  | 'plesiosaur'
+  | 'megatherium'
+  | 'trackway'
+  | 'egg_clutch'
+  | 'coprolite';
 
 export interface IntervalDef {
   id: string;

@@ -28,6 +28,8 @@ export interface TrophySummaryContext {
   crisisVictims: number;
   giants: number;
   longRanging: number;
+  ichnofossils: number;
+  herpetofauna: number;
 }
 
 export interface TrophyTrackDef {
@@ -340,6 +342,22 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
     tiers: t([[1, 0], [5, 1], [15, 2]]),
     evalValue: c => c.state.stats.giftsClaimed,
   },
+  {
+    id: 'ichno_detective',
+    name: 'Paleo-Behavior & Ichnology',
+    desc: 'Catalog fossilized footprint trackways, dinosaur egg clutches, burrows, and coprolites',
+    unit: 'traces',
+    tiers: t([[1, 0], [5, 1], [15, 2], [35, 3]]),
+    evalValue: c => c.ichnofossils,
+  },
+  {
+    id: 'water_to_land',
+    name: 'Tetrapod Shore & Armor',
+    desc: 'Catalog stem-tetrapods, temnospondyl amphibians, turtles, and crocodylomorphs',
+    unit: 'specimens',
+    tiers: t([[1, 0], [5, 1], [15, 2], [40, 3]]),
+    evalValue: c => c.herpetofauna,
+  },
 ];
 
 export function buildTrophyContext(state: GameState): TrophySummaryContext {
@@ -362,6 +380,8 @@ export function buildTrophyContext(state: GameState): TrophySummaryContext {
   let crisisVictims = 0;
   let giants = 0;
   let longRanging = 0;
+  let ichnofossils = 0;
+  let herpetofauna = 0;
 
   for (const c of cards) {
     byTier[c.tier] += 1;
@@ -379,9 +399,11 @@ export function buildTrophyContext(state: GameState): TrophySummaryContext {
     if (c.morphogroup === 'dinosaur' || c.morphogroup === 'avialae') archosaurs += 1;
     if (c.morphogroup === 'synapsid') synapsids += 1;
     if (c.morphogroup === 'plant') plants += 1;
-    if (['radiolarian', 'foram_paleo', 'foram_modern', 'stromatolite'].includes(c.morphogroup)) {
+    if (['radiolarian', 'foram_paleo', 'foram_modern', 'stromatolite', 'conodont_agnatha'].includes(c.morphogroup)) {
       microfossils += 1;
     }
+    if (c.morphogroup === 'ichnofossil') ichnofossils += 1;
+    if (c.morphogroup === 'amphibian' || c.morphogroup === 'turtle_croc') herpetofauna += 1;
     if (c.extinctionFate.startsWith('†')) crisisVictims += 1;
     if ((c.axes[0]?.score ?? 0) >= 100) giants += 1;
     if (c.durationMyr >= 15) longRanging += 1;
@@ -408,6 +430,8 @@ export function buildTrophyContext(state: GameState): TrophySummaryContext {
     crisisVictims,
     giants,
     longRanging,
+    ichnofossils,
+    herpetofauna,
   };
 }
 

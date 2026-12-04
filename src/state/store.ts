@@ -88,10 +88,12 @@ export function todayStamp(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export const MARKET_SLOT_COUNT = 8;
+
 export function rollMarketSlots(): MarketSlot[] {
   const slots: MarketSlot[] = [];
   const usedIds = new Set<string>();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < MARKET_SLOT_COUNT; i++) {
     const shelf = weightedPick(SHELF_WEIGHTS, cryptoUniform);
     const pool = PACKS_BY_SHELF[shelf].filter(k => k.id !== 'talus' && !usedIds.has(k.id));
     const chosen = pool.length > 0
@@ -118,6 +120,7 @@ export function createInitialState(): GameState {
       'amber:2': 1,
       'burgess:2': 1,
       'trilobites:3': 1,
+      'ichnoPack:3': 1,
     },
     selectedPackKey: 'talus:1',
     collected: [],
@@ -403,7 +406,7 @@ export function toggleFavoriteSpecimen(state: GameState, key: string): boolean {
 
 export function refreshMarketIfNeeded(state: GameState, nowMs = Date.now()): boolean {
   const epoch = Math.floor(nowMs / MARKET_REFRESH_MS);
-  if (state.market.slotEpoch !== epoch || state.market.slots.length !== 6) {
+  if (state.market.slotEpoch !== epoch || state.market.slots.length !== MARKET_SLOT_COUNT) {
     state.market.slotEpoch = epoch;
     state.market.slots = rollMarketSlots();
     return true;

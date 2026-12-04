@@ -428,7 +428,7 @@ export const SUBCLADES: SubcladeDef[] = [
     stems: [['pterygius', 'm'], ['delphis', 'm'], ['nectes', 'm']],
   },
   {
-    id: 'mrep_ples', morphogroup: 'marine_reptile', fadMa: 215, ladMa: 66.0,
+    id: 'mrep_ples', morphogroup: 'marine_reptile', fadMa: 215, ladMa: 66.0, artOverride: 'plesiosaur',
     breadcrumbEn: 'Chordata · Reptilia · Plesiosauria · Elasmosauridae',
     breadcrumbZh: '脊索动物门 · 爬行纲 · 蛇颈龙目 · 薄板龙科', commonZh: '四鳍蛇颈龙类',
     prefixes: ['Thalasso', 'Elasmo', 'Crypto', 'Styxo', ' Muraeno', ' Hydrothero'],
@@ -471,6 +471,27 @@ export const SUBCLADES: SubcladeDef[] = [
     prefixes: ['Rhampho', 'Ornitho', 'Tapejaro', 'Azhdarcho', ' Anhanguer', ' Nycto'],
     stems: [['dactylus', 'm'], ['draco', 'm'], ['ptera', 'f']],
   },
+  {
+    id: 'din_cera', morphogroup: 'dinosaur', fadMa: 160, ladMa: 66.0, artOverride: 'ceratopsian',
+    breadcrumbEn: 'Chordata · Reptilia · Ornithischia · Ceratopsidae',
+    breadcrumbZh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 角龙科', commonZh: '饰头盾颈角龙类',
+    prefixes: ['Chasmo', 'Centro', 'Pachyrhino', ' Torosaur', ' Pentacerat', ' Nasuto'],
+    stems: [['ceratops', 'm'], ['rhinus', 'm'], ['frons', 'f']],
+  },
+  {
+    id: 'din_steg', morphogroup: 'dinosaur', fadMa: 175, ladMa: 100.0, artOverride: 'ceratopsian',
+    breadcrumbEn: 'Chordata · Reptilia · Ornithischia · Stegosauridae',
+    breadcrumbZh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 剑龙科', commonZh: '背板尾刺剑龙类',
+    prefixes: ['Kentro', 'Huayango', 'Dacentrur', 'Hespero', 'Tuojiango', 'Wuerho'],
+    stems: [['plax', 'f'], ['centron', 'n'], ['scuta', 'f']],
+  },
+  {
+    id: 'din_anky', morphogroup: 'dinosaur', fadMa: 168, ladMa: 66.0, artOverride: 'ceratopsian',
+    breadcrumbEn: 'Chordata · Reptilia · Ornithischia · Ankylosauridae',
+    breadcrumbZh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 甲龙科', commonZh: '重甲尾锤甲龙类',
+    prefixes: ['Pinaco', 'Saichanio', 'Tarchio', ' Sauropelto', ' Edmontonio', 'Gastonio'],
+    stems: [['pelta', 'f'], ['scuta', 'f'], ['thorax', 'm']],
+  },
 
   // 26. avialae
   {
@@ -486,6 +507,13 @@ export const SUBCLADES: SubcladeDef[] = [
     breadcrumbZh: '脊索动物门 · 鸟纲 · 伪齿鸟目 · 伪齿鸟科', commonZh: '伪齿鸟类今鸟',
     prefixes: ['Pelago', 'Palaeo', 'Limno', 'Litho', ' Teratorn', ' Presby'],
     stems: [['ornis', 'm'], ['avis', 'f'], ['nisus', 'm']],
+  },
+  {
+    id: 'avi_phor', morphogroup: 'avialae', fadMa: 62.0, ladMa: 0, artOverride: 'theropod',
+    breadcrumbEn: 'Chordata · Aves · Cariamiformes · Phorusrhacidae',
+    breadcrumbZh: '脊索动物门 · 鸟纲 · 叫鹤目 · 骇鸟科', commonZh: '南美巨喙骇鸟类',
+    prefixes: ['Bronto', 'Patago', 'Devincenzo', 'Andalgalo', 'Psiloptero', 'Titanis'],
+    stems: [['rhamphus', 'm'], ['ornis', 'm'], ['avis', 'f']],
   },
 
   // 27. synapsid
@@ -523,6 +551,27 @@ export const SUBCLADES: SubcladeDef[] = [
     breadcrumbZh: '脊索动物门 · 哺乳纲 · 奇蹄目 · 雷兽科', commonZh: '雷兽科有蹄植食兽',
     prefixes: ['Megacero', 'Chalico', 'Palaeosy', 'Corypho', ' Anthracother', ' Uintather'],
     stems: [['therium', 'n'], ['lophus', 'm'], ['ops', 'm']],
+  },
+  {
+    id: 'syn_xena', morphogroup: 'synapsid', fadMa: 58.0, ladMa: 0, artOverride: 'megatherium',
+    breadcrumbEn: 'Chordata · Mammalia · Pilosa · Megatheriidae',
+    breadcrumbZh: '脊索动物门 · 哺乳纲 · 披毛目 · 大地懒科', commonZh: '南美地懒与雕齿兽类',
+    prefixes: ['Mylodonto', 'Scelidother', 'Eremother', 'Panochtho', 'Hoplophoro', 'Nothro'],
+    stems: [['therium', 'n'], ['unguis', 'm'], ['plax', 'f']],
+  },
+  {
+    id: 'syn_ceta', morphogroup: 'synapsid', fadMa: 53.0, ladMa: 0, artOverride: 'ichthyosaur',
+    breadcrumbEn: 'Chordata · Mammalia · Cetartiodactyla · Basilosauridae',
+    breadcrumbZh: '脊索动物门 · 哺乳纲 · 鲸偶蹄目 · 龙王鲸科', commonZh: '古鲸类海生哺乳兽',
+    prefixes: ['Dorudonto', 'Protoceto', 'Zygorhizo', ' Cynthiaceto', ' Remingtono', 'Squalodonto'],
+    stems: [['cetus', 'm'], ['delphis', 'm'], ['odon', 'm']],
+  },
+  {
+    id: 'syn_prim', morphogroup: 'synapsid', fadMa: 65.0, ladMa: 0,
+    breadcrumbEn: 'Chordata · Mammalia · Primates · Adapidae',
+    breadcrumbZh: '脊索动物门 · 哺乳纲 · 灵长目 · 兔猴科', commonZh: '古树栖灵长类',
+    prefixes: ['Notharcto', 'Plesiadapo', 'Sivaladapo', 'Dryopitheco', 'Proconsulo', 'Omomyo'],
+    stems: [['pithecus', 'm'], ['lemur', 'm'], ['archus', 'm']],
   },
 
   // 28. plant — Strictly separated paleobotanical classes & etymological stems!
@@ -575,6 +624,174 @@ export const SUBCLADES: SubcladeDef[] = [
     prefixes: ['Crednero', 'Platano', ' Daphno', 'Cinnamomo', ' Fagop', ' Sapindo'],
     stems: [['folia', 'f'], ['carpus', 'm'], ['anthium', 'n']],
   },
+
+  // 29. graptolite
+  {
+    id: 'grp_dend', morphogroup: 'graptolite', fadMa: 505, ladMa: 315, artOverride: 'graptolite',
+    breadcrumbEn: 'Hemichordata · Pterobranchia · Dendroidea · Dendrograptidae',
+    breadcrumbZh: '半索动物门 · 羽鳃纲 · 树形笔石目 · 树笔石科', commonZh: '底栖网状树形笔石',
+    prefixes: ['Dictyonemo', 'Callograp', 'Desmograp', 'Ptilograp', 'Acanthograp', 'Thallograp'],
+    stems: [['graptus', 'm'], ['cladia', 'f'], ['theca', 'f']],
+  },
+  {
+    id: 'grp_grap', morphogroup: 'graptolite', fadMa: 488, ladMa: 390, artOverride: 'graptolite',
+    breadcrumbEn: 'Hemichordata · Pterobranchia · Graptoloidea · Didymograptidae',
+    breadcrumbZh: '半索动物门 · 羽鳃纲 · 正笔石目 · 对笔石科', commonZh: '浮游音叉正笔石',
+    prefixes: ['Tetragrap', 'Phyllograp', 'Climaco', 'Orthograp', 'Dicellograp', 'Nemagrap'],
+    stems: [['graptus', 'm'], ['rhabdus', 'm'], ['nema', 'n']],
+  },
+  {
+    id: 'grp_mono', morphogroup: 'graptolite', fadMa: 444, ladMa: 395, artOverride: 'graptolite',
+    breadcrumbEn: 'Hemichordata · Pterobranchia · Graptoloidea · Monograptidae',
+    breadcrumbZh: '半索动物门 · 羽鳃纲 · 正笔石目 · 单笔石科', commonZh: '螺旋单列笔石',
+    prefixes: ['Spirograp', 'Cyrtograp', 'Pristiograp', 'Saetograp', 'Bohemograp', 'Rastrito'],
+    stems: [['graptus', 'm'], ['spira', 'f'], ['theca', 'f']],
+  },
+
+  // 30. conodont_agnatha
+  {
+    id: 'con_ozar', morphogroup: 'conodont_agnatha', fadMa: 525, ladMa: 201.4, artOverride: 'conodont',
+    breadcrumbEn: 'Chordata · Conodonta · Ozarkodinida · Gondolellidae',
+    breadcrumbZh: '脊索动物门 · 牙形石纲 · 奥扎克刺目 · 舟牙形石科', commonZh: '梳齿牙形石动物',
+    prefixes: ['Ozarko', 'Hindeo', 'Gondolello', 'Polygnatho', 'Idiognatho', 'Palmatolepo'],
+    stems: [['gnathus', 'm'], ['odus', 'm'], ['prion', 'm']],
+  },
+  {
+    id: 'agn_arand', morphogroup: 'conodont_agnatha', fadMa: 488, ladMa: 372, artOverride: 'agnathan',
+    breadcrumbEn: 'Chordata · Pteraspidomorphi · Arandaspidida · Arandaspididae',
+    breadcrumbZh: '脊索动物门 · 鳍甲鱼纲 · 阿兰达鱼目 · 阿兰达鱼科', commonZh: '奥陶纪无颌甲胄鱼',
+    prefixes: ['Arando', 'Astraspido', 'Pteraspido', 'Doryaspido', 'Cyathaspido', 'Poraspido'],
+    stems: [['aspis', 'f'], ['scutum', 'n'], ['thorax', 'm']],
+  },
+  {
+    id: 'agn_oste', morphogroup: 'conodont_agnatha', fadMa: 435, ladMa: 358.9, artOverride: 'agnathan',
+    breadcrumbEn: 'Chordata · Osteostraci · Cephalaspidiformes · Cephalaspididae',
+    breadcrumbZh: '脊索动物门 · 骨甲鱼纲 · 头甲鱼目 · 头甲鱼科', commonZh: '新月头盾骨甲鱼',
+    prefixes: ['Hemicyclas', 'Zenaspido', 'kiaeraspido', 'Bennevias', 'Galeaspido', 'Polybranchias'],
+    stems: [['aspis', 'f'], ['cephalus', 'm'], ['cornu', 'n']],
+  },
+
+  // 31. bryozoa_ssfs
+  {
+    id: 'bry_ssfs', morphogroup: 'bryozoa_ssfs', fadMa: 550, ladMa: 485, artOverride: 'bryozoan',
+    breadcrumbEn: 'Lophotrochozoa · Hyolitha · Hyolithida · Hyolithidae',
+    breadcrumbZh: '冠轮动物超门 · 软舌螺纲 · 软舌螺目 · 软舌螺科', commonZh: '早期小壳与软舌螺',
+    prefixes: ['Orthotheco', 'Circotheco', 'Anabarito', 'Halkierio', 'Tommotio', 'Conotheco'],
+    stems: [['theca', 'f'], ['conus', 'm'], ['tubulus', 'm']],
+  },
+  {
+    id: 'bry_fene', morphogroup: 'bryozoa_ssfs', fadMa: 485, ladMa: 251.9, artOverride: 'bryozoan',
+    breadcrumbEn: 'Bryozoa · Stenolaemata · Fenestrida · Fenestellidae',
+    breadcrumbZh: '苔藓动物门 · 狭唇纲 · 窗格苔藓虫目 · 窗格苔藓虫科', commonZh: '螺旋窗格苔藓虫',
+    prefixes: ['Polyporo', 'Hemitrypo', 'Septoporo', 'Levifenestro', 'acanthoclad', 'Pennirete'],
+    stems: [['pora', 'f'], ['rete', 'n'], ['frons', 'f']],
+  },
+  {
+    id: 'bry_trep', morphogroup: 'bryozoa_ssfs', fadMa: 485, ladMa: 150, artOverride: 'bryozoan',
+    breadcrumbEn: 'Bryozoa · Stenolaemata · Trepostomatida · Monticuliporidae',
+    breadcrumbZh: '苔藓动物门 · 狭唇纲 · 变口目 · 丘孔苔藓虫科', commonZh: '枝状变口苔藓虫',
+    prefixes: ['Monticulo', 'Prasoporo', 'Halloporo', 'Stenoporo', ' Batostomo', ' Dekayio'],
+    stems: [['pora', 'f'], ['bryon', 'n'], ['ramus', 'm']],
+  },
+  {
+    id: 'bry_chei', morphogroup: 'bryozoa_ssfs', fadMa: 160, ladMa: 0, artOverride: 'bryozoan',
+    breadcrumbEn: 'Bryozoa · Gymnolaemata · Cheilostomatida · Membraniporidae',
+    breadcrumbZh: '苔藓动物门 · 裸唇纲 · 唇口目 · 膜孔苔藓虫科', commonZh: '钙质唇口苔藓虫',
+    prefixes: ['Membrani', 'Lunulito', 'Onychocello', 'Cheiloporo', 'Escharo', 'Cellario'],
+    stems: [['pora', 'f'], ['cella', 'f'], ['reticulum', 'n']],
+  },
+
+  // 32. fungi_lichen
+  {
+    id: 'fun_prot', morphogroup: 'fungi_lichen', fadMa: 435, ladMa: 358, artOverride: 'fungus',
+    breadcrumbEn: 'Fungi · Pezizomycotina · Prototaxitales · Prototaxitaceae',
+    breadcrumbZh: '真菌界 · 盘菌亚门 · 原杉菌目 · 原杉菌科', commonZh: '巨柱原杉菌类',
+    prefixes: ['Nematophyto', 'Pachytheco', 'Spongiophyto', 'Orestovio', 'Palaeomyco', ' Tortotubo'],
+    stems: [['myces', 'm'], ['thallus', 'm'], ['truncus', 'm']],
+  },
+  {
+    id: 'fun_agar', morphogroup: 'fungi_lichen', fadMa: 358, ladMa: 0, artOverride: 'fungus',
+    breadcrumbEn: 'Fungi · Agaricomycetes · Agaricales · Agaricaceae',
+    breadcrumbZh: '真菌界 · 伞菌纲 · 伞菌目 · 蘑菇科', commonZh: '古伞菌与琥珀真菌',
+    prefixes: ['Palaeoagar', 'Archaeomaras', 'Gondwanagar', 'Succinomyco', 'Cretamyco', 'Xylomyco'],
+    stems: [['myces', 'm'], ['agaricus', 'm'], ['pileus', 'm']],
+  },
+
+  // 33. amphibian
+  {
+    id: 'amp_icht', morphogroup: 'amphibian', fadMa: 380, ladMa: 325, artOverride: 'amphibian',
+    breadcrumbEn: 'Chordata · Stegocephalia · Ichthyostegalia · Ichthyostegidae',
+    breadcrumbZh: '脊索动物门 · 坚头类 · 鱼石螈目 · 鱼石螈科', commonZh: '登陆基干四足动物',
+    prefixes: ['Ventastego', 'Tulerpeto', 'Pederpo', 'Whatcheerio', 'Crassigyrino', 'Bapheto'],
+    stems: [['stega', 'f'], ['erpeton', 'n'], ['gyrinus', 'm']],
+  },
+  {
+    id: 'amp_temn', morphogroup: 'amphibian', fadMa: 335, ladMa: 115, artOverride: 'amphibian',
+    breadcrumbEn: 'Chordata · Amphibia · Temnospondyli · Eryopidae',
+    breadcrumbZh: '脊索动物门 · 两栖纲 · 离片椎目 · 引螈科', commonZh: '巨颅离片椎两栖类',
+    prefixes: ['Mastodonto', 'Metoposaur', 'Cycloto', 'Archegosaur', ' Platyopo', ' Koolasucho'],
+    stems: [['cephalus', 'm'], ['batrachus', 'm'], ['ops', 'm']],
+  },
+  {
+    id: 'amp_lepo', morphogroup: 'amphibian', fadMa: 340, ladMa: 252, artOverride: 'amphibian',
+    breadcrumbEn: 'Chordata · Amphibia · Lepospondyli · Keraterpetontidae',
+    breadcrumbZh: '脊索动物门 · 两栖纲 · 壳椎亚纲 · 角螈科', commonZh: '回旋镖头壳椎两栖类',
+    prefixes: ['Keraterpeto', 'Dicerato', 'Urocordylo', 'Pantylo', 'Microbrach', 'Sauropleuro'],
+    stems: [['caulus', 'm'], ['ceras', 'n'], ['nectes', 'm']],
+  },
+  {
+    id: 'amp_liss', morphogroup: 'amphibian', fadMa: 200, ladMa: 0, artOverride: 'amphibian',
+    breadcrumbEn: 'Chordata · Amphibia · Anura · Palaeobatrachidae',
+    breadcrumbZh: '脊索动物门 · 两栖纲 · 无尾目 · 古蛙科', commonZh: '中新生代滑体两栖类',
+    prefixes: ['Palaeobatrach', 'Liaobatrach', 'Karaur', 'Eodiscoglosso', ' Protopelo', 'Andriaso'],
+    stems: [['batrachus', 'm'], ['rana', 'f'], ['salamandra', 'f']],
+  },
+
+  // 34. turtle_croc
+  {
+    id: 'tcr_test', morphogroup: 'turtle_croc', fadMa: 230, ladMa: 0, artOverride: 'turtle',
+    breadcrumbEn: 'Chordata · Reptilia · Testudines · Protostegidae',
+    breadcrumbZh: '脊索动物门 · 爬行纲 · 龟鳖目 · 原盖龟科', commonZh: '骨甲海龟与古龟鳖',
+    prefixes: ['Progano', 'Protostego', 'Toxochelyo', 'Santanachelyo', 'Meiolanio', 'Carbonemyo'],
+    stems: [['chelys', 'f'], ['emys', 'f'], ['testudo', 'f']],
+  },
+  {
+    id: 'tcr_croc', morphogroup: 'turtle_croc', fadMa: 235, ladMa: 0, artOverride: 'croc',
+    breadcrumbEn: 'Chordata · Reptilia · Crocodylomorpha · Alligatoridae',
+    breadcrumbZh: '脊索动物门 · 爬行纲 · 鳄形超目 · 短吻鳄科', commonZh: '骨板披甲鳄形类',
+    prefixes: ['Metriorhyncho', 'Teleosaur', 'Goniopholo', 'Baurusucho', 'Purussaur', 'dyrosaur'],
+    stems: [['suchus', 'm'], ['champsa', 'f'], ['rhynchus', 'm']],
+  },
+
+  // 35. ichnofossil
+  {
+    id: 'ich_burr', morphogroup: 'ichnofossil', fadMa: 560, ladMa: 0, artOverride: 'coprolite',
+    breadcrumbEn: 'Ichnofossilia · Repichnia · Cruzianida · Cruzianidae',
+    breadcrumbZh: '遗迹化石界 · 爬行觅食迹纲 · 十字迹目 · 十字迹科', commonZh: '海底潜穴与觅食迹',
+    prefixes: ['Thalassino', 'Chondrito', 'Nereito', 'Diplocrater', 'Rhizocorall', 'Helmintho'],
+    stems: [['ichnus', 'm'], ['spreites', 'm'], ['gyrus', 'm']],
+  },
+  {
+    id: 'ich_trac', morphogroup: 'ichnofossil', fadMa: 395, ladMa: 0, artOverride: 'trackway',
+    breadcrumbEn: 'Ichnofossilia · Vertebrataichnia · Grallatorida · Grallatoridae',
+    breadcrumbZh: '遗迹化石界 · 脊椎动物足迹纲 · 跷脚龙足迹目 · 跷脚龙足迹科', commonZh: '四足与恐龙行迹板',
+    prefixes: ['Eubronto', 'Anomoepo', 'Otozoo', 'Brontopo', 'Caririchno', 'Batrachichno'],
+    stems: [['pus', 'm'], ['ichnium', 'n'], ['podus', 'm']],
+  },
+  {
+    id: 'ich_eggs', morphogroup: 'ichnofossil', fadMa: 225, ladMa: 0, artOverride: 'egg_clutch',
+    breadcrumbEn: 'Ichnofossilia · Ootaxa · Elongatoolithida · Elongatoolithidae',
+    breadcrumbZh: '遗迹化石界 · 化石蛋分类群 · 长形蛋目 · 长形蛋科', commonZh: '恐龙蛋窝与胚胎印记',
+    prefixes: ['Prismatool', 'Spherool', 'Faveolool', 'Ovalool', 'Dendrool', ' Megalool'],
+    stems: [['oolithus', 'm'], ['ovum', 'n'], ['testa', 'f']],
+  },
+  {
+    id: 'ich_copr', morphogroup: 'ichnofossil', fadMa: 515, ladMa: 0, artOverride: 'coprolite',
+    breadcrumbEn: 'Ichnofossilia · Bromalites · Coprolithida · Spiracoprolithidae',
+    breadcrumbZh: '遗迹化石界 · 消化遗迹纲 · 粪化石目 · 螺旋粪化石科', commonZh: '磷酸盐螺旋粪化石',
+    prefixes: ['Spiracopro', 'Osteocopro', 'Ichthyocopro', 'enterospir', 'Phosphocopro', 'Bromalito'],
+    stems: [['coprus', 'm'], ['bolus', 'm'], ['spira', 'f']],
+  },
 ];
 
 // Exact slash-free taxonomic breadcrumbs for all 44 Curated PBDB Holotype Species
@@ -623,6 +840,64 @@ export const CURATED_TAXONOMY: Record<number, { en: string; zh: string }> = {
   4991409928: { en: 'Brachiopoda · Lingulata · Lingulida · Lingulidae', zh: '腕足动物门 · 舌形贝纲 · 舌形贝目 · 舌形贝科' },
   4995102884: { en: 'Tracheophyta · Ginkgoopsida · Ginkgoales · Ginkgoaceae', zh: '维管植物门 · 银杏纲 · 银杏目 · 银杏科' },
   4998771002: { en: 'Chordata · Sarcopterygii · Coelacanthiformes · Latimeriidae', zh: '脊索动物门 · 肉鳍鱼纲 · 腔棘鱼目 · 矛尾鱼科' },
+
+  // 56 Expanded Iconic PBDB Holotypes (Total = 100)
+  118304501:  { en: 'Rhodophyta · Bangiophyceae · Bangiales · Bangiaceae', zh: '红藻门 · 红毛菜纲 · 红毛菜目 · 红毛菜科' },
+  194610208:  { en: 'Cnidaria · Incertae · Cloudinida · Cloudinidae', zh: '刺胞动物支系 · 分类未定纲 · 克劳德管目 · 克劳德管科' },
+  197208415:  { en: 'Mollusca · Kimberellomorpha · Kimberellida · Kimberellidae', zh: '软体动物支系 · 金伯拉虫纲 · 金伯拉虫目 · 金伯拉虫科' },
+  218405119:  { en: 'Chordata · Cephalochordata · Pikaiida · Pikaiidae', zh: '脊索动物门 · 头索纲 · 皮卡虫目 · 皮卡虫科' },
+  229770314:  { en: 'Lophotrochozoa · Halwaxiida · Wiwaxiida · Wiwaxiidae', zh: '冠轮动物超门 · 哈尔瓦西虫纲 · 威瓦西虫目 · 威瓦西虫科' },
+  236912608:  { en: 'Arthropoda · Marrellomorpha · Marrellida · Marrellidae', zh: '节肢动物门 · 马尔拉虫纲 · 马尔拉虫目 · 马尔拉虫科' },
+  274510822:  { en: 'Chordata · Myllokunmingiida · Haikouichthyiformes · Myllokunmingiidae', zh: '脊索动物门 · 昆明鱼纲 · 海口鱼目 · 昆明鱼科' },
+  384120509:  { en: 'Chordata · Pteraspidomorphi · Arandaspidida · Arandaspididae', zh: '脊索动物门 · 鳍甲鱼纲 · 阿兰达鱼目 · 阿兰达鱼科' },
+  398441206:  { en: 'Panarthropoda · Dinocaridida · Radiodonta · Hurdiidae', zh: '泛节肢动物超门 · 恐虾纲 · 放射齿目 · 赫德虾科' },
+  425809311:  { en: 'Hemichordata · Pterobranchia · Graptoloidea · Didymograptidae', zh: '半索动物门 · 羽鳃纲 · 正笔石目 · 对笔石科' },
+  436915704:  { en: 'Chordata · Conodonta · Prioniodontida · Balognathidae', zh: '脊索动物门 · 牙形石纲 · 锯齿牙形石目 · 巴洛牙形石科' },
+  462108933:  { en: 'Ichnofossilia · Repichnia · Cruzianida · Cruzianidae', zh: '遗迹化石界 · 爬行觅食迹纲 · 十字迹目 · 十字迹科' },
+  588304112:  { en: 'Hemichordata · Pterobranchia · Graptoloidea · Monograptidae', zh: '半索动物门 · 羽鳃纲 · 正笔石目 · 单笔石科' },
+  604719508:  { en: 'Chordata · Osteostraci · Cephalaspidiformes · Cephalaspididae', zh: '脊索动物门 · 骨甲鱼纲 · 头甲鱼目 · 头甲鱼科' },
+  638905217:  { en: 'Fungi · Pezizomycotina · Prototaxitales · Prototaxitaceae', zh: '真菌界 · 盘菌亚门 · 原杉菌目 · 原杉菌科' },
+  654218803:  { en: 'Tracheophyta · Rhyniopsida · Rhyniales · Rhyniaceae', zh: '维管植物门 · 莱尼蕨纲 · 莱尼蕨目 · 莱尼蕨科' },
+  758402916:  { en: 'Chordata · Stegocephalia · Ichthyostegalia · Acanthostegidae', zh: '脊索动物门 · 坚头类 · 鱼石螈目 · 棘螈科' },
+  772615409:  { en: 'Chordata · Stegocephalia · Ichthyostegalia · Ichthyostegidae', zh: '脊索动物门 · 坚头类 · 鱼石螈目 · 鱼石螈科' },
+  894112605:  { en: 'Bryozoa · Stenolaemata · Fenestrida · Fenestellidae', zh: '苔藓动物门 · 狭唇纲 · 窗格苔藓虫目 · 窗格苔藓虫科' },
+  928507319:  { en: 'Tracheophyta · Sphenopsida · Equisetales · Calamitaceae', zh: '维管植物门 · 楔叶纲 · 木贼目 · 芦木科' },
+  1142608511: { en: 'Chordata · Amphibia · Temnospondyli · Eryopidae', zh: '脊索动物门 · 两栖纲 · 离片椎目 · 引螈科' },
+  1168903214: { en: 'Chordata · Amphibia · Lepospondyli · Keraterpetontidae', zh: '脊索动物门 · 两栖纲 · 壳椎亚纲 · 角螈科' },
+  1188415907: { en: 'Chordata · Therapsida · Gorgonopsia · Gorgonopsidae', zh: '脊索动物门 · 兽孔纲 · 丽齿兽目 · 丽齿兽科' },
+  1334209615: { en: 'Ichnofossilia · Vertebrataichnia · Chirotheriida · Chirotheriidae', zh: '遗迹化石界 · 脊椎动物足迹纲 · 手兽足迹目 · 手兽足迹科' },
+  1378514802: { en: 'Chordata · Reptilia · Testudines · Odontochelyidae', zh: '脊索动物门 · 爬行纲 · 龟鳖目 · 齿龟科' },
+  1422806319: { en: 'Chordata · Reptilia · Ichthyosauria · Shonisauridae', zh: '脊索动物门 · 爬行纲 · 鱼龙目 · 秀尼鱼龙科' },
+  1489112704: { en: 'Chordata · Reptilia · Theropoda · Coelophysidae', zh: '脊索动物门 · 蜥形纲 · 兽脚亚目 · 腔骨龙科' },
+  1542908116: { en: 'Chordata · Mammalia · Morganucodonta · Morganucodontidae', zh: '脊索动物门 · 哺乳形类 · 摩根兽目 · 摩根兽科' },
+  1634712508: { en: 'Echinodermata · Crinoidea · Isocrinida · Pentacrinitidae', zh: '棘皮动物门 · 海百合纲 · 等节海百合目 · 五角海百合科' },
+  1662305914: { en: 'Chordata · Reptilia · Plesiosauria · Pliosauridae', zh: '脊索动物门 · 爬行纲 · 蛇颈龙目 · 上龙科' },
+  1754819203: { en: 'Chordata · Reptilia · Ornithischia · Stegosauridae', zh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 剑龙科' },
+  1792406811: { en: 'Chordata · Reptilia · Sauropoda · Diplodocidae', zh: '脊索动物门 · 蜥形纲 · 蜥脚亚目 · 梁龙科' },
+  1845610329: { en: 'Chordata · Reptilia · Pterosauria · Rhamphorhynchidae', zh: '脊索动物门 · 蜥形纲 · 翼龙目 · 喙嘴翼龙科' },
+  2078314605: { en: 'Chordata · Reptilia · Theropoda · Compsognathidae', zh: '脊索动物门 · 蜥形纲 · 兽脚亚目 · 美颌龙科' },
+  2128905418: { en: 'Chordata · Aves · Confuciusornithiformes · Confuciusornithidae', zh: '脊索动物门 · 鸟纲 · 孔子鸟目 · 孔子鸟科' },
+  2156412709: { en: 'Chordata · Mammalia · Eutriconodonta · Gobiconodontidae', zh: '脊索动物门 · 哺乳纲 · 真三尖齿兽目 · 戈壁尖齿兽科' },
+  2184709312: { en: 'Tracheophyta · Magnoliopsida · Archaefructales · Archaefructaceae', zh: '维管植物门 · 木兰纲 · 古果目 · 古果科' },
+  2219504816: { en: 'Chordata · Reptilia · Ornithischia · Nodosauridae', zh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 结节龙科' },
+  2364118507: { en: 'Mollusca · Cephalopoda · Ammonitida · Nostoceratidae', zh: '软体动物门 · 头足纲 · 真菊石目 · 念珠菊石科' },
+  2458302914: { en: 'Chordata · Reptilia · Plesiosauria · Elasmosauridae', zh: '脊索动物门 · 爬行纲 · 蛇颈龙目 · 薄板龙科' },
+  2492715603: { en: 'Chordata · Reptilia · Testudines · Protostegidae', zh: '脊索动物门 · 爬行纲 · 龟鳖目 · 原盖龟科' },
+  2548906118: { en: 'Chordata · Reptilia · Crocodylomorpha · Alligatoridae', zh: '脊索动物门 · 爬行纲 · 鳄形超目 · 短吻鳄科' },
+  2584211709: { en: 'Chordata · Reptilia · Ornithischia · Hadrosauridae', zh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 鸭嘴龙科' },
+  2624809415: { en: 'Ichnofossilia · Ootaxa · Elongatoolithida · Oviraptoridae', zh: '遗迹与古行为界 · 孵卵恐龙蛋窝 · 长形蛋目 · 窃蛋龙科' },
+  2658114902: { en: 'Chordata · Reptilia · Theropoda · Therizinosauridae', zh: '脊索动物门 · 蜥形纲 · 兽脚亚目 · 镰刀龙科' },
+  2724508316: { en: 'Chordata · Reptilia · Squamata · Mosasauridae', zh: '脊索动物门 · 爬行纲 · 有鳞目 · 沧龙科' },
+  2752903611: { en: 'Chordata · Reptilia · Ornithischia · Ceratopsidae', zh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 角龙科' },
+  2771408219: { en: 'Chordata · Reptilia · Ornithischia · Ankylosauridae', zh: '脊索动物门 · 蜥形纲 · 鸟臀目 · 甲龙科' },
+  3245809114: { en: 'Chordata · Mammalia · Primates · Adapidae', zh: '脊索动物门 · 哺乳纲 · 灵长目 · 兔猴科' },
+  3518402709: { en: 'Chordata · Mammalia · Cetartiodactyla · Basilosauridae', zh: '脊索动物门 · 哺乳纲 · 鲸偶蹄目 · 龙王鲸科' },
+  3684915302: { en: 'Chordata · Mammalia · Cetartiodactyla · Andrewsarchidae', zh: '脊索动物门 · 哺乳纲 · 鲸偶蹄目 · 安氏兽科' },
+  4285604811: { en: 'Chordata · Aves · Cariamiformes · Phorusrhacidae', zh: '脊索动物门 · 鸟纲 · 叫鹤目 · 骇鸟科' },
+  4692318504: { en: 'Chordata · Mammalia · Primates · Hominidae', zh: '脊索动物门 · 哺乳纲 · 灵长目 · 人科' },
+  4784509216: { en: 'Chordata · Mammalia · Pilosa · Megatheriidae', zh: '脊索动物门 · 哺乳纲 · 披毛目 · 大地懒科' },
+  4832107609: { en: 'Chordata · Mammalia · Cingulata · Chlamyphoridae', zh: '脊索动物门 · 哺乳纲 · 带甲目 · 倭犰狳科' },
+  4993804117: { en: 'Tracheophyta · Pinopsida · Pinales · Cupressaceae', zh: '维管植物门 · 松柏纲 · 松柏目 · 柏科' },
 };
 
 // Context-gated Latin species epithets: [masculine, feminine, neuter]

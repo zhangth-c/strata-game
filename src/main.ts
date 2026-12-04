@@ -1444,7 +1444,11 @@ function renderMarketView(main: HTMLElement): void {
 
     <section class="px-box" style="padding:14px;">
       <div class="section-head">
-        <span class="section-title">${zh ? '全球露头轮换层位（6 处免费采集）' : 'Global Outcrop Horizon (6 Free Picks)'}</span>
+        <span class="section-title">${
+          zh
+            ? `全球露头轮换层位（${state.market.slots.length} 处免费采集）`
+            : `Global Outcrop Horizon (${state.market.slots.length} Free Picks)`
+        }</span>
         <span style="font-size:13px; font-weight:700; color:var(--brass);" data-role="rot-timer">${
           zh ? `下次轮换：${formatDurationClock(nextRefreshMs)}` : `Next rotation in ${formatDurationClock(nextRefreshMs)}`
         }</span>

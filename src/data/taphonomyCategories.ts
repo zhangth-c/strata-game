@@ -18,7 +18,8 @@ export type MaterialCategoryId =
   | 'articulated_skeleton'
   | 'intact_shell_skull'
   | 'isolated_bone_valve'
-  | 'teeth_spines_micro';
+  | 'teeth_spines_micro'
+  | 'trace_egg_coprolite';
 
 export interface PropertyCategoryMeta<T extends string = string> {
   id: T;
@@ -182,13 +183,13 @@ export const SKELETAL_PHASE_CATEGORIES: readonly PropertyCategoryMeta<SkeletalCa
   {
     id: 'chitin',
     icon: '🦂',
-    nameEn: 'Chitinous & Sclerotized Arthropod Cuticle',
-    nameZh: '几丁质与硬化节肢角质外骨骼相',
-    shortEn: 'Chitin / Cuticle',
-    shortZh: '几丁质角质外骨骼',
-    descEn: 'Cross-linked polysaccharide-protein exoskeletons of insects, eurypterids, radiodonts, and crustaceans.',
-    descZh: '昆虫翅膜、板足鲎海蝎、奇虾与虾蟹类的交联几丁质及弱钙化角质表皮。',
-    searchKeywords: 'chitin chitinous sclerotized tergite arthropod cuticle 几丁质 甲壳素 角质 外骨骼 背甲 翅脉',
+    nameEn: 'Chitinous, Collagenous & Hyphal Cuticle',
+    nameZh: '几丁质、笔石胶原周皮与真菌菌丝壁相',
+    shortEn: 'Chitin / Collagen / Hyphae',
+    shortZh: '几丁质 / 笔石周皮 / 菌丝',
+    descEn: 'Cross-linked arthropod exoskeletons, fungal chitin-glucan cell walls, and graptolite peridermal collagen.',
+    descZh: '昆虫与海蝎几丁质外骨骼、真菌几丁质–葡聚糖菌丝壁，以及笔石半索胶原周皮。',
+    searchKeywords: 'chitin chitinous sclerotized tergite arthropod cuticle hyphal glucan peridermal collagen graptolite 几丁质 甲壳素 角质 外骨骼 背甲 翅脉 菌丝 真菌 胶原 笔石周皮',
   },
   {
     id: 'phytorganic',
@@ -281,6 +282,17 @@ export const MATERIAL_CATEGORIES: readonly PropertyCategoryMeta<MaterialCategory
     descZh: '脱落鲨齿与兽脚类锯齿冠、多尖臼齿、海胆棘刺、海百合茎板、箭石鞘、孢粉与微体残片。',
     searchKeywords: 'tooth teeth crown molar spine columnal rostrum aptychus spore grain shard fragment 牙齿 齿冠 臼齿 棘刺 壳刺 茎板 箭石 孢粉 骨针 残片 微体',
   },
+  {
+    id: 'trace_egg_coprolite',
+    icon: '👣',
+    nameEn: 'Trace Trackways, Fossil Egg Clutches & Bromalites',
+    nameZh: '遗迹足迹行迹、化石蛋窝与螺旋粪化石',
+    shortEn: 'Trackways / Eggs / Coprolites',
+    shortZh: '足迹 / 恐龙蛋 / 粪化石',
+    descEn: 'In-situ vertebrate trackways, marine spreiten burrows, dinosaur egg clutches, and phosphatic coprolites.',
+    descZh: '原位保存的恐龙与四足动物行迹、海底觅食潜穴、成窝恐龙蛋及含骨屑磷酸盐螺旋粪化石。',
+    searchKeywords: 'trackway footprint ichnofossil burrow spreiten egg clutch eggshell ootaxa coprolite bromalite 足迹 行迹 脚印 潜穴 遗迹 遗迹化石 恐龙蛋 蛋壳 蛋窝 胚胎 粪化石',
+  },
 ];
 
 const MATRIX_MAP = new Map(HOST_MATRIX_CATEGORIES.map(c => [c.id, c]));
@@ -312,7 +324,7 @@ export function classifySkeletalPhase(card: SpecimenCard): SkeletalCategoryId {
     m.includes('sporopollenin') ||
     m.includes('waxy cutin') ||
     m.includes('waxy cuticle') ||
-    m.includes('periderm') ||
+    m.includes('periderm bark') ||
     m.includes('permineralized wood') ||
     m.includes('kerogenous') ||
     m.includes('carbonaceous megascopic')
@@ -335,8 +347,8 @@ export function classifySkeletalPhase(card: SpecimenCard): SkeletalCategoryId {
     return 'apatite';
   }
 
-  // 4. Chitinous & Sclerotized Cuticle (Insects, Chelicerates, Radiodonts, Millipedes)
-  if (m.includes('chitin') || m.includes('sclerotized cuticle')) {
+  // 4. Chitinous, Collagenous & Hyphal Cuticle (Insects, Chelicerates, Radiodonts, Fungi, Graptolites)
+  if (m.includes('chitin') || m.includes('sclerotized cuticle') || m.includes('peridermal collagen')) {
     return 'chitin';
   }
 
@@ -356,6 +368,9 @@ export function classifySkeletalPhase(card: SpecimenCard): SkeletalCategoryId {
 
 export function classifyMaterial(card: SpecimenCard): MaterialCategoryId {
   const el = card.specimenElement.toLowerCase();
+  if (card.morphogroup === 'ichnofossil') {
+    return 'trace_egg_coprolite';
+  }
   if (card.lithStyle === 'amber' || el.includes('amber')) {
     return 'amber_inclusion';
   }

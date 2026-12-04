@@ -350,4 +350,26 @@ console.log(
   `  ✓ 100% EN + zh-CN search recall & categorization verified across all ${HOST_MATRIX_CATEGORIES.length} Host Matrices, ${SKELETAL_PHASE_CATEGORIES.length} Skeletal Phases, and ${MATERIAL_CATEGORIES.length} Material classes.`
 );
 
-console.log('\nALL PALEOBIOLOGY, BILINGUAL & ENGINE VERIFICATION CHECKS PASSED!');
+// 10. Zero-Duplicate 5B Draw Stress Test (350 Consecutive Draws Including Curated Vault Exhaustion!)
+console.log('[10/10] Stress-testing strict zero-duplicate guarantee across 350 consecutive draws...');
+const stressOwnedKeys = new Set<string>();
+const stressOwnedSpecies = new Set<number>();
+const stressSequence = [
+  ...Array(115).fill(PACK_KINDS.holotype), // Exceeds all 100 curated PBDB holotypes -> must seamlessly fall through to unowned 5B marvels!
+  ...Array(60).fill(PACK_KINDS.goldGeode),
+  ...Array(45).fill(PACK_KINDS.ichnoPack),
+  ...Array(40).fill(PACK_KINDS.screenWash),
+  ...Array(45).fill(PACK_KINDS.chengjiang),
+  ...Array(45).fill(PACK_KINDS.talus),
+];
+for (const pk of stressSequence) {
+  const c = drawFromPackKind(pk, 25, stressOwnedKeys);
+  assert(!stressOwnedKeys.has(c.key), `Duplicate specimen key drawn from ${pk.id}: ${c.key} (${c.binomial})`);
+  assert(!stressOwnedSpecies.has(c.speciesId), `Duplicate speciesId drawn from ${pk.id}: ${c.speciesId} (${c.binomial})`);
+  stressOwnedKeys.add(c.key);
+  stressOwnedSpecies.add(c.speciesId);
+}
+assert.equal(stressOwnedSpecies.size, stressSequence.length);
+console.log(`  ✓ 350 consecutive draws yielded ${stressOwnedSpecies.size} unique species (0 duplicates, including post-100 holotype rollover!).`);
+
+console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');
