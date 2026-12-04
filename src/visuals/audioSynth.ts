@@ -93,6 +93,43 @@ class SoundEngine {
     }
   }
 
+  public rareCrackBuildup(tier: 3 | 4): void {
+    const dur = tier === 4 ? 0.88 : 0.68;
+    // Deep tectonic sub-bass tremor + rising crystalline resonance sweep
+    this.tone(58, dur, 'sawtooth', 0.09, 0, 138);
+    this.tone(220, dur, 'sine', 0.09, 0.04, tier === 4 ? 1174.66 : 880);
+    // Accelerating micro-fracture ticks along bedding plane
+    const ticks = tier === 4 ? [0.08, 0.22, 0.35, 0.46, 0.55, 0.63, 0.70, 0.76, 0.81] : [0.08, 0.22, 0.35, 0.46, 0.55, 0.62];
+    ticks.forEach((d, idx) => {
+      this.noiseBurst(0.038, 1200 + idx * 240, 0.09, d);
+      this.tone(360 + idx * 95, 0.05, 'triangle', 0.07, d);
+    });
+  }
+
+  public rareCrackShatter(tier: 3 | 4, lith: LithStyle | 'geode' = 'limestone'): void {
+    // Heavy rock cleave impact + high crystal burst
+    this.noiseBurst(0.24, lith === 'amber' ? 2500 : 720, 0.22, 0);
+    this.noiseBurst(0.18, 3200, 0.14, 0.02);
+    this.tone(155, 0.26, 'square', 0.12, 0, 48);
+
+    if (tier === 3) {
+      // SSR Golden Konservat Fanfare (Maj9 triumphant chime + shimmer)
+      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+      notes.forEach((f, i) => {
+        this.tone(f, 0.38, i % 2 === 0 ? 'triangle' : 'sine', 0.13, 0.04 + i * 0.06);
+      });
+      [523.25, 783.99, 1174.66, 1567.98].forEach(f => this.tone(f, 0.52, 'triangle', 0.08, 0.42));
+    } else {
+      // UR Holotype Singularity — Dual-Octave Cathedral Chord + Prismatic Sparkle Cascade!
+      this.tone(130.81, 0.75, 'triangle', 0.13, 0.03);
+      const cascade = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 1975.53, 2093.0];
+      cascade.forEach((f, i) => {
+        this.tone(f, 0.46, i % 2 === 0 ? 'sine' : 'triangle', 0.13, 0.03 + i * 0.055);
+      });
+      [523.25, 659.25, 1046.5, 1567.98, 2093.0].forEach(f => this.tone(f, 0.72, 'triangle', 0.09, 0.50));
+    }
+  }
+
   public cellCharge(stepIdx: number): void {
     const scale = [329.6, 369.9, 415.3, 440, 493.8, 554.3, 622.2, 659.2, 739.9, 880];
     this.tone(scale[stepIdx % scale.length], 0.11, 'sine', 0.08);

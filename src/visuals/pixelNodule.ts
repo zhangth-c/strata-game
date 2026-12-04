@@ -41,7 +41,8 @@ export function paintPixelNodule(
   seed: number,
   crackProgress = 0, // 0 = intact, 0..0.85 = glowing fracture, 0.85..1.0 = splitting halves
   glowTier: RarityTier = 0,
-  tick = 0
+  tick = 0,
+  halfFilter: 'both' | 'left' | 'right' = 'both'
 ): void {
   canvas.width = NW;
   canvas.height = NH;
@@ -53,18 +54,34 @@ export function paintPixelNodule(
   const d = img.data;
   const rng = randomFor(seed, 0x71a2c);
   const pal = NODULE_COLORS[style] ?? NODULE_COLORS.limestone;
-  const glow = GLOW_BY_TIER[glowTier];
+  const glow: RGB =
+    glowTier === 4 && tick > 0
+      ? tick % 3 === 0
+        ? [255, 92, 182]
+        : tick % 3 === 1
+        ? [253, 224, 71]
+        : [34, 211, 238]
+      : GLOW_BY_TIER[glowTier];
 
   const radii = Array.from({ length: 18 }, () => 0.78 + rng() * 0.22);
-  const splitSep = crackProgress > 0.75 ? Math.round(((crackProgress - 0.75) / 0.25) * 9) : 0;
+  const splitSep = halfFilter !== 'both' ? 0 : crackProgress > 0.75 ? Math.round(((crackProgress - 0.75) / 0.25) * 9) : 0;
 
-  // Jagged diagonal fracture line x(y)
+  // Jagged diagonal main fracture line x(y)
   const crackXAt = (y: number) =>
     Math.round(NW * 0.5 + Math.sin(y * 0.24 + seed) * 4 + ((y - NH * 0.5) * 0.18));
+
+  // Secondary branching fractures for SSR (tier 3) & UR (tier 4) climax!
+  const branch1YAt = (x: number) =>
+    Math.round(NH * 0.42 + (x - NW * 0.5) * 0.45 + Math.sin(x * 0.31 + seed) * 2.5);
+  const branch2YAt = (x: number) =>
+    Math.round(NH * 0.62 - (x - NW * 0.5) * 0.38 + Math.cos(x * 0.27 + seed) * 2.5);
 
   for (let y = 4; y < NH - 4; y++) {
     const cxFracture = crackXAt(y);
     for (let x = 4; x < NW - 4; x++) {
+      if (halfFilter === 'left' && x > cxFracture) continue;
+      if (halfFilter === 'right' && x <= cxFracture) continue;
+
       // Shift left/right halves apart during split climax
       const srcX = splitSep > 0 ? (x < cxFracture ? x + splitSep : x - splitSep) : x;
       const dx = (srcX - NW * 0.5) / 31;
@@ -98,11 +115,34 @@ export function paintPixelNodule(
 
       // Glowing fracture seam as the player hammers/swipes the nodule
       if (crackProgress > 0) {
-        const crackReachY = 8 + crackProgress * (NH - 12);
+        const crackReachY = 8 + Math.min(1, crackProgress) * (NH - 12);
         const distToSeam = Math.abs(x - cxFracture);
-        if (y <= crackReachY && distToSeam <= 2) {
+        const seamWidth = glowTier >= 3 && crackProgress > 0.45 ? 3 : 2;
+        if (y <= crackReachY && distToSeam <= seamWidth) {
           rgb = distToSeam === 0 ? [255, 255, 255] : glow;
+        } else if (glowTier >= 3 && crackProgress > 0.32 && halfFilter === 'both') {
+          // Glowing lateral spiderweb cracks for SSR / UR!
+          const reachBranch = (crackProgress - 0.32) / 0.68;
+          const maxBranchDx = 6 + reachBranch * 22;
+          if (x < cxFracture && cxFracture - x <= maxBranchDx && Math.abs(y - branch1YAt(x)) <= 1) {
+            rgb = Math.abs(y - branch1YAt(x)) === 0 ? [255, 255, 255] : glow;
+          } else if (x > cxFracture && x - cxFracture <= maxBranchDx && Math.abs(y - branch2YAt(x)) <= 1) {
+            rgb = Math.abs(y - branch2YAt(x)) === 0 ? [255, 255, 255] : glow;
+          } else if (glowTier === 4 && crackProgress > 0.55) {
+            // Extra upper-right & lower-left prismatic veins on UR!
+            const b3 = Math.round(NH * 0.34 - (x - NW * 0.5) * 0.42);
+            if (x > cxFracture && x - cxFracture <= maxBranchDx * 0.85 && Math.abs(y - b3) <= 1) {
+              rgb = [255, 255, 255];
+            }
+          }
         }
+      }
+
+      // Glowing rim along broken inner edge when rendered as split halves
+      if (halfFilter === 'left' && cxFracture - x <= 2) {
+        rgb = cxFracture - x === 0 ? [255, 255, 255] : glow;
+      } else if (halfFilter === 'right' && x - cxFracture <= 2) {
+        rgb = x - cxFracture === 0 ? [255, 255, 255] : glow;
       }
 
       const o = (y * NW + x) * 4;

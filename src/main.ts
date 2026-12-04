@@ -36,6 +36,7 @@ import { buildTrophyContext, CUP_GRADE_NAMES, evaluateAndAwardTrophies, TROPHY_T
 import { mountBedrockView } from './ui/catalogBedrock.ts';
 import { mountPhylogenyView } from './ui/catalogPhylogeny.ts';
 import { showLevelUpCelebration } from './ui/levelUpOverlay.ts';
+import { playRareCrackSequence } from './ui/rareCrackOverlay.ts';
 import { mountSpecimenPlate, openShareSealModal } from './ui/specimenPlate.ts';
 import { sfx } from './visuals/audioSynth.ts';
 import { paintPixelNodule } from './visuals/pixelNodule.ts';
@@ -282,7 +283,10 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   }
 
   previewGlowTier = maxTier;
-  sfx.splitRock(maxTier, kind.noduleStyle);
+  const bestCard = drawn.reduce(
+    (best, cur) => (cur.score > best.score || (cur.score === best.score && cur.cardX < best.cardX) ? cur : best),
+    drawn[0]
+  );
 
   const { newKeys } = registerExcavatedCards(
     state,
@@ -296,6 +300,17 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   checkTrophiesAndNotify();
   saveGameState(state);
 
+  if (maxTier >= 3) {
+    await playRareCrackSequence({
+      card: bestCard,
+      noduleStyle: kind.noduleStyle,
+      seed: noduleSeed,
+      lang: state.lang,
+    });
+  } else {
+    sfx.splitRock(maxTier, kind.noduleStyle);
+  }
+
   noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
   crackProgress = 0;
   previewGlowTier = 0;
@@ -305,13 +320,15 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   const displayCards = autoSortBest
     ? [...drawn].sort((a, b) => (b.score - a.score) || (a.cardX - b.cardX))
     : [...drawn];
+  const initialIndex =
+    maxTier >= 3 ? Math.max(0, displayCards.findIndex(c => c.key === bestCard.key)) : 0;
 
   revealSession = {
     cards: displayCards,
     originalCards: drawn,
     sortedByBest: autoSortBest,
     newKeys,
-    index: 0,
+    index: initialIndex,
     sourcePackId: kind.id,
     batchQty: qty,
   };
@@ -380,17 +397,33 @@ async function executeFullTrayBatchSplit(): Promise<void> {
     lastStyle = kind.noduleStyle;
   }
 
-  isCleaving = false;
   if (allDrawn.length === 0) {
+    isCleaving = false;
     renderApp();
     return;
   }
 
-  sfx.splitRock(overallMaxTier, lastStyle);
+  const bestCard = allDrawn.reduce(
+    (best, cur) => (cur.score > best.score || (cur.score === best.score && cur.cardX < best.cardX) ? cur : best),
+    allDrawn[0]
+  );
+
   void totalLevelsGained;
   checkTrophiesAndNotify();
   saveGameState(state);
 
+  if (overallMaxTier >= 3) {
+    await playRareCrackSequence({
+      card: bestCard,
+      noduleStyle: bestCard.isCurated ? 'geode' : bestCard.lithStyle,
+      seed: noduleSeed,
+      lang: state.lang,
+    });
+  } else {
+    sfx.splitRock(overallMaxTier, lastStyle);
+  }
+
+  isCleaving = false;
   noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
   crackProgress = 0;
   previewGlowTier = 0;
@@ -399,13 +432,15 @@ async function executeFullTrayBatchSplit(): Promise<void> {
   const displayCards = autoSortBest
     ? [...allDrawn].sort((a, b) => (b.score - a.score) || (a.cardX - b.cardX))
     : [...allDrawn];
+  const initialIndex =
+    overallMaxTier >= 3 ? Math.max(0, displayCards.findIndex(c => c.key === bestCard.key)) : 0;
 
   revealSession = {
     cards: displayCards,
     originalCards: allDrawn,
     sortedByBest: autoSortBest,
     newKeys: allNewKeys,
-    index: 0,
+    index: initialIndex,
     sourcePackId: 'talus',
     batchQty: totalNodulesOpened,
     customSourceZh: `托盘连劈（共劈开 ${totalNodulesOpened} 枚结核）`,
@@ -2136,7 +2171,7 @@ function renderApp(skipLevelCheck = false): void {
 // Keyboard shortcut: Spacebar cleaves active nodule or advances reveal session!
 window.addEventListener('keydown', ev => {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLTextAreaElement) return;
-  if (document.querySelector('.modal-backdrop') || document.querySelector('.levelup-backdrop')) return;
+  if (document.querySelector('.modal-backdrop') || document.querySelector('.levelup-backdrop') || document.querySelector('.rare-crack-backdrop')) return;
   if (ev.code === 'Space' && activeTab === 'bench') {
     ev.preventDefault();
     if (revealSession) {

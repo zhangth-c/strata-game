@@ -2645,3 +2645,227 @@ label {
   align-self: center;
   justify-self: start;
 }
+
+/* ==========================================================================
+   SSR & UR Theatrical Nodule Cracking Sequence Overlay
+   ========================================================================== */
+.rare-crack-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  background: radial-gradient(circle at 50% 44%, rgba(120, 53, 15, 0.72), rgba(7, 9, 15, 0.95) 72%);
+  animation: lv-fade-in 0.16s ease-out;
+  transition: opacity 0.14s ease;
+}
+
+.rare-crack-backdrop.is-ur {
+  background: radial-gradient(
+    circle at 50% 44%,
+    rgba(157, 23, 77, 0.68) 0%,
+    rgba(88, 28, 135, 0.78) 38%,
+    rgba(6, 9, 16, 0.96) 76%
+  );
+}
+
+.rare-crack-backdrop.fade-out {
+  opacity: 0;
+}
+
+.rare-crack-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rare-impact-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 44%, #ffffff 0%, #fde047 45%, transparent 80%);
+  opacity: 0;
+  transition: opacity 0.16s ease-out;
+  z-index: 4;
+}
+
+.rare-crack-backdrop.is-ur .rare-impact-flash {
+  background: radial-gradient(circle at 50% 44%, #ffffff 0%, #f472b6 35%, #22d3ee 65%, transparent 85%);
+}
+
+.rare-impact-flash.active {
+  opacity: 0.92;
+  transition: none;
+}
+
+.rare-crack-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.rare-anomaly-banner {
+  background: rgba(11, 14, 22, 0.92);
+  color: #fde047;
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.45), 0 4px 0 rgba(0, 0, 0, 0.6);
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.rare-crack-backdrop.is-ur .rare-anomaly-banner {
+  color: #fdf2f8;
+  border-color: #f472b6;
+  background: linear-gradient(90deg, rgba(131, 24, 67, 0.92), rgba(88, 28, 135, 0.92), rgba(14, 116, 144, 0.92));
+  box-shadow: 0 0 28px rgba(236, 72, 153, 0.55), 0 4px 0 rgba(0, 0, 0, 0.6);
+}
+
+.rare-center-arena {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  display: grid;
+  place-items: center;
+}
+
+.rare-nodule-whole {
+  width: 232px;
+  height: 232px;
+  filter: drop-shadow(0 0 26px rgba(251, 191, 36, 0.55)) drop-shadow(0 12px 0 rgba(0, 0, 0, 0.55));
+}
+
+.rare-crack-backdrop.is-ur .rare-nodule-whole {
+  filter: drop-shadow(0 0 34px rgba(236, 72, 153, 0.72)) drop-shadow(0 0 16px rgba(34, 211, 238, 0.55));
+}
+
+.rare-nodule-half {
+  display: none;
+  position: absolute;
+  width: 232px;
+  height: 232px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.5));
+}
+
+.rare-specimen-reveal {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  animation: rare-reveal-pop 0.36s cubic-bezier(0.16, 1.26, 0.3, 1) forwards;
+}
+
+.rare-specimen-reveal.visible {
+  display: flex;
+}
+
+@keyframes rare-reveal-pop {
+  0% { opacity: 0; transform: scale(0.54) translateY(16px); filter: brightness(2.2); }
+  65% { opacity: 1; transform: scale(1.05) translateY(-3px); filter: brightness(1.2); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+}
+
+.rare-slab-frame {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 112 / 68;
+  background: #090b10;
+  padding: 5px;
+  border: 3px solid #fde047;
+  box-shadow:
+    0 0 0 3px #92400e,
+    0 0 38px rgba(245, 158, 11, 0.6),
+    0 10px 0 rgba(0, 0, 0, 0.65);
+}
+
+.rare-slab-frame.ur-frame {
+  border-color: #fdf2f8;
+  background: linear-gradient(135deg, #ec4899, #f59e0b, #06b6d4);
+  box-shadow:
+    0 0 0 3px #db2777,
+    0 0 48px rgba(236, 72, 153, 0.72),
+    0 10px 0 rgba(0, 0, 0, 0.65);
+}
+
+.rare-specimen-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #090b10;
+}
+
+.rare-reveal-caption {
+  background: rgba(11, 14, 22, 0.92);
+  border: 2px solid #475569;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
+  padding: 10px 16px;
+  width: 100%;
+  max-width: 420px;
+  color: #f8fafc;
+}
+
+.rare-crack-backdrop.is-ur .rare-reveal-caption {
+  border-color: #f472b6;
+}
+
+.rare-crack-backdrop.is-ssr .rare-reveal-caption {
+  border-color: #f59e0b;
+}
+
+.rare-badge-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rare-period-pill {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 2px 9px;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+}
+
+.rare-binomial-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.rare-common-sub {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+.rare-skip-hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.78);
+  background: rgba(11, 14, 22, 0.65);
+  padding: 4px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
