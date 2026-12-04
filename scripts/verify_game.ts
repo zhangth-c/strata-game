@@ -43,6 +43,13 @@ import {
 import { CURATED_TAXONOMY, SUBCLADES } from '../src/data/taxonomy.ts';
 import { TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { findPhylogenyLeafId } from '../src/ui/catalogPhylogeny.ts';
+import {
+  ALL_CATALOG_SORT_KEYS,
+  CATALOG_SORT_GROUPS,
+  formatActiveSortBadge,
+  getSortDirectionLabel,
+  sortCatalogSpecimens,
+} from '../src/ui/catalogSort.ts';
 import { PX_H, PX_W, renderPixelSpecimenBuffer } from '../src/visuals/pixelSpecimen.ts';
 
 // Polyfill browser ImageData in Node so we can test pixel buffer generation directly
@@ -628,6 +635,63 @@ assert(g4SsrPlus <= 5, `Grade-4 pack SSR+ leak detected across 600 Lv.1 draws: $
 assert(g4Ur <= 1, `Grade-4 pack UR leak detected across 600 Lv.1 draws: ${g4Ur}`);
 console.log(
   `  ✓ All 60 regular/Lagerstätte packs scale dynamically with level; 600 Grade-4 Lv.1 draws yielded ${g4SsrPlus} SSR+ & ${g4Ur} UR (0 leak).`
+);
+
+// 16. Catalog Plate Grid 19-Mode Bilingual Sorting & Active Badge Audit
+console.log('[16/16] Auditing all 19 Catalog Plate Grid sorting modes, direction toggles & metric badges...');
+assert(ALL_CATALOG_SORT_KEYS.length >= 18, `Expected >= 18 catalog sort modes, got ${ALL_CATALOG_SORT_KEYS.length}`);
+assert.equal(CATALOG_SORT_GROUPS.length, 4);
+
+const sortSample = [
+  resolveSpecimen(humanTaxon.speciesId), // extant UR modern
+  resolveSpecimen(coelacanth.speciesId), // extant R 72 Myr
+  ...CURATED_TAXA.slice(0, 18).map(t => resolveSpecimen(t.speciesId)),
+  ...Array.from({ length: 12 }, (_, idx) => resolveSpecimen(((idx + 1) * 391_827_311) % TOTAL_SPECIES + 1)),
+];
+const favSetTest = new Set<string>([sortSample[5].key, sortSample[9].key]);
+
+for (const sk of ALL_CATALOG_SORT_KEYS) {
+  const lblZhDesc = getSortDirectionLabel(sk, false, true);
+  const lblZhAsc = getSortDirectionLabel(sk, true, true);
+  const lblEnDesc = getSortDirectionLabel(sk, false, false);
+  const lblEnAsc = getSortDirectionLabel(sk, true, false);
+  assert(lblZhDesc !== lblZhAsc && lblEnDesc !== lblEnAsc, `Sort direction labels identical for ${sk}`);
+
+  const desc = sortCatalogSpecimens(sortSample, sk, false, 'zh', k => favSetTest.has(k));
+  const asc = sortCatalogSpecimens(sortSample, sk, true, 'en', k => favSetTest.has(k));
+  assert.equal(desc.length, sortSample.length);
+  assert.equal(asc.length, sortSample.length);
+  assert(desc[0].key !== asc[0].key, `Ascending vs descending did not invert top element for sort=${sk}`);
+
+  // Verify badge formatting never throws & never leaks finite denominator
+  for (const lang of ['zh', 'en'] as const) {
+    const loc = localizeSpecimen(desc[0], lang);
+    const badge = formatActiveSortBadge(desc[0], loc, sk, lang);
+    if (badge !== null) {
+      assert(badge.length >= 2, `Empty sort badge for ${sk} (${lang})`);
+      assert(!badge.includes('/ 2,369') && !badge.includes('/ 5,000,000,000'), `Finite denominator leaked in badge: ${badge}`);
+    }
+  }
+}
+
+// Spot-check specific sort invariants
+const byFav = sortCatalogSpecimens(sortSample, 'fav_first', false, 'en', k => favSetTest.has(k));
+assert(favSetTest.has(byFav[0].key) && favSetTest.has(byFav[1].key), 'Favorites should appear first in fav_first sort');
+
+const byLad = sortCatalogSpecimens(sortSample, 'lad', false, 'zh');
+assert.equal(byLad[0].extinct, false, 'Extant species should appear first in default LAD survival sort');
+
+const byBinom = sortCatalogSpecimens(sortSample, 'binomial', false, 'en');
+assert(byBinom[0].binomial.localeCompare(byBinom[byBinom.length - 1].binomial, 'en') <= 0, 'Binomial sort should be A -> Z');
+
+const bySize = sortCatalogSpecimens(sortSample, 'size', false, 'en');
+assert(bySize[0].axes[0].rank <= bySize[bySize.length - 1].axes[0].rank, 'Biovolume sort should order smallest rank (#1 largest) first');
+
+const byDistinct = sortCatalogSpecimens(sortSample, 'distinct', false, 'en');
+assert(byDistinct[0].axes[5].rank <= byDistinct[byDistinct.length - 1].axes[5].rank, 'Distinctiveness sort should order best rank first');
+
+console.log(
+  `  ✓ Verified all ${ALL_CATALOG_SORT_KEYS.length} Catalog Plate Grid sort modes, direction flips, and bilingual metric badges.`
 );
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

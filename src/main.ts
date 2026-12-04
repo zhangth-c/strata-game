@@ -45,6 +45,15 @@ import { buildTrophyContext, CUP_GRADE_NAMES, evaluateAndAwardTrophies, TROPHY_T
 import { mountBedrockView } from './ui/catalogBedrock.ts';
 import { mountCategoriesView, type CategoryDimension } from './ui/catalogCategories.ts';
 import { mountPhylogenyView } from './ui/catalogPhylogeny.ts';
+import {
+  CATALOG_SORT_GROUPS,
+  formatActiveSortBadge,
+  getSortDirectionLabel,
+  isValidCatalogSortKey,
+  QUICK_SORT_OPTIONS,
+  sortCatalogSpecimens,
+  type CatalogSortKey,
+} from './ui/catalogSort.ts';
 import { showLevelUpCelebration } from './ui/levelUpOverlay.ts';
 import { playRareCrackSequence } from './ui/rareCrackOverlay.ts';
 import { mountSpecimenPlate, openShareSealModal } from './ui/specimenPlate.ts';
@@ -129,9 +138,36 @@ let binderMatrixFilter = 'all';
 let binderSkeletalFilter = 'all';
 let binderMaterialFilter = 'all';
 let binderSpecialFilter = 'all';
-let binderSort = 'acquired';
-let binderSortAsc = false; // false = descending (highest/newest/oldest-Ma first), true = ascending (lowest/earliest/youngest-Ma first)
+const SORT_STORAGE_KEY = 'strata_catalog_sort_v1';
+const SORT_ASC_STORAGE_KEY = 'strata_catalog_sort_asc_v1';
+let binderSort: CatalogSortKey = (() => {
+  try {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(SORT_STORAGE_KEY) : null;
+    if (isValidCatalogSortKey(saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return 'acquired';
+})();
+let binderSortAsc: boolean = (() => {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SORT_ASC_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
 let binderPage = 0;
+
+function persistBinderSort(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SORT_STORAGE_KEY, binderSort);
+      localStorage.setItem(SORT_ASC_STORAGE_KEY, binderSortAsc ? '1' : '0');
+    }
+  } catch {
+    // ignore
+  }
+}
 
 const appRoot = document.getElementById('app')!;
 const toastStack = document.createElement('div');
@@ -1717,31 +1753,12 @@ function renderBinderView(main: HTMLElement): void {
       return true;
     });
 
-    const dir = binderSortAsc ? -1 : 1;
-    if (binderSort === 'acquired') {
-      if (binderSortAsc) list.reverse();
-    } else if (binderSort === 'score') {
-      list.sort((a, b) => dir * ((b.score - a.score) || (a.cardX - b.cardX)));
-    } else if (binderSort === 'age') {
-      list.sort((a, b) => dir * ((b.fadMa - a.fadMa) || (b.score - a.score)));
-    } else if (binderSort === 'duration') {
-      list.sort((a, b) => dir * ((b.durationMyr - a.durationMyr) || (b.score - a.score)));
-    } else if (binderSort === 'size') {
-      list.sort(
-        (a, b) => dir * (((b.axes[0]?.score ?? 0) - (a.axes[0]?.score ?? 0)) || (a.axes[0]?.rank ?? 0) - (b.axes[0]?.rank ?? 0))
-      );
-    } else if (binderSort === 'grade') {
-      list.sort((a, b) => dir * ((b.grade - a.grade) || (b.score - a.score)));
-    }
+    const sorted = sortCatalogSpecimens(list, binderSort, binderSortAsc, state.lang, isFavoriteKey);
 
-    return { filtered: list, hasActive };
+    return { filtered: sorted, hasActive };
   };
 
-  const sortDirLabel = (() => {
-    if (binderSort === 'acquired') return binderSortAsc ? (zh ? '↑ 最早收录' : '↑ Earliest') : zh ? '↓ 最新收录' : '↓ Newest';
-    if (binderSort === 'age') return binderSortAsc ? (zh ? '↑ 最年轻层位' : '↑ Youngest') : zh ? '↓ 最古老层位' : '↓ Oldest';
-    return binderSortAsc ? (zh ? '↑ 低 → 高' : '↑ Low → High') : zh ? '↓ 高 → 低' : '↓ High → Low';
-  })();
+  const sortDirLabel = getSortDirectionLabel(binderSort, binderSortAsc, zh);
 
   const curatedOwned = allOrdered.filter(c => c.isCurated).length;
 
@@ -1845,13 +1862,21 @@ function renderBinderView(main: HTMLElement): void {
       ${
         binderViewMode !== 'bedrock'
           ? `
-        <select class="px-select" data-role="sort">
-          <option value="acquired" ${binderSort === 'acquired' ? 'selected' : ''}>${zh ? '排序：收录时间' : 'Sort: Collected'}</option>
-          <option value="score" ${binderSort === 'score' ? 'selected' : ''}>${zh ? '排序：综合评分' : 'Sort: Score'}</option>
-          <option value="age" ${binderSort === 'age' ? 'selected' : ''}>${zh ? '排序：地质年代' : 'Sort: Age (FAD Ma)'}</option>
-          <option value="duration" ${binderSort === 'duration' ? 'selected' : ''}>${zh ? '排序：地层延续' : 'Sort: Persistence'}</option>
-          <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：生物体积' : 'Sort: Biovolume'}</option>
-          <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级' : 'Sort: Grade (G0–4)'}</option>
+        <select class="px-select" data-role="sort" aria-label="${zh ? '图版排序方式' : 'Sort Plates'}">
+          ${CATALOG_SORT_GROUPS.map(
+            grp => `
+              <optgroup label="${escapeHtml(zh ? grp.groupZh : grp.groupEn)}">
+                ${grp.options
+                  .map(
+                    opt =>
+                      `<option value="${opt.key}" ${binderSort === opt.key ? 'selected' : ''}>${escapeHtml(
+                        zh ? opt.labelZh : opt.labelEn
+                      )}</option>`
+                  )
+                  .join('')}
+              </optgroup>
+            `
+          ).join('')}
         </select>
         <button type="button" class="px-btn" data-role="sort-dir" title="${
           zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
@@ -1902,6 +1927,23 @@ function renderBinderView(main: HTMLElement): void {
           </div>
         </div>
 
+        <div class="catalog-quick-sorts" role="toolbar" aria-label="${zh ? '快捷排序' : 'Quick Sort'}">
+          <span class="quick-sort-prefix">${zh ? '快捷排序：' : 'Quick Sort:'}</span>
+          ${QUICK_SORT_OPTIONS.map(opt => {
+            const active = binderSort === opt.key;
+            const arrow = active ? (binderSortAsc ? ' ↑' : ' ↓') : '';
+            return `<button type="button" class="quick-sort-chip ${active ? 'active' : ''}" data-quick-sort="${opt.key}" title="${escapeHtml(
+              zh
+                ? active
+                  ? '再次点击切换升序 / 降序'
+                  : opt.labelZh
+                : active
+                ? 'Click again to flip direction'
+                : opt.labelEn
+            )}">${escapeHtml((zh ? opt.quickLabelZh : opt.quickLabelEn) ?? opt.labelEn)}${arrow}</button>`;
+          }).join('')}
+        </div>
+
         ${
           slice.length === 0
             ? `<div class="px-box" style="padding:28px 16px; text-align:center; font-size:14px; color:var(--ink-2);">
@@ -1917,6 +1959,7 @@ function renderBinderView(main: HTMLElement): void {
                     const c = localizeSpecimen(rawC, state.lang);
                     const titleMain = c.commonName || c.binomial;
                     const ageStr = zh ? formatMaZh(c.fadMa) : formatMaEn(c.fadMa);
+                    const sortMetricBadge = formatActiveSortBadge(rawC, c, binderSort, state.lang);
                     return `
                       <article class="binder-card" data-open-idx="${i}">
                         <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
@@ -1926,6 +1969,11 @@ function renderBinderView(main: HTMLElement): void {
                             <span class="tier-${c.tier} binder-tier-pill">${c.tierKey} · ${c.score}</span>
                             <span class="binder-grade-pill">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
                           </div>
+                          ${
+                            sortMetricBadge
+                              ? `<div class="binder-sort-metric" title="${escapeHtml(sortMetricBadge)}">${escapeHtml(sortMetricBadge)}</div>`
+                              : ''
+                          }
                           <div class="binder-title-main" title="${escapeHtml(titleMain)}">${escapeHtml(titleMain)}</div>
                           <div class="binder-binomial-sub" title="${escapeHtml(c.binomial)}">${c.extinct ? '† ' : '🌿 '}<em>${escapeHtml(c.binomial)}</em></div>
                           <div class="binder-sub-line">
@@ -1970,6 +2018,27 @@ function renderBinderView(main: HTMLElement): void {
             }
             updateBinderResults();
           }
+        });
+      });
+
+      resultsZone.querySelectorAll<HTMLButtonElement>('[data-quick-sort]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextKey = btn.dataset.quickSort as CatalogSortKey;
+          if (!isValidCatalogSortKey(nextKey)) return;
+          sfx.nav();
+          if (binderSort === nextKey) {
+            binderSortAsc = !binderSortAsc;
+          } else {
+            binderSort = nextKey;
+            binderSortAsc = false;
+          }
+          persistBinderSort();
+          binderPage = 0;
+          const sortSel = wrap.querySelector<HTMLSelectElement>('[data-role="sort"]');
+          if (sortSel) sortSel.value = binderSort;
+          const dirBtn = wrap.querySelector<HTMLButtonElement>('[data-role="sort-dir"]');
+          if (dirBtn) dirBtn.textContent = getSortDirectionLabel(binderSort, binderSortAsc, zh);
+          updateBinderResults();
         });
       });
 
@@ -2092,16 +2161,28 @@ function renderBinderView(main: HTMLElement): void {
     binderPage = 0;
     updateBinderResults();
   });
-  wrap.querySelector<HTMLSelectElement>('[data-role="sort"]')?.addEventListener('change', e => {
-    binderSort = (e.target as HTMLSelectElement).value;
-    binderPage = 0;
-    updateBinderResults();
+  const sortSelEl = wrap.querySelector<HTMLSelectElement>('[data-role="sort"]');
+  const sortDirBtnEl = wrap.querySelector<HTMLButtonElement>('[data-role="sort-dir"]');
+
+  sortSelEl?.addEventListener('change', e => {
+    const val = (e.target as HTMLSelectElement).value;
+    if (isValidCatalogSortKey(val)) {
+      sfx.nav();
+      binderSort = val;
+      binderSortAsc = false;
+      persistBinderSort();
+      binderPage = 0;
+      if (sortDirBtnEl) sortDirBtnEl.textContent = getSortDirectionLabel(binderSort, binderSortAsc, zh);
+      updateBinderResults();
+    }
   });
-  wrap.querySelector<HTMLButtonElement>('[data-role="sort-dir"]')?.addEventListener('click', () => {
+  sortDirBtnEl?.addEventListener('click', () => {
     sfx.nav();
     binderSortAsc = !binderSortAsc;
+    persistBinderSort();
     binderPage = 0;
-    renderApp();
+    if (sortDirBtnEl) sortDirBtnEl.textContent = getSortDirectionLabel(binderSort, binderSortAsc, zh);
+    updateBinderResults();
   });
 }
 
