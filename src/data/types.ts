@@ -110,6 +110,7 @@ export interface AdaptationDef {
   fadMa: number;
   ladMa: number;
   morphogroups: string[] | 'all_marine' | 'all_terrestrial' | 'all';
+  subclades?: string[];
   exclGroup?: string;
   desc: string;
 }
@@ -176,6 +177,7 @@ export interface SpecimenCard {
   score: number;
   cardX: number;
   morphogroup: string;
+  subcladeId?: string;
   breadcrumb: string;
   art: SpriteArchetype;
   intervalId: string;

@@ -106,11 +106,43 @@ for (let i = 0; i < 5000; i++) {
   assert(card.fadMa >= card.ladMa && card.ladMa >= 0, `Chronology inversion on ID ${sid}: ${card.fadMa} -> ${card.ladMa}`);
   assert(card.durationMyr > 0, `Non-positive duration on ID ${sid}`);
 
-  // Salinity & Amber size invariants on procedural draws
+  // Salinity, Amber size & Taxonomic Nomenclature invariants on procedural draws
+  assert(!card.breadcrumb.includes('/'), `Slash found in breadcrumb: ${card.breadcrumb} on ${card.binomial}`);
+  assert.equal(card.breadcrumb.split(' · ').length, 4, `Expected 4-rank breadcrumb on ${card.binomial}: ${card.breadcrumb}`);
+
   if (!card.isCurated) {
-    const genus = card.binomial.split(' ')[0];
+    const [genus, epithet] = card.binomial.split(' ');
     assert(!BANNED_REAL_GENERA.has(genus), `Banned real genus collision: ${genus}`);
+    assert(/^[A-Z][a-z]{3,}$/.test(genus), `Malformed Latin genus: ${genus}`);
+    assert(/^[a-z]{3,}$/.test(epithet), `Malformed Latin epithet: ${epithet}`);
     assert(raw.mg.salinity.includes(raw.fm.salinity), `Salinity mismatch: ${raw.mg.code} in ${raw.fm.salinity} (${raw.fm.id})`);
+
+    // Paleobotanical etymology-to-class invariants
+    if (card.morphogroup === 'plant') {
+      if (genus.endsWith('xylon')) {
+        assert(card.breadcrumb.includes('Pinopsida'), `Expected Pinopsida for -xylon genus ${genus}, got ${card.breadcrumb}`);
+      }
+      if (genus.startsWith('Spheno')) {
+        assert(card.breadcrumb.includes('Sphenopsida'), `Expected Sphenopsida for Spheno- genus ${genus}, got ${card.breadcrumb}`);
+      }
+      if (card.tags.some(t => t.name.includes('Angiosperm'))) {
+        assert(card.breadcrumb.includes('Magnoliopsida'), `Angiosperm trait on non-Magnoliopsida: ${card.breadcrumb}`);
+      }
+    }
+    // Insect metamorphosis invariant
+    if (card.breadcrumb.includes('Odonatoptera')) {
+      assert(!card.tags.some(t => t.name.includes('Holometabolous')), `Holometabolous pupation on Odonatoptera: ${card.binomial}`);
+    }
+    // Habitat-epithet invariants
+    if (raw.fm.salinity === 'marine') {
+      assert(!['silvestris', 'silvestre', 'montanus', 'montana', 'montanum', 'nemoralis', 'nemorale'].includes(epithet),
+        `Terrestrial epithet ${epithet} on marine organism ${card.binomial}`);
+    }
+    if (raw.fm.salinity === 'terrestrial') {
+      assert(!['pelagicus', 'pelagica', 'pelagicum', 'marinus', 'marina', 'marinum', 'thalassius', 'thalassia', 'thalassium'].includes(epithet),
+        `Marine epithet ${epithet} on terrestrial organism ${card.binomial}`);
+    }
+
     if (raw.fm.isAmber) {
       assert(raw.logV <= 3.5, `Oversized organism in amber: logV=${raw.logV} on ID ${sid}`);
       assert.equal(card.grade, 4, 'Amber inclusions must be Grade 4');
@@ -200,6 +232,8 @@ for (const ct of CURATED_TAXA) {
   }
   const enCard = resolveSpecimen(ct.speciesId);
   const zhCard = localizeSpecimen(enCard, 'zh');
+  assert(!enCard.breadcrumb.includes('/'), `Slash in curated EN breadcrumb on ${ct.binomial}: ${enCard.breadcrumb}`);
+  assert(!zhCard.breadcrumb.includes('/'), `Slash in curated ZH breadcrumb on ${ct.binomial}: ${zhCard.breadcrumb}`);
   assert.equal(zhCard.key, enCard.key);
   assert.equal(zhCard.score, enCard.score);
   assert(/[\u4e00-\u9fff]/.test(zhCard.commonName ?? ''), `Expected Chinese commonName on ${ct.binomial}`);
@@ -216,6 +250,7 @@ for (let i = 0; i < 200; i++) {
   const enC = resolveSpecimen(sid);
   const zhC = localizeSpecimen(enC, 'zh');
   assert.equal(zhC.score, enC.score);
+  assert(!zhC.breadcrumb.includes('/'), `Slash in procedural ZH breadcrumb: ${zhC.breadcrumb}`);
   assert(/[\u4e00-\u9fff]/.test(zhC.period), `Expected Chinese period on ID ${sid}`);
   assert(/[\u4e00-\u9fff]/.test(zhC.vignette), `Expected Chinese procedural vignette on ID ${sid}`);
 }

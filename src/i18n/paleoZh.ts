@@ -1,4 +1,5 @@
 import { FORMATIONS } from '../data/formations.ts';
+import { CURATED_TAXONOMY, SUBCLADE_BY_ID } from '../data/taxonomy.ts';
 import type { ClimateState, SpecimenCard } from '../data/types.ts';
 
 export type Lang = 'en' | 'zh';
@@ -1086,7 +1087,7 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
       authority: card.authority
         .replace('(Clade >400 Myr)', '（支系延续逾 4 亿年）')
         .replace('(Lineage >200 Myr)', '（谱系延续逾 2 亿年）'),
-      breadcrumb: mgZh?.breadcrumb ?? card.breadcrumb,
+      breadcrumb: CURATED_TAXONOMY[card.speciesId]?.zh ?? mgZh?.breadcrumb ?? card.breadcrumb,
       era: card.era, // keep internal era union type for filters; display uses ERA_ZH[card.era]
       period: ivZh?.name ?? card.period,
       stage: ivZh?.stage ?? card.stage,
@@ -1162,11 +1163,17 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
     return { ...ax, name: nameZh, detail };
   });
 
+  const subcladeZh = card.subcladeId ? SUBCLADE_BY_ID.get(card.subcladeId) : undefined;
+
   return {
     ...card,
-    commonName: mgZh ? `${ivZh?.name ?? ''}${mgZh.name}` : undefined,
+    commonName: subcladeZh
+      ? `${ivZh?.name ?? ''}${subcladeZh.commonZh}`
+      : mgZh
+      ? `${ivZh?.name ?? ''}${mgZh.name}`
+      : undefined,
     authority: authorityZh,
-    breadcrumb: mgZh?.breadcrumb ?? card.breadcrumb,
+    breadcrumb: subcladeZh?.breadcrumbZh ?? mgZh?.breadcrumb ?? card.breadcrumb,
     period: ivZh?.name ?? card.period,
     stage: ivZh?.stage ?? card.stage,
     extinctionFate: localizeExtinctionFateZh(card.extinctionFate, card.intervalId),

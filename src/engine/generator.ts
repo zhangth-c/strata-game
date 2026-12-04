@@ -3,7 +3,8 @@ import { ATTRIBUTE_QUANTILES, N_SCORE_X, SCORE_A, SCORE_Q } from '../data/calibr
 import { CURATED_BY_ID } from '../data/curatedTaxa.ts';
 import { GRADE_LABELS, INTERVAL_ID_BOUNDS, INTERVALS, RARITY_META, REGIONS, TOTAL_SPECIES } from '../data/epochs.ts';
 import { FORMATIONS } from '../data/formations.ts';
-import { BANNED_REAL_GENERA, MORPHOGROUPS, SPECIES_EPITHETS } from '../data/morphogroups.ts';
+import { MORPHOGROUPS } from '../data/morphogroups.ts';
+import { CURATED_TAXONOMY, synthesizeTaxonIdentity, type SubcladeDef } from '../data/taxonomy.ts';
 import type { AxisStat, ExpressedTag, FormationDef, IntervalDef, MorphogroupDef, RarityKey, RarityTier, SpecimenCard } from '../data/types.ts';
 import { clamp, gauss, giftTierOf, makeCoprimeMultiplier, pick, randomFor, rankAtPerm, weightedPick } from './bigintRNG.ts';
 
@@ -166,6 +167,7 @@ export interface RawLatentSpecimen {
   ivIdx: number;
   iv: IntervalDef;
   mg: MorphogroupDef;
+  subclade: SubcladeDef;
   fm: FormationDef;
   binomial: string;
   gender: 'm' | 'f' | 'n';
@@ -188,23 +190,6 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
   const iv = INTERVALS[ivIdx];
   const mgIdx = weightedPick(INTERVAL_MORPH_WEIGHTS[ivIdx], rng);
   const mg = MORPHOGROUPS[mgIdx];
-
-  // Binomial synthesis avoiding banned real genera
-  let genus = 'Palaeoforma';
-  let gender: 'm' | 'f' | 'n' = 'f';
-  for (let attempt = 0; attempt < 16; attempt++) {
-    const pref = pick(mg.prefixes, rng).trim();
-    const [rt, g] = pick(mg.roots, rng);
-    const cand = (pref.toLowerCase() + rt.toLowerCase()).replace(/^./, c => c.toUpperCase());
-    gender = g;
-    if (!BANNED_REAL_GENERA.has(cand)) {
-      genus = cand;
-      break;
-    }
-  }
-  const epT = pick(SPECIES_EPITHETS, rng);
-  const ep = gender === 'm' ? epT[0] : gender === 'f' ? epT[1] : epT[2];
-  const binomial = `${genus} ${ep}`;
 
   // Biovolume first (Payne pO2 ceiling + Cope's Rule drift)
   const copeShift = iv.startMa < 540 ? 0.38 * (1 - iv.startMa / 540) : 0;
@@ -256,11 +241,24 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
     }
   }
   const lad = Number(Math.max(0.01, fad - dur).toFixed(2));
+  const sizeZ = (logV - mg.vMu) / Math.max(0.5, mg.vSd);
 
-  // Clade-normalized Evolutionary Adaptation Tags + Mutual Exclusion
+  // Temporally, ecologically & allometrically coupled Subclade + Greco-Latin Binomial on dedicated sub-RNG
+  const taxRng = randomFor(speciesId, 0x51a7c9);
+  const { subclade, binomial, gender } = synthesizeTaxonIdentity(taxRng, {
+    morphogroup: mg.code,
+    fadMa: fad,
+    salinity: fm.salinity,
+    lat,
+    hemi,
+    sizeZ,
+  });
+
+  // Subclade-normalized Evolutionary Adaptation Tags + Mutual Exclusion
   const eligTags = ADAPTATIONS.filter(a =>
     a.fadMa >= fad && a.ladMa <= fad &&
-    (a.morphogroups === 'all' || (Array.isArray(a.morphogroups) && a.morphogroups.includes(mg.code)))
+    (a.morphogroups === 'all' || (Array.isArray(a.morphogroups) && a.morphogroups.includes(mg.code))) &&
+    (!a.subclades || a.subclades.includes(subclade.id))
   );
 
   const byExcl = new Map<string, ExpressedTag>();
@@ -313,14 +311,13 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
   tags.sort((a, b) => a.rank - b.rank);
 
   // 6 Raw Coupled Paleobiological Latent Values
-  const sizeZ = (logV - mg.vMu) / Math.max(0.5, mg.vSd);
   const ecospaceRaw = mg.tropMu + 8.5 * sizeZ + gauss(rng, 0, 10.5);
   const miracle = (1 - mg.pPres) * (grade === 4 ? 24 : grade === 3 ? 11 : 0);
   const presRaw = grade * 20 + miracle + gauss(rng, 0, 4.0);
   const edRaw = mg.edMu + (tags.length >= 3 ? 9 : 0) + gauss(rng, 0, 11.5);
 
   return {
-    ivIdx, iv, mg, fm, binomial, gender, lat, hemi, fad, lad, dur, fate, grade, logV, logAbund,
+    ivIdx, iv, mg, subclade, fm, binomial, gender, lat, hemi, fad, lad, dur, fate, grade, logV, logAbund,
     rawAxes: [logV, dur, presRaw, logAbund, ecospaceRaw, edRaw],
     tags,
   };
@@ -382,7 +379,7 @@ export function buildCuratedSpecimen(speciesId: number, gradeOverride?: number):
     score: finalScore,
     cardX: clampedX,
     morphogroup: mg.code,
-    breadcrumb: mg.breadcrumb,
+    breadcrumb: CURATED_TAXONOMY[speciesId]?.en ?? mg.breadcrumb,
     art: cur.artOverride ?? mg.art,
     intervalId: iv.id,
     era: iv.era,
@@ -442,7 +439,14 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
     }
     if (giftTier >= 2 && tags.length === 0) {
       // Ensure gifted SR+ lineages express at least one signature adaptation if eligible
-      const elig = ADAPTATIONS.filter(a => a.fadMa >= fad && a.ladMa <= fad && Array.isArray(a.morphogroups) && a.morphogroups.includes(mg.code));
+      const elig = ADAPTATIONS.filter(
+        a =>
+          a.fadMa >= fad &&
+          a.ladMa <= fad &&
+          Array.isArray(a.morphogroups) &&
+          a.morphogroups.includes(mg.code) &&
+          (!a.subclades || a.subclades.includes(raw.subclade.id))
+      );
       if (elig.length > 0) {
         const chosen = pick(elig, gRng);
         const rTag = Math.max(1, Math.floor((0.1 + gRng() * 0.6) * RARITY_META[giftTier].threshold));
@@ -516,8 +520,9 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
     score,
     cardX,
     morphogroup: mg.code,
-    breadcrumb: mg.breadcrumb,
-    art: mg.art,
+    subcladeId: raw.subclade.id,
+    breadcrumb: raw.subclade.breadcrumbEn,
+    art: raw.subclade.artOverride ?? mg.art,
     intervalId: iv.id,
     era: iv.era,
     period: iv.name,

@@ -84,7 +84,7 @@ export const PACK_KINDS: Record<string, PackKindDef> = {
   // 8 Clade & Ecological Guild Packs
   trilobites:{ id:'trilobites', name:'Trilobite Bed Slab', subtitle:'Cambrian to Permian trilobites', shelf:'normal', noduleStyle:'blackShale', morphFilter:['trilobite_camb','trilobite_post'], defaultCards:3 },
   ammonites: { id:'ammonites', name:'Ammonoid Suture Nodule', subtitle:'Devonian–Cretaceous coiled cephalopods', shelf:'normal', noduleStyle:'siderite', morphFilter:['ammonoid','nautiloid'], defaultCards:3 },
-  dinosaurs: { id:'dinosaurs', name:'Archosaur Sandstone Block', subtitle:'Dinosaurs, pterosaurs & early birds', shelf:'blue', noduleStyle:'sandstone', morphFilter:['dinosaur','avialae'], weights:[300, 450, 110, 15, 2], defaultCards:2 },
+  dinosaurs: { id:'dinosaurs', name:'Archosaur Sandstone Block', subtitle:'Dinosaurs, pterosaurs & early birds', shelf:'blue', noduleStyle:'sandstone', intervalFilter:['triassic','jurassic','cretaceous'], morphFilter:['dinosaur','avialae'], weights:[300, 450, 110, 15, 2], defaultCards:2 },
   synapsids: { id:'synapsids', name:'Synapsid & Mammal Matrix', subtitle:'Pelycosaurs, therapsids & mammals', shelf:'normal', noduleStyle:'sandstone', morphFilter:['synapsid'], defaultCards:3 },
   oceans:    { id:'oceans', name:'Pelagic Superpredator Slab', subtitle:'Marine reptiles, sharks & arthrodires', shelf:'blue', noduleStyle:'blackShale', morphFilter:['marine_reptile','chondrichthyes','placoderm'], weights:[250, 450, 110, 15, 2], defaultCards:2 },
   paleobot:  { id:'paleobot', name:'Coal-Ball & Frond Slab', subtitle:'420 Myr of ferns, lycopsids & trees', shelf:'normal', noduleStyle:'coal', morphFilter:['plant'], defaultCards:3 },
