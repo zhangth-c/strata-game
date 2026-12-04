@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { ADAPTATIONS } from '../src/data/adaptations.ts';
 import { CURATED_TAXA } from '../src/data/curatedTaxa.ts';
 import { INTERVALS, TOTAL_SPECIES } from '../src/data/epochs.ts';
@@ -371,5 +373,21 @@ for (const pk of stressSequence) {
 }
 assert.equal(stressOwnedSpecies.size, stressSequence.length);
 console.log(`  ✓ 350 consecutive draws yielded ${stressOwnedSpecies.size} unique species (0 duplicates, including post-100 holotype rollover!).`);
+
+// 11. Open-Ended Discovery UI Rule Audit (Never leak finite pool denominators in UI!)
+console.log('[11/11] Auditing open-ended discovery UI rule (no X / Total finite pool ceilings)...');
+for (const rel of [
+  'src/ui/catalogCategories.ts',
+  'src/ui/catalogBedrock.ts',
+  'src/ui/catalogPhylogeny.ts',
+  'src/main.ts',
+]) {
+  const src = fs.readFileSync(path.resolve(rel), 'utf8');
+  assert(!src.includes('/ ${metaList.length}'), `Finite category total leaked in ${rel}`);
+  assert(!src.includes('/ ${INTERVALS.length}'), `Finite interval total leaked in ${rel}`);
+  assert(!src.includes('/ ${possibleTotal}'), `Finite trophy total leaked in ${rel}`);
+  assert(!src.includes('/ ${CURATED_TAXA.length}'), `Finite holotype total leaked in ${rel}`);
+}
+console.log('  ✓ Zero finite total-quantity denominators found across all Catalog & Trophy views.');
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

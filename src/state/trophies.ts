@@ -113,7 +113,7 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
   {
     id: 'full_column',
     name: 'Complete Rarity Column',
-    desc: 'Collect at least one specimen in all 5 rarity bands (N–UR)',
+    desc: 'Collect specimens spanning multiple rarity bands from N upward',
     unit: 'bands',
     tiers: t([[3, 1], [4, 2], [5, 4]]),
     evalValue: c => c.byTier.filter(n => n > 0).length,
@@ -193,7 +193,7 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
   {
     id: 'all_eras',
     name: 'Chronostratigraphic Span',
-    desc: 'Sample specimens across all 13 geological intervals',
+    desc: 'Sample specimens across distinct deep-time geological intervals',
     unit: 'intervals',
     tiers: t([[4, 0], [8, 1], [11, 2], [13, 4]]),
     evalValue: c => c.distinctIntervals,
@@ -201,7 +201,7 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
   {
     id: 'global_correlation',
     name: 'Global Biostratigrapher',
-    desc: 'Excavate specimens from all 10 global outcrop regions',
+    desc: 'Excavate specimens across distinct continental outcrop regions',
     unit: 'regions',
     tiers: t([[3, 0], [6, 1], [9, 2], [10, 4]]),
     evalValue: c => c.distinctRegions,

@@ -1760,32 +1760,38 @@ function renderBinderView(main: HTMLElement): void {
 
       <select class="px-select" data-role="matrix">
         <option value="all" ${binderMatrixFilter === 'all' ? 'selected' : ''}>${zh ? '围岩基质：全部' : 'Host Matrix: All'}</option>
-        ${HOST_MATRIX_CATEGORIES.map(
-          m =>
-            `<option value="${m.id}" ${binderMatrixFilter === m.id ? 'selected' : ''}>${m.icon} ${escapeHtml(
-              zh ? m.shortZh : m.shortEn
-            )} (${matrixCounts.get(m.id) ?? 0})</option>`
-        ).join('')}
+        ${HOST_MATRIX_CATEGORIES.filter(m => (matrixCounts.get(m.id) ?? 0) > 0 || binderMatrixFilter === m.id)
+          .map(
+            m =>
+              `<option value="${m.id}" ${binderMatrixFilter === m.id ? 'selected' : ''}>${m.icon} ${escapeHtml(
+                zh ? m.shortZh : m.shortEn
+              )} (${matrixCounts.get(m.id) ?? 0})</option>`
+          )
+          .join('')}
       </select>
 
       <select class="px-select" data-role="skeletal">
         <option value="all" ${binderSkeletalFilter === 'all' ? 'selected' : ''}>${zh ? '骨骼矿物相：全部' : 'Skeletal Phase: All'}</option>
-        ${SKELETAL_PHASE_CATEGORIES.map(
-          s =>
-            `<option value="${s.id}" ${binderSkeletalFilter === s.id ? 'selected' : ''}>${s.icon} ${escapeHtml(
-              zh ? s.shortZh : s.shortEn
-            )} (${skeletalCounts.get(s.id) ?? 0})</option>`
-        ).join('')}
+        ${SKELETAL_PHASE_CATEGORIES.filter(s => (skeletalCounts.get(s.id) ?? 0) > 0 || binderSkeletalFilter === s.id)
+          .map(
+            s =>
+              `<option value="${s.id}" ${binderSkeletalFilter === s.id ? 'selected' : ''}>${s.icon} ${escapeHtml(
+                zh ? s.shortZh : s.shortEn
+              )} (${skeletalCounts.get(s.id) ?? 0})</option>`
+          )
+          .join('')}
       </select>
 
       <select class="px-select" data-role="material">
         <option value="all" ${binderMaterialFilter === 'all' ? 'selected' : ''}>${zh ? '保存材料：全部' : 'Material: All'}</option>
-        ${MATERIAL_CATEGORIES.map(
-          mt =>
-            `<option value="${mt.id}" ${binderMaterialFilter === mt.id ? 'selected' : ''}>${mt.icon} ${escapeHtml(
-              zh ? mt.shortZh : mt.shortEn
-            )} (${materialCounts.get(mt.id) ?? 0})</option>`
-        ).join('')}
+        ${MATERIAL_CATEGORIES.filter(mt => (materialCounts.get(mt.id) ?? 0) > 0 || binderMaterialFilter === mt.id)
+          .map(
+            mt =>
+              `<option value="${mt.id}" ${binderMaterialFilter === mt.id ? 'selected' : ''}>${mt.icon} ${escapeHtml(
+                zh ? mt.shortZh : mt.shortEn
+              )} (${materialCounts.get(mt.id) ?? 0})</option>`
+          )
+          .join('')}
       </select>
 
       <select class="px-select" data-role="special">
@@ -2042,9 +2048,7 @@ function renderTrophiesView(main: HTMLElement): void {
   const zh = isZh();
   const ctx = buildTrophyContext(state);
   let earnedTotal = 0;
-  let possibleTotal = 0;
   for (const tr of TROPHY_TRACKS) {
-    possibleTotal += tr.tiers.length;
     earnedTotal += state.claimedTrophies[tr.id] ?? 0;
   }
 
@@ -2054,13 +2058,13 @@ function renderTrophiesView(main: HTMLElement): void {
       <div>
         <div class="section-title">${
           zh
-            ? `古生物荣誉殿堂 · 已获 ${earnedTotal} / ${possibleTotal} 枚矿物奖杯`
-            : `Paleobiology Trophy Hall · ${earnedTotal} / ${possibleTotal} Mineral Cups`
+            ? `古生物荣誉殿堂 · 已摘得 ${earnedTotal} 枚矿物奖杯`
+            : `Paleobiology Trophy Hall · ${earnedTotal} Mineral Cups Earned`
         }</div>
         <div class="section-sub">${
           zh
-            ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数（+1 / +2 / +4 / +8 / +16 格）。'
-            : 'Each unlocked mineral cup charges your Stratigraphic Core (+1 / +2 / +4 / +8 / +16 cells).'
+            ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数（+1 / +2 / +4 / +8 / +16 格），后续更高阶目标将随探索逐步揭晓。'
+            : 'Each unlocked mineral cup charges your Stratigraphic Core (+1 / +2 / +4 / +8 / +16 cells); higher milestones reveal themselves as you advance.'
         }</div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:700;">
@@ -2077,17 +2081,24 @@ function renderTrophiesView(main: HTMLElement): void {
         const loc = localizeTrophyTrack(track, state.lang);
         const val = track.evalValue(ctx);
         const claimed = state.claimedTrophies[track.id] ?? 0;
+        const isMastered = claimed >= track.tiers.length;
         const nextTier = track.tiers[claimed] ?? track.tiers[track.tiers.length - 1];
-        const pct = Math.min(100, Math.round((val / nextTier.goal) * 100));
+        const pct = isMastered ? 100 : Math.min(100, Math.round((val / nextTier.goal) * 100));
+        // Only display earned cups + the single immediate next target so total ceilings stay open-ended
+        const visibleTiers = track.tiers.slice(0, Math.min(track.tiers.length, claimed + 1));
         return `
           <article class="trophy-card">
             <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
               <strong style="font-size:15px;">${escapeHtml(loc.name)}</strong>
-              <span style="font-size:13px; color:var(--brass); font-weight:800; flex-shrink:0;">${val.toLocaleString()} / ${nextTier.goal.toLocaleString()} ${escapeHtml(loc.unit)}</span>
+              <span style="font-size:13px; color:var(--brass); font-weight:800; flex-shrink:0;">${
+                isMastered
+                  ? `${val.toLocaleString()} ${escapeHtml(loc.unit)} ★`
+                  : `${val.toLocaleString()} / ${nextTier.goal.toLocaleString()} ${escapeHtml(loc.unit)}`
+              }</span>
             </div>
             <div style="font-size:13px; color:var(--ink-2); margin-top:4px;">${escapeHtml(loc.desc)}</div>
             <div class="cup-pip-row">
-              ${track.tiers
+              ${visibleTiers
                 .map(
                   (ti, idx) => `
                 <span class="cup-pip tier-${ti.grade} ${idx < claimed ? 'earned' : ''}" title="${

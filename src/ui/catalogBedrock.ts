@@ -98,7 +98,6 @@ function formatMa(ma: number): string {
   return ma < 1 ? ma.toFixed(2) : ma % 1 === 0 ? ma.toFixed(0) : ma.toFixed(1);
 }
 
-let showBarrenStrata = true;
 const expandedBedIds = new Set<string>();
 
 export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts): void {
@@ -125,7 +124,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
   const strataHtml = strataTopDown
     .map(iv => {
       const bedCards = byInterval.get(iv.id) ?? [];
-      if (!showBarrenStrata && bedCards.length === 0) return '';
+      if (bedCards.length === 0) return '';
 
       const horizon = BOUNDARY_HORIZONS[iv.id];
       const ivZh = INTERVAL_ZH[iv.id];
@@ -246,8 +245,8 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
         <div class="section-title">
           ${
             zh
-              ? `⛰ 四十亿年沉积岩床剖面 · 已贯通 ${occupiedCount} / ${INTERVALS.length} 套岩系`
-              : `⛰ 4.0-Gyr Sedimentary Bedrock Column · ${occupiedCount} / ${INTERVALS.length} Strata`
+              ? `⛰ 四十亿年沉积岩床剖面 · 已发掘 ${occupiedCount} 套地层岩系`
+              : `⛰ 4.0-Gyr Sedimentary Bedrock Column · ${occupiedCount} Strata Excavated`
           }
         </div>
         <div class="section-sub">
@@ -265,17 +264,6 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
           <button type="button" class="px-btn" data-jump-era="Paleozoic">${zh ? '↓ 古生代' : '↓ Paleozoic'}</button>
           <button type="button" class="px-btn" data-jump-era="Precambrian">${zh ? '↓ 前寒武' : '↓ Precam.'}</button>
         </div>
-        <button type="button" class="px-btn" data-role="toggle-barren">
-          ${
-            showBarrenStrata
-              ? zh
-                ? '隐藏空岩层'
-                : 'Hide Empty Beds'
-              : zh
-              ? '显示全部 13 层'
-              : 'Show All 13 Beds'
-          }
-        </button>
       </div>
     </div>
 
@@ -287,7 +275,7 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
       ${
         strataHtml ||
         `<div style="padding:26px; text-align:center; color:var(--ink-2); background:var(--bg-2);">
-          ${zh ? '当前筛选条件下暂无已发掘岩层，可点击上方【显示完整 13 层岩柱】查看全剖面。' : 'No strata match current filters. Click "Show All 13 Beds" to inspect the full geological column.'}
+          ${zh ? '当前筛选条件下暂无已发掘岩层——前往【露头台】劈开结核，向下钻探未知的深时岩床吧！' : 'No strata match current filters yet—cleave nodules on the Outcrop Bench to drill deeper into Earth’s crust!'}
         </div>`
       }
       <div class="bedrock-basement-cap">
@@ -311,22 +299,11 @@ export function mountBedrockView(container: HTMLElement, opts: BedrockMountOpts)
   }
 
   // Events
-  wrapper.querySelector('[data-role="toggle-barren"]')!.addEventListener('click', () => {
-    sfx.nav();
-    showBarrenStrata = !showBarrenStrata;
-    mountBedrockView(container, opts);
-  });
-
   wrapper.querySelectorAll<HTMLButtonElement>('[data-jump-era]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.nav();
       const targetEra = btn.dataset.jumpEra!;
-      let targetEl = wrapper.querySelector<HTMLElement>(`.bedrock-stratum[data-era="${targetEra}"]`);
-      if (!targetEl && !showBarrenStrata) {
-        showBarrenStrata = true;
-        mountBedrockView(container, opts);
-        targetEl = container.querySelector<HTMLElement>(`.bedrock-stratum[data-era="${targetEra}"]`);
-      }
+      const targetEl = wrapper.querySelector<HTMLElement>(`.bedrock-stratum[data-era="${targetEra}"]`);
       targetEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });

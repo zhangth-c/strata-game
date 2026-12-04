@@ -97,7 +97,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
         <span style="font-size:17px;">⛺</span>
         <div style="min-width:0;">
           <div class="lv-reward-title lv-title-emerald">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
-          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球 6 处露头轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球露头免费轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
         </div>
       </div>
     `);

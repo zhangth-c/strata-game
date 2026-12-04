@@ -33,7 +33,6 @@ function escapeHtml(s: string): string {
 }
 
 let activeDimension: CategoryDimension = 'matrix';
-let showEmptyCategories = true;
 const collapsedCatIds = new Set<string>();
 const expandedCatIds = new Set<string>();
 
@@ -80,15 +79,15 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
   const dimTitle =
     activeDimension === 'matrix'
       ? zh
-        ? `🪨 围岩基质分类陈列 · 已收集 ${discoveredCategories} / ${metaList.length} 类沉积岩相`
-        : `🪨 Categorized by Host Matrix · ${discoveredCategories} / ${metaList.length} Rock Facies`
+        ? `🪨 围岩基质分类陈列 · 已发掘 ${discoveredCategories} 类沉积岩相`
+        : `🪨 Categorized by Host Matrix · ${discoveredCategories} Rock Facies Discovered`
       : activeDimension === 'skeletal'
       ? zh
-        ? `🦴 骨骼矿物相分类陈列 · 已收集 ${discoveredCategories} / ${metaList.length} 类生物矿物`
-        : `🦴 Categorized by Skeletal Phase · ${discoveredCategories} / ${metaList.length} Biominerals`
+        ? `🦴 骨骼矿物相分类陈列 · 已发掘 ${discoveredCategories} 类生物矿物`
+        : `🦴 Categorized by Skeletal Phase · ${discoveredCategories} Biominerals Discovered`
       : zh
-      ? `🦷 保存材料分类陈列 · 已收集 ${discoveredCategories} / ${metaList.length} 类埋藏材料`
-      : `🦷 Categorized by Material · ${discoveredCategories} / ${metaList.length} Preservation Types`;
+      ? `🦷 保存材料分类陈列 · 已发掘 ${discoveredCategories} 类埋藏材料`
+      : `🦷 Categorized by Material · ${discoveredCategories} Preservation Types Discovered`;
 
   const propLabel =
     activeDimension === 'matrix'
@@ -106,7 +105,8 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
   const shelvesHtml = metaList
     .map(cat => {
       const catCards = bucketMap.get(cat.id) ?? [];
-      if (!showEmptyCategories && catCards.length === 0) return '';
+      // Only show categories the player has discovered so total pool size is never spoiled
+      if (catCards.length === 0) return '';
 
       const collapseKey = `${activeDimension}:${cat.id}`;
       const isCollapsed = collapsedCatIds.has(collapseKey);
@@ -215,9 +215,6 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
         </div>
       </div>
       <div class="phylo-toolbar-btns">
-        <button type="button" class="px-btn" data-role="toggle-empty">
-          ${showEmptyCategories ? (zh ? '隐藏空类别' : 'Hide Empty') : zh ? '显示全部类别' : 'Show All'}
-        </button>
         <button type="button" class="px-btn" data-role="expand-all">${zh ? '全部展开' : 'Expand All'}</button>
         <button type="button" class="px-btn" data-role="collapse-all">${zh ? '全部折叠' : 'Collapse All'}</button>
       </div>
@@ -227,7 +224,7 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
       ${
         shelvesHtml ||
         `<div style="padding:26px 14px; text-align:center; color:var(--ink-2); font-size:14px;">
-          ${zh ? '当前筛选下暂无匹配的分类标本，可点击【显示全部类别】或清除筛选条件。' : 'No matching specimens in these categories. Click "Show All" or clear filters.'}
+          ${zh ? '当前筛选下暂无匹配的分类标本，可清除筛选条件或前往【露头台】继续发掘。' : 'No matching specimens in these categories yet—clear filters or cleave nodules on the Outcrop Bench.'}
         </div>`
       }
     </div>
@@ -272,12 +269,6 @@ export function mountCategoriesView(container: HTMLElement, opts: CategoriesMoun
       expandedCatIds.add(btn.dataset.expandCat!);
       mountCategoriesView(container, opts);
     });
-  });
-
-  wrapper.querySelector('[data-role="toggle-empty"]')!.addEventListener('click', () => {
-    sfx.nav();
-    showEmptyCategories = !showEmptyCategories;
-    mountCategoriesView(container, opts);
   });
 
   wrapper.querySelector('[data-role="expand-all"]')!.addEventListener('click', () => {
