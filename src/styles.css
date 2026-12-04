@@ -329,6 +329,12 @@ label {
   border-color: #fde68a;
 }
 
+[data-theme='light'] .px-btn.primary {
+  background: #d9941e;
+  color: #151109;
+  border-color: #92400e;
+}
+
 .px-btn.accent-blue {
   background: #1d4ed8;
   color: #eff6ff;
@@ -1683,9 +1689,26 @@ label {
   text-shadow: 0 3px 0 #78350f;
 }
 
+[data-theme='light'] .levelup-card {
+  border-color: #d97706;
+  box-shadow:
+    0 0 0 3px #92400e,
+    0 0 36px rgba(217, 119, 6, 0.35),
+    0 10px 0 rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='light'] .levelup-card.milestone {
+  border-color: #db2777;
+}
+
+[data-theme='light'] .lv-new {
+  color: #b45309;
+  text-shadow: 0 2px 0 rgba(253, 224, 71, 0.8);
+}
+
 .levelup-rewards-list {
   display: grid;
-  gap: 7px;
+  gap: 8px;
   text-align: left;
   margin-bottom: 14px;
 }
@@ -1693,11 +1716,11 @@ label {
 .lv-reward-row {
   background: var(--bg-2);
   border: 2px solid var(--line-hi);
-  padding: 7px 10px;
-  font-size: 12px;
+  padding: 8px 11px;
+  font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   opacity: 0;
   animation: lv-row-slide 0.28s ease forwards;
 }
@@ -1705,6 +1728,58 @@ label {
 .lv-reward-row.highlight {
   border-color: #f59e0b;
   background: rgba(245, 158, 11, 0.12);
+}
+
+[data-theme='light'] .lv-reward-row.highlight {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.lv-reward-row.lv-row-milestone {
+  border-color: #f472b6;
+}
+
+[data-theme='light'] .lv-reward-row.lv-row-milestone {
+  border-color: #db2777;
+  background: rgba(219, 39, 119, 0.08);
+}
+
+.lv-reward-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ink-0);
+}
+
+.lv-title-gold {
+  color: #fde047;
+}
+
+.lv-title-emerald {
+  color: #34d399;
+}
+
+.lv-title-sky {
+  color: #60a5fa;
+}
+
+.lv-title-rose {
+  color: #f9a8d4;
+}
+
+[data-theme='light'] .lv-title-gold {
+  color: #92400e;
+}
+
+[data-theme='light'] .lv-title-emerald {
+  color: #047857;
+}
+
+[data-theme='light'] .lv-title-sky {
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .lv-title-rose {
+  color: #be185d;
 }
 
 @keyframes lv-row-slide {

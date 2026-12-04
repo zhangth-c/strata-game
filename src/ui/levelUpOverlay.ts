@@ -69,7 +69,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
     <div class="lv-reward-row highlight" style="animation-delay:0.10s" data-role="geode-reward-row">
       <span style="font-size:18px;">◈</span>
       <div style="flex:1; min-width:0;">
-        <div style="font-weight:800; font-size:14px; color:#fde047;">
+        <div class="lv-reward-title lv-title-gold">
           ${zh ? `获得 +${gained} 枚【紫晶晶洞宝箱】` : `+${gained} Amethyst Geode Chest${gained > 1 ? 's' : ''}`}
         </div>
         <div style="font-size:12.5px; color:var(--ink-2);" data-role="geode-reward-sub">
@@ -83,7 +83,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
     <div class="lv-reward-row" style="animation-delay:0.18s">
       <span style="font-size:17px;">✦</span>
       <div style="min-width:0;">
-        <div style="font-weight:800; font-size:14px;">${zh ? '勘探稀有度加成永久提升' : 'Permanent Rarity Luck Boost'}</div>
+        <div class="lv-reward-title">${zh ? '勘探稀有度加成永久提升' : 'Permanent Rarity Luck Boost'}</div>
         <div style="font-size:12.5px; color:var(--ink-2);">
           ${zh ? `SR+ 高阶化石发现率：${srOldPct}% ➔ <strong style="color:var(--ok)">${srNewPct}%</strong>` : `SR+ High-Rarity Rate: ${srOldPct}% ➔ <strong style="color:var(--ok)">${srNewPct}%</strong>`}
         </div>
@@ -96,7 +96,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
       <div class="lv-reward-row highlight" style="animation-delay:0.26s">
         <span style="font-size:17px;">⛺</span>
         <div style="min-width:0;">
-          <div style="font-weight:800; font-size:14px; color:#34d399;">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
+          <div class="lv-reward-title lv-title-emerald">${zh ? '解锁新设施：【野外露头补给站】' : 'Unlocked: Field Outcrop Supply!'}</div>
           <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '每 5 分钟免费坡积结核 + 每 15 分钟全球 6 处露头轮换' : 'Free 5-min Field Talus & 15-min global outcrop rotations'}</div>
         </div>
       </div>
@@ -108,7 +108,7 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
       <div class="lv-reward-row highlight" style="animation-delay:0.32s">
         <span style="font-size:17px;">▣</span>
         <div style="min-width:0;">
-          <div style="font-weight:800; font-size:14px; color:#60a5fa;">${zh ? '解锁新设施：【标本印章交换】' : 'Unlocked: Specimen Seal Scanner!'}</div>
+          <div class="lv-reward-title lv-title-sky">${zh ? '解锁新设施：【标本印章交换】' : 'Unlocked: Specimen Seal Scanner!'}</div>
           <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '扫描分享图版像素矩阵或输入 25 位口令收录标本' : 'Scan shared 12×12 PNG seals or redeem 25-char codes'}</div>
         </div>
       </div>
@@ -117,10 +117,10 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
 
   if (crossedMilestone) {
     rewardsHtml.push(`
-      <div class="lv-reward-row highlight" style="animation-delay:0.34s; border-color:#f472b6;">
+      <div class="lv-reward-row highlight lv-row-milestone" style="animation-delay:0.34s;">
         <span style="font-size:18px;">🏛</span>
         <div style="min-width:0;">
-          <div style="font-weight:800; font-size:14px; color:#f9a8d4;">${zh ? `Lv.${milestoneLv} 里程碑大奖：【正模标本金库岩板】` : `Lv.${milestoneLv} Milestone: Free Holotype Vault Slab!`}</div>
+          <div class="lv-reward-title lv-title-rose">${zh ? `Lv.${milestoneLv} 里程碑大奖：【正模标本金库岩板】` : `Lv.${milestoneLv} Milestone: Free Holotype Vault Slab!`}</div>
           <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '可在【补给站】免费领取，必出真实命名经典正模种！' : 'Claim free in the Supply tab for a guaranteed iconic holotype!'}</div>
         </div>
       </div>
@@ -363,8 +363,8 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
     const subEl = backdrop.querySelector<HTMLElement>('[data-role="geode-reward-sub"]');
     if (subEl) {
       subEl.innerHTML = zh
-        ? `🎉 晶洞破壁产出：<strong style="color:#fde047">${pkLoc.name}</strong>（含 ${res.count} 件化石）！`
-        : `🎉 Cracked open: <strong style="color:#fde047">${pkLoc.name}</strong> (${res.count} fossils)!`;
+        ? `🎉 晶洞破壁产出：<strong class="lv-title-gold">${pkLoc.name}</strong>（含 ${res.count} 件化石）！`
+        : `🎉 Cracked open: <strong class="lv-title-gold">${pkLoc.name}</strong> (${res.count} fossils)!`;
     }
 
     const actionsEl = backdrop.querySelector<HTMLElement>('[data-role="actions"]')!;
