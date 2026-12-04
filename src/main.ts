@@ -91,7 +91,8 @@ let binderQuery = '';
 let binderTierFilter = 'all';
 let binderEraFilter = 'all';
 let binderSpecialFilter = 'all';
-let binderSort = 'newest';
+let binderSort = 'acquired';
+let binderSortAsc = false; // false = descending (highest/newest/oldest-Ma first), true = ascending (lowest/earliest/youngest-Ma first)
 let binderPage = 0;
 const BINDER_PAGE_SIZE = 36;
 
@@ -1367,15 +1368,26 @@ function renderBinderView(main: HTMLElement): void {
     return true;
   });
 
-  if (binderSort === 'score') {
-    filtered.sort((a, b) => b.score - a.score || a.cardX - b.cardX);
-  } else if (binderSort === 'oldest') {
-    filtered.sort((a, b) => b.fadMa - a.fadMa);
+  const dir = binderSortAsc ? -1 : 1;
+  if (binderSort === 'acquired') {
+    if (binderSortAsc) filtered.reverse();
+  } else if (binderSort === 'score') {
+    filtered.sort((a, b) => dir * ((b.score - a.score) || (a.cardX - b.cardX)));
+  } else if (binderSort === 'age') {
+    filtered.sort((a, b) => dir * ((b.fadMa - a.fadMa) || (b.score - a.score)));
   } else if (binderSort === 'duration') {
-    filtered.sort((a, b) => b.durationMyr - a.durationMyr);
+    filtered.sort((a, b) => dir * ((b.durationMyr - a.durationMyr) || (b.score - a.score)));
   } else if (binderSort === 'size') {
-    filtered.sort((a, b) => (b.axes[0]?.score ?? 0) - (a.axes[0]?.score ?? 0));
+    filtered.sort((a, b) => dir * (((b.axes[0]?.score ?? 0) - (a.axes[0]?.score ?? 0)) || (a.axes[0]?.rank ?? 0) - (b.axes[0]?.rank ?? 0)));
+  } else if (binderSort === 'grade') {
+    filtered.sort((a, b) => dir * ((b.grade - a.grade) || (b.score - a.score)));
   }
+
+  const sortDirLabel = (() => {
+    if (binderSort === 'acquired') return binderSortAsc ? (zh ? '↑ 最早收录' : '↑ Earliest') : zh ? '↓ 最新收录' : '↓ Newest';
+    if (binderSort === 'age') return binderSortAsc ? (zh ? '↑ 最年轻层位' : '↑ Youngest') : zh ? '↓ 最古老层位' : '↓ Oldest';
+    return binderSortAsc ? (zh ? '↑ 低 → 高' : '↑ Low → High') : zh ? '↓ 高 → 低' : '↓ High → Low';
+  })();
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / BINDER_PAGE_SIZE));
   if (binderPage >= totalPages) binderPage = totalPages - 1;
@@ -1414,12 +1426,16 @@ function renderBinderView(main: HTMLElement): void {
         <option value="living" ${binderSpecialFilter === 'living' ? 'selected' : ''}>${zh ? '现存活化石谱系' : 'Extant Living Fossils'}</option>
       </select>
       <select class="px-select" data-role="sort">
-        <option value="newest" ${binderSort === 'newest' ? 'selected' : ''}>${zh ? '排序：最新收录' : 'Sort: Newest'}</option>
-        <option value="score" ${binderSort === 'score' ? 'selected' : ''}>${zh ? '排序：最高评分' : 'Sort: Highest Score'}</option>
-        <option value="oldest" ${binderSort === 'oldest' ? 'selected' : ''}>${zh ? '排序：最古老层位 (Ma)' : 'Sort: Oldest (FAD Ma)'}</option>
-        <option value="duration" ${binderSort === 'duration' ? 'selected' : ''}>${zh ? '排序：地层延续最久' : 'Sort: Persistence (Myr)'}</option>
-        <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：最大生物体积' : 'Sort: Largest Biovolume'}</option>
+        <option value="acquired" ${binderSort === 'acquired' ? 'selected' : ''}>${zh ? '排序：收录时间' : 'Sort: Collected'}</option>
+        <option value="score" ${binderSort === 'score' ? 'selected' : ''}>${zh ? '排序：综合评分' : 'Sort: Score'}</option>
+        <option value="age" ${binderSort === 'age' ? 'selected' : ''}>${zh ? '排序：地质年代 (Ma)' : 'Sort: Age (FAD Ma)'}</option>
+        <option value="duration" ${binderSort === 'duration' ? 'selected' : ''}>${zh ? '排序：地层延续 (Myr)' : 'Sort: Persistence'}</option>
+        <option value="size" ${binderSort === 'size' ? 'selected' : ''}>${zh ? '排序：生物体积' : 'Sort: Biovolume'}</option>
+        <option value="grade" ${binderSort === 'grade' ? 'selected' : ''}>${zh ? '排序：保存等级 (G0–4)' : 'Sort: Grade (G0–4)'}</option>
       </select>
+      <button type="button" class="px-btn" data-role="sort-dir" title="${
+        zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
+      }">${escapeHtml(sortDirLabel)}</button>
     </section>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px; color:var(--ink-2);">
@@ -1519,6 +1535,12 @@ function renderBinderView(main: HTMLElement): void {
   });
   wrap.querySelector<HTMLSelectElement>('[data-role="sort"]')!.addEventListener('change', e => {
     binderSort = (e.target as HTMLSelectElement).value;
+    binderPage = 0;
+    renderApp();
+  });
+  wrap.querySelector<HTMLButtonElement>('[data-role="sort-dir"]')!.addEventListener('click', () => {
+    sfx.nav();
+    binderSortAsc = !binderSortAsc;
     binderPage = 0;
     renderApp();
   });
