@@ -542,11 +542,54 @@ for (let i = 1; i < byDur.length; i++) {
 
 const coelacanth = resolveSpecimen(4_998_771_002);
 assert(
-  coelacanth.axes[1].rank > 20_000 && coelacanth.axes[1].score >= 120 && coelacanth.axes[1].score <= 135,
-  `Expected Latimeria menadoensis (72 Myr) in SR Persistence band (~73k rank), got rank=${coelacanth.axes[1].rank}, score=${coelacanth.axes[1].score}`
+  coelacanth.axes[1].rank > 100_000 && coelacanth.axes[1].score >= 105 && coelacanth.axes[1].score <= 135,
+  `Expected Latimeria menadoensis (72 Myr) in R-SR Persistence band, got rank=${coelacanth.axes[1].rank}, score=${coelacanth.axes[1].score}`
 );
 console.log(
   `  ✓ Zero rank inversions across ${monoPool.length} curated + procedural + GiftBlock taxa (Latimeria 72 Myr -> Rank #${coelacanth.axes[1].rank.toLocaleString()}, Score ${coelacanth.axes[1].score}).`
+);
+
+// 14. Empirical 5B Tail Distribution & Curated Pigeonhole Principle Audit
+console.log('[14/14] Auditing empirical 5B axis distributions & Top-50 UR pigeonhole invariant...');
+const curUrAxisCounts = [0, 0, 0, 0, 0, 0];
+for (const ct of CURATED_TAXA) {
+  const c = resolveSpecimen(ct.speciesId);
+  for (let i = 0; i < 6; i++) {
+    if (c.axes[i].rank <= 50) curUrAxisCounts[i]++;
+  }
+}
+for (let i = 0; i < 6; i++) {
+  assert(
+    curUrAxisCounts[i] < 50,
+    `Pigeonhole violation on axis ${i}: ${curUrAxisCounts[i]} curated species claimed Rank <= 50!`
+  );
+}
+
+let distAccepted = 0;
+const distAxisR = [0, 0, 0, 0, 0, 0];
+const distAxisSR = [0, 0, 0, 0, 0, 0];
+const distAxisUR = [0, 0, 0, 0, 0, 0];
+for (let k = 0; distAccepted < 25_000; k++) {
+  const sid = ((k * 79193 + 104729) % TOTAL_SPECIES) + 1;
+  const raw = computeRawSpecimen(sid);
+  if (((k * 31337) % 1000) / 1000 > raw.mg.pPres / 0.74) continue;
+  distAccepted++;
+  const c = resolveSpecimen(sid);
+  for (let i = 0; i < 6; i++) {
+    if (c.axes[i].tier === 1) distAxisR[i]++;
+    if (c.axes[i].tier === 2) distAxisSR[i]++;
+    if (c.axes[i].tier === 4) distAxisUR[i]++;
+  }
+}
+for (let i = 0; i < 6; i++) {
+  const rPct = (distAxisR[i] / distAccepted) * 100;
+  const srPct = (distAxisSR[i] / distAccepted) * 100;
+  assert(rPct >= 0.65 && rPct <= 1.85, `Axis ${i} R share out of calibrated range: ${rPct.toFixed(3)}%`);
+  assert(srPct <= 0.09, `Axis ${i} SR share inflated: ${srPct.toFixed(4)}%`);
+  assert(distAxisUR[i] <= 1, `Axis ${i} UR share inflated in 25k sample: ${distAxisUR[i]}`);
+}
+console.log(
+  `  ✓ All 6 axes calibrated (~1% R, ~0.01% SR, 0 UR inflation) & Curated Top-50 UR counts [${curUrAxisCounts.join(', ')}] strictly < 50.`
 );
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

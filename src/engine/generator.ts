@@ -207,6 +207,44 @@ export interface RawLatentSpecimen {
   tags: ExpressedTag[];
 }
 
+const CLADE_MAX_LOGV: Record<string, number> = {
+  stromatolite: 7.4,
+  radiolarian: 0.9,
+  foram_paleo: 2.2,
+  foram_modern: 1.8,
+  ediacaran: 6.4,
+  sponge: 7.6,
+  coral_paleo: 7.5,
+  coral_modern: 7.8,
+  spiriferid: 5.5,
+  productid: 5.6,
+  bivalve: 8.35,
+  gastropod: 7.2,
+  ammonoid: 8.75,
+  nautiloid: 8.85,
+  trilobite_camb: 6.3,
+  trilobite_post: 6.3,
+  chelicerate: 7.75,
+  crinoid: 7.0,
+  echinoid: 6.2,
+  insect: 4.5,
+  placoderm: 9.25,
+  chondrichthyes: 10.72,
+  osteichthyes: 10.45,
+  marine_reptile: 10.92,
+  dinosaur: 10.92,
+  avialae: 8.75,
+  synapsid: 10.35,
+  plant: 12.6,
+  graptolite: 5.0,
+  conodont_agnatha: 6.0,
+  bryozoa_ssfs: 6.0,
+  fungi_lichen: 11.7,
+  amphibian: 8.8,
+  turtle_croc: 9.95,
+  ichnofossil: 7.8,
+};
+
 export function computeRawSpecimen(speciesId: number, gradeOverride?: number): RawLatentSpecimen {
   const rng = randomFor(speciesId, 0x243f6a88);
   const ivIdx = intervalIndexOfId(speciesId);
@@ -214,9 +252,10 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
   const mgIdx = weightedPick(INTERVAL_MORPH_WEIGHTS[ivIdx], rng);
   const mg = MORPHOGROUPS[mgIdx];
 
-  // Biovolume first (Payne pO2 ceiling + Cope's Rule drift)
-  const copeShift = iv.startMa < 540 ? 0.38 * (1 - iv.startMa / 540) : 0;
-  const logV = Math.min(iv.maxLogV, gauss(rng, mg.vMu + copeShift, mg.vSd));
+  // Biovolume first (Payne pO2 ceiling + clade biomechanical ceiling + Cope's Rule drift)
+  const copeShift = iv.startMa < 540 ? 0.34 * (1 - iv.startMa / 540) : 0;
+  const maxCladeLogV = Math.min(iv.maxLogV, CLADE_MAX_LOGV[mg.code] ?? iv.maxLogV);
+  const logV = Math.min(maxCladeLogV, gauss(rng, mg.vMu + copeShift, mg.vSd));
 
   // Compatible formation (Amber strictly requires small adult logV <= 3.5)
   const allFm = FORMATIONS_BY_INTERVAL.get(iv.id) ?? FORMATIONS;
@@ -239,16 +278,16 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
   } else if (fm.isAmber) {
     grade = 4;
   } else {
-    const lagBoost = fm.isLagerstatte ? 3.0 : 1.0;
-    const bstBoost = ivIdx === 3 || ivIdx === 4 ? 1.8 : 1.0;
-    const p4 = Math.min(0.22, 0.0045 * lagBoost * bstBoost);
-    const p3 = 0.048 * (0.55 + mg.pPres) * (fm.isLagerstatte ? 1.4 : 1.0);
+    const lagBoost = fm.isLagerstatte ? 2.6 : 1.0;
+    const bstBoost = ivIdx === 3 || ivIdx === 4 ? 1.6 : 1.0;
+    const p4 = Math.min(0.055, 0.0014 * lagBoost * bstBoost);
+    const p3 = 0.036 * (0.55 + mg.pPres) * (fm.isLagerstatte ? 1.4 : 1.0);
     const p2 = 0.18 * (0.55 + mg.pPres);
-    const p1 = 0.38;
+    const p1 = 0.39;
     grade = ug < p4 ? 4 : ug < p4 + p3 ? 3 : ug < p4 + p3 + p2 ? 2 : ug < p4 + p3 + p2 + p1 ? 1 : 0;
   }
 
-  // FAD, LAD & Stratigraphic Duration (Jablonski range coupling + Big 5 truncation + Modern Extant survival!)
+  // FAD, LAD & Stratigraphic Duration (Jablonski range coupling + Precambrian bradytely + Big 5 truncation + Modern Extant survival!)
   const hiMa = Math.min(iv.startMa - (iv.id === 'modern' ? 0.02 : 0.15), mg.fadMa);
   const loMa = Math.max(iv.endMa, mg.ladMa);
   const minFadFloor = iv.id === 'modern' ? 0.03 : 0.2;
@@ -256,7 +295,10 @@ export function computeRawSpecimen(speciesId: number, gradeOverride?: number): R
 
   const pareto = 1 / Math.pow(Math.max(1e-5, rng()), 1 / 1.35);
   const logAbund = (Math.log10(pareto) - 0.3218) - 0.12 * Math.max(0, logV - 4.5) + gauss(rng, 0, 0.22);
-  let dur = Number(Math.exp(Math.log(mg.durMed) + 0.44 * logAbund + gauss(rng, 0, 0.58)).toFixed(2));
+  const isPrecamMicro = mg.code === 'stromatolite' && iv.startMa >= 540;
+  const effDurMed = isPrecamMicro ? 26.0 : mg.durMed;
+  const durSd = isPrecamMicro ? 0.88 : 0.58;
+  let dur = Number(Math.exp(Math.log(effDurMed) + 0.44 * logAbund + gauss(rng, 0, durSd)).toFixed(2));
   let extinct = true;
   let lad: number;
   let fate = 'Background Lineage Turnover';
@@ -388,10 +430,15 @@ export function buildCuratedSpecimen(speciesId: number, gradeOverride?: number):
 
   // Physical axes (0=Biovolume, 1=Persistence, 2=Preservation) use the EXACT same 5B quantile scale as procedural taxa!
   const isKonservatLith = cur.lithStyle === 'amber' || cur.lithStyle === 'blackShale' || cur.lithStyle === 'chert' || cur.lithStyle === 'siderite' || cur.lithStyle === 'asphalt';
-  const lagerBonus = (grade === 4 ? 7.5 : grade === 3 ? 3.5 : 0) + (isKonservatLith && grade >= 3 ? 2.2 : 0);
+  const lagerBonus =
+    grade === 4
+      ? 11.2 + (isKonservatLith ? 3.4 : 0) + (cur.meritTier >= 4 && mg.pPres < 0.06 ? 2.4 : 0)
+      : grade === 3
+      ? 2.8 + (isKonservatLith ? 1.8 : 0)
+      : 0;
   const presMiracle = (1 - mg.pPres) * (grade === 4 ? 24 : grade === 3 ? 11 : grade === 2 ? 3 : 0);
   const idJitter = (((speciesId * 2654435761) >>> 0) % 1000) / 1000; // 0.000 .. 0.999
-  const curatedPresRaw = grade * 20 + presMiracle + lagerBonus + (idJitter - 0.5) * 1.4;
+  const curatedPresRaw = grade * 20 + presMiracle + lagerBonus + (idJitter - 0.5) * 2.2;
 
   const axes: AxisStat[] = AXIS_NAMES.map((ax, i) => {
     let rank: number;
@@ -406,11 +453,12 @@ export function buildCuratedSpecimen(speciesId: number, gradeOverride?: number):
       rank = rankFromQuantiles(2, curatedPresRaw, speciesId);
       sc = scoreForRank(rank);
     } else {
-      // Semi-quantitative axes (Abundance, Ecospace, Distinctiveness): cap curated score <= 168 (Rank >= 8) so none falsely claim Rank #1
-      const rawSc = Math.min(168, cur.baseScores[i] - (cur.baseScores[i] > 164 ? Math.round((cur.baseScores[i] - 164) * 0.65) : 0));
-      const smoothSc = rawSc - idJitter * 0.85;
-      rank = rawSc >= 100
-        ? Math.max(8, Math.round(RARITY_META[1].threshold * Math.pow(10, -(smoothSc - 100) / 10)))
+      // Semi-quantitative axes (Abundance, Ecospace, Distinctiveness): compress >155 smoothly so UR count stays < 25 (< Top 50 pigeonhole!)
+      const bSc = cur.baseScores[i];
+      const compressed = bSc > 155 ? 155 + (bSc - 155) * 0.52 : bSc;
+      const smoothSc = Math.min(168.5, compressed + (idJitter - 0.5) * 1.1);
+      rank = smoothSc >= 100
+        ? Math.max(7, Math.round(RARITY_META[1].threshold * Math.pow(10, -(smoothSc - 100) / 10)))
         : Math.max(RARITY_META[1].threshold + 1, Math.round((1 - clamp(smoothSc, 1, 99) / 100) * TOTAL_SPECIES));
       sc = scoreForRank(rank);
     }

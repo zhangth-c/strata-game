@@ -81,13 +81,24 @@ for (const row of RAW_EXPANDED_TUPLES) {
   const h = ((speciesId * 2654435761) >>> 0) % 997;
   const dur = Math.max(0.1, fadMa - ladMa);
   const maxG = Math.max(...preferredGrades);
-  const tierFloor = [72, 100, 120, 140, 160][meritTier];
-  const sizeSc = clampInt(55 + (logV + 2) * 9.5 + (h % 13), 18, 176);
-  const persSc = clampInt(62 + Math.log2(1 + dur) * 21 + ((h >> 2) % 11), 36, 174);
-  const presSc = clampInt(68 + maxG * 22 + (1 - mg.pPres) * 18 + ((h >> 3) % 9), 52, 176);
-  const abunSc = clampInt(tierFloor - 14 + (h % 34), 38, 168);
-  const ecosSc = clampInt(mg.tropMu + 52 + ((h >> 4) % 28), 32, 175);
-  const distSc = clampInt(tierFloor + 4 + ((h >> 5) % 16), 88, 178);
+  const sizeSc = clampInt(55 + (logV + 2) * 9.5 + (h % 13), 18, 172);
+  const persSc = clampInt(62 + Math.log2(1 + dur) * 21 + ((h >> 2) % 11), 36, 170);
+  const presSc = clampInt(68 + maxG * 22 + (1 - mg.pPres) * 18 + ((h >> 3) % 9), 52, 168);
+  // Realistic abundance distribution (decoupled from meritTier so rare endemics aren't marked UR cosmopolitan!)
+  const abunRoll = (h * 17 + speciesId) % 1000;
+  const abunSc = abunRoll < 740
+    ? clampInt(42 + (abunRoll / 740) * 57, 40, 99)
+    : abunRoll < 950
+    ? clampInt(100 + ((abunRoll - 740) / 210) * 19, 100, 119)
+    : abunRoll < 994
+    ? clampInt(120 + ((abunRoll - 950) / 44) * 19, 120, 139)
+    : clampInt(140 + ((abunRoll - 994) / 6) * 14, 140, 154);
+  // Realistic ecospace scaling from trophic/motility baseline + body size
+  const sizeBoost = Math.max(-8, Math.min(28, (logV - 5.0) * 5.2));
+  const ecosSc = clampInt(mg.tropMu * 0.96 + sizeBoost + ((h >> 4) % 20), 18, 154);
+  // Distinctiveness scales with meritTier while respecting Top-50 UR pigeonhole limit across 2,369 taxa
+  const distBase = [70, 86, 106, 125, 144][meritTier];
+  const distSc = clampInt(distBase + ((h >> 5) % 17), 72, 160);
 
   const sigTags: [string, RarityTier, 'Bauplan' | 'Functional' | 'Ecological'][] = traitIndices.map((ti, k) => {
     const ad = ADAPTATIONS[ti] ?? ADAPTATIONS[0];
