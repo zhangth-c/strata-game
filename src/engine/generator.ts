@@ -342,7 +342,13 @@ export function buildCuratedSpecimen(speciesId: number, gradeOverride?: number):
     `Gr.${grade} · ${elem}`,
     cur.abundanceDesc,
     cur.ecospace[2],
-    cur.meritTier >= 4 ? 'Iconic Holotype / Transitional' : 'Landmark Taxon',
+    cur.meritTier >= 4
+      ? 'Iconic Holotype / Transitional'
+      : cur.meritTier === 3
+      ? 'Landmark Museum Taxon'
+      : cur.meritTier === 2
+      ? 'Classic Formation Taxon'
+      : 'PBDB Index Taxon',
   ];
 
   // Adjust preservation axis slightly if drawn in lower/higher grade than typical

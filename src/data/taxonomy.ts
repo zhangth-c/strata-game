@@ -1,3 +1,4 @@
+import { EXPANDED_CURATED_TAXONOMY } from './curatedExpanded.ts';
 import { BANNED_REAL_GENERA } from './morphogroups.ts';
 import type { SalinityRealm, SpriteArchetype } from './types.ts';
 
@@ -898,6 +899,7 @@ export const CURATED_TAXONOMY: Record<number, { en: string; zh: string }> = {
   4784509216: { en: 'Chordata · Mammalia · Pilosa · Megatheriidae', zh: '脊索动物门 · 哺乳纲 · 披毛目 · 大地懒科' },
   4832107609: { en: 'Chordata · Mammalia · Cingulata · Chlamyphoridae', zh: '脊索动物门 · 哺乳纲 · 带甲目 · 倭犰狳科' },
   4993804117: { en: 'Tracheophyta · Pinopsida · Pinales · Cupressaceae', zh: '维管植物门 · 松柏纲 · 松柏目 · 柏科' },
+  ...EXPANDED_CURATED_TAXONOMY,
 };
 
 // Context-gated Latin species epithets: [masculine, feminine, neuter]

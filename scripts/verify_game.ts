@@ -51,11 +51,16 @@ if (typeof globalThis.ImageData === 'undefined') {
 console.log('=== STRATA: 1 IN 5 BILLION — VERIFICATION & INVARIANT SUITE ===');
 
 // 1. Curated PBDB Taxa Audit
-console.log(`[1/6] Auditing ${CURATED_TAXA.length} curated PBDB holotype/iconic taxa...`);
+console.log(`[1/11] Auditing ${CURATED_TAXA.length} curated PBDB holotype/iconic taxa...`);
+assert(CURATED_TAXA.length >= 2000, `Expected >= 2,000 curated PBDB taxa, got ${CURATED_TAXA.length}`);
 const seenCuratedIds = new Set<number>();
+const seenCuratedBinomials = new Set<string>();
 for (const ct of CURATED_TAXA) {
   assert(!seenCuratedIds.has(ct.speciesId), `Duplicate curated speciesId: ${ct.speciesId}`);
   seenCuratedIds.add(ct.speciesId);
+  const lowBin = ct.binomial.toLowerCase();
+  assert(!seenCuratedBinomials.has(lowBin), `Duplicate curated binomial: ${ct.binomial}`);
+  seenCuratedBinomials.add(lowBin);
   assert(ct.speciesId >= 1 && ct.speciesId <= TOTAL_SPECIES, `Out-of-range curated ID: ${ct.speciesId}`);
   assert(ct.fadMa >= ct.ladMa && ct.ladMa >= 0, `Invalid curated FAD/LAD on ${ct.binomial}`);
   const card = resolveSpecimen(ct.speciesId);
@@ -64,7 +69,7 @@ for (const ct of CURATED_TAXA) {
   const reloaded = loadSpecimenByKey(card.key);
   assert(reloaded && reloaded.binomial === card.binomial && reloaded.score === card.score);
 }
-console.log(`  ✓ All ${CURATED_TAXA.length} curated taxa resolved & round-tripped cleanly.`);
+console.log(`  ✓ All ${CURATED_TAXA.length} curated real PBDB taxa resolved & round-tripped cleanly.`);
 
 // 2. Specimen Seal 125-bit Codec & Bit-Matrix Round-Trip
 console.log('[2/6] Verifying 125-bit Base32 Specimen Seal & 12x12 Bit Matrix round-trips...');
@@ -318,8 +323,11 @@ const seenMatrix = new Set<string>();
 const seenSkeletal = new Set<string>();
 const seenMaterial = new Set<string>();
 
-for (let i = 0; i < 600; i++) {
-  const sid = i < CURATED_TAXA.length ? CURATED_TAXA[i].speciesId : Math.floor(((i + 0.31) / 600) * TOTAL_SPECIES) + 1;
+const totalSearchAudit = CURATED_TAXA.length + 500;
+for (let i = 0; i < totalSearchAudit; i++) {
+  const sid = i < CURATED_TAXA.length
+    ? CURATED_TAXA[i].speciesId
+    : Math.floor(((i - CURATED_TAXA.length + 0.31) / 500) * TOTAL_SPECIES) + 1;
   const enC = resolveSpecimen(sid);
   const zhC = localizeSpecimen(enC, 'zh');
 
@@ -352,27 +360,39 @@ console.log(
   `  ✓ 100% EN + zh-CN search recall & categorization verified across all ${HOST_MATRIX_CATEGORIES.length} Host Matrices, ${SKELETAL_PHASE_CATEGORIES.length} Skeletal Phases, and ${MATERIAL_CATEGORIES.length} Material classes.`
 );
 
-// 10. Zero-Duplicate 5B Draw Stress Test (350 Consecutive Draws Including Curated Vault Exhaustion!)
-console.log('[10/10] Stress-testing strict zero-duplicate guarantee across 350 consecutive draws...');
+// 10. Zero-Duplicate 5B Draw Stress Test (400 Consecutive Draws + Curated Vault Exhaustion Rollover!)
+console.log('[10/11] Stress-testing strict zero-duplicate guarantee across 400 consecutive draws...');
 const stressOwnedKeys = new Set<string>();
 const stressOwnedSpecies = new Set<number>();
+const narrowVaultPack = {
+  ...PACK_KINDS.holotype,
+  id: 'archeanVaultTest',
+  intervalFilter: ['archean', 'paleoprot'],
+};
 const stressSequence = [
-  ...Array(115).fill(PACK_KINDS.holotype), // Exceeds all 100 curated PBDB holotypes -> must seamlessly fall through to unowned 5B marvels!
-  ...Array(60).fill(PACK_KINDS.goldGeode),
-  ...Array(45).fill(PACK_KINDS.ichnoPack),
+  ...Array(25).fill(narrowVaultPack), // Exhausts all Archean+Paleoproterozoic curated PBDB taxa -> rolls over to 5B procedural!
+  ...Array(115).fill(PACK_KINDS.holotype),
+  ...Array(40).fill(PACK_KINDS.famous),
+  ...Array(50).fill(PACK_KINDS.goldGeode),
+  ...Array(40).fill(PACK_KINDS.ichnoPack),
   ...Array(40).fill(PACK_KINDS.screenWash),
   ...Array(45).fill(PACK_KINDS.chengjiang),
   ...Array(45).fill(PACK_KINDS.talus),
 ];
+let nonVaultCuratedHits = 0;
 for (const pk of stressSequence) {
   const c = drawFromPackKind(pk, 25, stressOwnedKeys);
   assert(!stressOwnedKeys.has(c.key), `Duplicate specimen key drawn from ${pk.id}: ${c.key} (${c.binomial})`);
   assert(!stressOwnedSpecies.has(c.speciesId), `Duplicate speciesId drawn from ${pk.id}: ${c.speciesId} (${c.binomial})`);
+  if (!pk.curatedOnly && c.isCurated) nonVaultCuratedHits++;
   stressOwnedKeys.add(c.key);
   stressOwnedSpecies.add(c.speciesId);
 }
 assert.equal(stressOwnedSpecies.size, stressSequence.length);
-console.log(`  ✓ 350 consecutive draws yielded ${stressOwnedSpecies.size} unique species (0 duplicates, including post-100 holotype rollover!).`);
+assert(nonVaultCuratedHits >= 35, `Expected elevated natural real-PBDB hits across regular packs, got ${nonVaultCuratedHits}`);
+console.log(
+  `  ✓ ${stressSequence.length} consecutive draws yielded ${stressOwnedSpecies.size} unique species (0 duplicates, ${nonVaultCuratedHits} natural real-PBDB hits, clean post-vault rollover!).`
+);
 
 // 11. Open-Ended Discovery UI Rule Audit (Never leak finite pool denominators in UI!)
 console.log('[11/11] Auditing open-ended discovery UI rule (no X / Total finite pool ceilings)...');

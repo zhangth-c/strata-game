@@ -1,3 +1,4 @@
+import { EXPANDED_CURATED_TAXA } from './curatedExpanded.ts';
 import type { CuratedTaxonDef } from './types.ts';
 
 // Curated PBDB Iconic & Holotype Fossil Taxa across all 13 Intervals, 10 Regions, and Merit Tiers (1=R, 2=SR, 3=SSR, 4=UR)
@@ -1017,6 +1018,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
     signatureTags: [['Named as Extinct Fossil 3 Years Before Living Tree!', 4, 'Ecological'], ['High-Latitude Polar-Winter Deciduousness', 3, 'Ecological']],
     vignette: 'Described as an extinct fossil genus in 1941—only for Chinese botanists to discover a living temple grove of the exact same “extinct” redwood in a remote Hubei valley three years later.',
   },
+  ...EXPANDED_CURATED_TAXA,
 ];
 
 export const CURATED_BY_ID = new Map<number, CuratedTaxonDef>(

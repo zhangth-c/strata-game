@@ -167,14 +167,14 @@ export function drawFromPackKind(
     if (Number.isFinite(sid) && sid > 0) ownedSpecies.add(sid);
   }
 
-  // 1. Curated-only pack OR natural chance of hitting a curated PBDB holotype on R+ draws!
-  const curatedChance = kind.curatedOnly ? 1.0 : [0, 0.004, 0.04, 0.22, 0.58][targetTier];
+  // 1. Curated-only pack OR elevated natural chance of hitting one of the 2,200+ real PBDB species on R+ draws!
+  const curatedChance = kind.eponymous
+    ? 0
+    : kind.curatedOnly
+    ? 1.0
+    : [0, 0.30, 0.54, 0.76, 0.90][targetTier];
   if (cryptoUniform() < curatedChance) {
-    const matchesPackCurated = (t: (typeof CURATED_TAXA)[number], strictTier: boolean): boolean => {
-      if (strictTier) {
-        if (!kind.curatedOnly && t.meritTier !== targetTier) return false;
-        if (kind.curatedOnly && t.meritTier < Math.max(2, targetTier)) return false;
-      }
+    const matchesPackFilters = (t: (typeof CURATED_TAXA)[number]): boolean => {
       if (kind.intervalFilter && !kind.intervalFilter.includes(t.intervalId)) return false;
       if (kind.regionFilter !== undefined && t.regionIndex !== kind.regionFilter) return false;
       if (kind.morphFilter && !kind.morphFilter.includes(t.morphogroup)) return false;
@@ -182,15 +182,27 @@ export function drawFromPackKind(
       return true;
     };
 
-    let unownedCurated = CURATED_TAXA.filter(t => !ownedSpecies.has(t.speciesId) && matchesPackCurated(t, true));
+    const desiredTier = kind.curatedOnly ? Math.max(2, targetTier) : targetTier;
+    let unownedCurated = CURATED_TAXA.filter(
+      t => !ownedSpecies.has(t.speciesId) && t.meritTier === desiredTier && matchesPackFilters(t)
+    );
     if (unownedCurated.length === 0 && kind.curatedOnly) {
-      // If all curated holotypes of the rolled tier are already owned, offer any remaining unowned PBDB holotype!
-      unownedCurated = CURATED_TAXA.filter(t => !ownedSpecies.has(t.speciesId) && matchesPackCurated(t, false));
+      // If rolled SR–UR tier is exhausted, offer any remaining SR–UR curated taxon first, then any R curated taxon!
+      unownedCurated = CURATED_TAXA.filter(
+        t => !ownedSpecies.has(t.speciesId) && t.meritTier >= 2 && matchesPackFilters(t)
+      );
+      if (unownedCurated.length === 0) {
+        unownedCurated = CURATED_TAXA.filter(
+          t => !ownedSpecies.has(t.speciesId) && matchesPackFilters(t)
+        );
+      }
     }
 
     if (unownedCurated.length > 0) {
-      const shuffled = [...unownedCurated].sort(() => cryptoUniform() - 0.5);
-      for (const cand of shuffled) {
+      const n = unownedCurated.length;
+      const offset = Math.floor(cryptoUniform() * n);
+      for (let k = 0; k < n; k++) {
+        const cand = unownedCurated[(offset + k) % n];
         const gr = kind.minGrade ? Math.max(kind.minGrade, cand.preferredGrades[0]) : undefined;
         const card = resolveSpecimen(cand.speciesId, gr);
         if (!ownedKeys.has(card.key) && !ownedSpecies.has(card.speciesId)) {

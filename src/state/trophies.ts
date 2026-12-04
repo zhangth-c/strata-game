@@ -122,8 +122,8 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
     id: 'holotype_fellow',
     name: 'PBDB Holotype Fellow',
     desc: 'Collect real named Paleobiology Database holotype & iconic taxa',
-    unit: 'holotypes',
-    tiers: t([[1, 1], [5, 2], [12, 3], [25, 4], [40, 4]]),
+    unit: 'PBDB taxa',
+    tiers: t([[1, 1], [5, 2], [15, 2], [40, 3], [100, 3], [250, 4], [500, 4], [1000, 4], [1800, 4]]),
     evalValue: c => c.curatedCount,
   },
   {
@@ -131,7 +131,7 @@ export const TROPHY_TRACKS: TrophyTrackDef[] = [
     name: 'Bradytelic Survivors',
     desc: 'Catalog extant "living fossil" lineages surviving into the modern biosphere',
     unit: 'lineages',
-    tiers: t([[1, 2], [2, 3], [3, 4]]),
+    tiers: t([[1, 2], [3, 3], [8, 3], [18, 4], [35, 4]]),
     evalValue: c => c.livingCount,
   },
   {

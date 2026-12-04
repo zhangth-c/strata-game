@@ -1,3 +1,5 @@
+import { EXPANDED_ZH_BY_ID } from '../data/curatedExpanded.ts';
+import { INTERVALS } from '../data/epochs.ts';
 import { FORMATIONS } from '../data/formations.ts';
 import { CURATED_TAXONOMY, SUBCLADE_BY_ID } from '../data/taxonomy.ts';
 import type { ClimateState, SpecimenCard } from '../data/types.ts';
@@ -162,6 +164,38 @@ export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: str
   lebanese_amber:     { paleoEnv: '北冈瓦纳早期被子–南洋杉滨海林', modernOutcrop: '黎巴嫩山杰津琥珀层', lithology: '巴列姆期黎巴嫩贝壳杉琥珀' },
   santa_cruz:         { paleoEnv: '中新世巴塔哥尼亚火山灰稀树草原', modernOutcrop: '阿根廷圣克鲁斯省加耶戈斯河口', lithology: '凝灰质漫滩粉砂岩' },
   florissant:         { paleoEnv: '始新世火山泥流堰塞红杉山地古湖', modernOutcrop: '美国科罗拉多州弗洛里森特河谷', lithology: '硅藻质火山灰纸状页岩' },
+  charnwood:          { paleoEnv: '阿瓦隆深海火山岛弧前缘泥裙', modernOutcrop: '英国莱斯特郡查恩伍德森林', lithology: '火山碎屑凝灰质板岩' },
+  kaili:              { paleoEnv: '华南外陆棚碳酸盐–泥质过渡斜坡', modernOutcrop: '中国贵州剑河凯里生物群', lithology: '粉砂质钙质泥页岩' },
+  spence_marjum:      { paleoEnv: '劳伦古陆外陆棚碳酸盐缓坡', modernOutcrop: '美国犹他州豪斯山脉（马朱姆–斯宾塞页岩）', lithology: '薄板状泥质灰岩' },
+  trenton_ny:         { paleoEnv: '塔科尼前陆遮蔽碳酸盐缓坡', modernOutcrop: '美国纽约州特伦顿瀑布采石场', lithology: '暗色微晶三叶虫灰岩' },
+  anzaldo_bolivia:    { paleoEnv: '环冈瓦纳近岸碎屑浅海湾', modernOutcrop: '玻利维亚中部安第斯科恰班巴（安萨尔多组）', lithology: '铁质滨岸粉砂岩' },
+  wenlock_uk:         { paleoEnv: '威尔士边地亚热带点礁浅海陆棚', modernOutcrop: '英国什罗普郡温洛克与达德利灰岩', lithology: '瘤状海百合–珊瑚礁灰岩' },
+  hamilton_ny:        { paleoEnv: '阿巴拉契亚海盆富腕足泥质陆棚', modernOutcrop: '美国纽约州五指湖汉密尔顿群', lithology: '钙质富化石泥页岩' },
+  miguasha:           { paleoEnv: '劳俄古陆热带河口湾韵律层海湾', modernOutcrop: '加拿大魁北克省米瓜沙国家公园', lithology: '纹层状钙质河口粉砂岩' },
+  anti_atlas_dev:     { paleoEnv: '北冈瓦纳碳酸盐泥丘外陆棚', modernOutcrop: '摩洛哥小阿特拉斯山伊尔富德与阿lni夫', lithology: '泥质三叶虫–菊石灰岩' },
+  crawfordsville:     { paleoEnv: '博登三角洲前缘海百合繁盛草甸', modernOutcrop: '美国印第安纳州克劳福兹维尔', lithology: '蓝灰色钙质粉砂岩' },
+  muschelkalk:        { paleoEnv: '日耳曼克拉通内亚热带陆表海', modernOutcrop: '德国施瓦本–弗兰肯盆地壳灰岩统', lithology: '生物碎屑壳灰岩' },
+  santa_maria_br:     { paleoEnv: '西南冈瓦纳季节性红层冲积平原', modernOutcrop: '巴西南里奥格兰德州圣玛丽亚组', lithology: '含钙质结核河流相红泥岩' },
+  dockum_texas:       { paleoEnv: '盘古大陆西缘季风河湾泛滥平原', modernOutcrop: '美国西得克萨斯州帕洛杜罗峡谷（多克姆群）', lithology: '杂色河流相砂泥岩' },
+  oxford_clay:        { paleoEnv: '亚北方富有机质陆表深海', modernOutcrop: '英国彼得伯勒与多塞特牛津黏土组', lithology: '含黄铁矿沥青质海相黏土岩' },
+  blue_lias:          { paleoEnv: '早侏罗世分层浅海泥灰陆棚', modernOutcrop: '英国莱姆里吉斯侏罗纪海岸（蓝利亚斯组）', lithology: '蓝灰色页岩与泥灰岩互层' },
+  shaximiao:          { paleoEnv: '四川盆地亚热带湖泊三角洲泛滥平原', modernOutcrop: '中国四川自贡大山铺（沙溪庙组）', lithology: '紫红色河流相粉砂质砂泥岩' },
+  lufeng:             { paleoEnv: '早侏罗世亚热带山间红色盆地', modernOutcrop: '中国云南禄丰恐龙谷（禄丰组）', lithology: '暗紫红色钙质泥岩' },
+  wealden:            { paleoEnv: '英法盆地辫状河道与木贼潟湖平原', modernOutcrop: '英国怀特岛与萨塞克斯（韦尔登群）', lithology: '含植物碎屑泥灰质砂黏土' },
+  pierre_shale:       { paleoEnv: '北美西部内陆深浅海泥质海道', modernOutcrop: '美国堪萨斯–南达科他黑山（皮埃尔页岩）', lithology: '夹膨润土暗色菊石泥页岩' },
+  maastricht_chalk:   { paleoEnv: '亚热带苔藓虫–海胆浅海白垩海道', modernOutcrop: '荷兰–比利时马斯特里赫特圣彼得山', lithology: '生物碎屑凝灰质白垩岩' },
+  bahariya_egypt:     { paleoEnv: '特提斯赤道红树林与潮坪水道', modernOutcrop: '埃及西部沙漠巴哈里亚绿洲', lithology: '海绿石铁质砂岩' },
+  maevarano:          { paleoEnv: '半干旱季节性冈瓦纳冲积平原', modernOutcrop: '马达加斯加西北部马哈赞加盆地（梅瓦拉诺组）', lithology: '高岭石泥石流白色砂岩' },
+  eromanga_winton:    { paleoEnv: '高纬冈瓦纳内海与牛轭湖平原', modernOutcrop: '澳大利亚昆士兰温顿与里士满', lithology: '火山碎屑砂岩与海相泥页岩' },
+  white_river:        { paleoEnv: '始新世–渐新世火山灰稀树疏林', modernOutcrop: '美国南达科他–内布拉斯加白河恶地', lithology: '凝灰质古土壤粉砂岩' },
+  dominican_amber:    { paleoEnv: '中新世加勒比孪叶豆热带雨林', modernOutcrop: '多米尼加北部山脉琥珀矿', lithology: '中新世澄澈豆科树脂琥珀' },
+  calvert_cliffs:     { paleoEnv: '温暖中新世中大西洋沿岸陆棚', modernOutcrop: '美国马里兰州切萨皮克湾卡尔弗特崖', lithology: '硅藻质富贝壳砂质泥灰岩' },
+  ashfall_nebraska:   { paleoEnv: '超级火山流纹质凝灰灰暴掩埋饮水坑', modernOutcrop: '美国内布拉斯加州阿什福尔化石床', lithology: '纯净玻质火山灰层' },
+  fayum_jebel:        { paleoEnv: '始新世–渐新世热带季风雨林大河', modernOutcrop: '埃及法尤姆洼地卡特拉尼山组', lithology: '交错层理杂色河流相砂岩' },
+  east_african_rift:  { paleoEnv: '上新世–更新世东非大裂谷河湖廊道林', modernOutcrop: '东非奥杜威、图尔卡纳与阿法尔盆地', lithology: '同位素定年凝灰质湖相粉砂岩' },
+  pampean_lujan:      { paleoEnv: '更新世潘帕斯草原与黄土河岸', modernOutcrop: '阿根廷布宜诺斯艾利斯卢汉河潘帕斯层', lithology: '钙质潘帕斯风成粉砂黄土' },
+  riversleigh:        { paleoEnv: '渐新世–中新世泉水喀斯特雨林溶池', modernOutcrop: '澳大利亚里弗斯利与纳拉库特溶洞', lithology: '淡水石灰华灰岩' },
+  hezheng_liucheng:   { paleoEnv: '晚新生代高原稀树草原与华南喀斯特溶洞', modernOutcrop: '中国甘肃临夏盆地与广西崇左–柳城溶洞', lithology: '三趾马红土与溶洞角砾岩' },
 };
 
 const OUTCROP_TO_FM_ID = new Map<string, string>();
@@ -1722,6 +1756,34 @@ export const CURATED_ZH: Record<
   },
 };
 
+const _ivByIdZh = new Map(INTERVALS.map(iv => [iv.id, iv]));
+const _fmByIdZh = new Map(FORMATIONS.map(fm => [fm.id, fm]));
+for (const [sid, meta] of EXPANDED_ZH_BY_ID) {
+  if (CURATED_ZH[sid]) continue;
+  const fmZh = FORMATION_ZH[meta.fmId];
+  const mgZh = MORPHOGROUP_ZH[meta.mgCode];
+  const iv = _ivByIdZh.get(meta.ivId);
+  const fm = _fmByIdZh.get(meta.fmId);
+  const climZh = iv ? CLIMATE_ZH[iv.climate] : '温室气候';
+  const abundanceZh = fm?.isLagerstatte
+    ? '特异埋藏化石库基准种'
+    : meta.tier >= 3
+    ? '古生物数据库馆藏重器种'
+    : meta.tier === 2
+    ? '经典地层代表种'
+    : '生物地层对比带化石种';
+  CURATED_ZH[sid] = {
+    commonName: meta.zhName,
+    paleoLocality: `${fmZh?.paleoEnv ?? '远古沉积盆地'}（${climZh}）`,
+    modernOutcrop: fmZh?.modernOutcrop ?? '全球基准露头',
+    lithology: fmZh?.lithology ?? '化石层沉积岩',
+    mineralogy: mgZh?.mineralogy ?? '矿化骨骼与壳体',
+    ecospace: mgZh?.ecospace ?? ['浅海至陆相生境', '自由活动或固着', '典型生态功能群'],
+    abundanceDesc: abundanceZh,
+    vignette: meta.zhNote,
+  };
+}
+
 function formatDurationUnitZh(str: string): string {
   return str.replace(' Myr', ' 百万年').replace(' Ma)', ' 百万年前)');
 }
@@ -1733,6 +1795,11 @@ function formatSizeZh(str: string): string {
     .replace(' shoulder', ' 肩高')
     .replace(' standing', ' 站高')
     .replace(' rearing', ' 直立高')
+    .replace(' colony', ' 群体')
+    .replace(' crown', ' 冠幅')
+    .replace(' frond', ' 叶体')
+    .replace(' carapace', ' 背甲')
+    .replace(' skull', ' 头长')
     .replace(' tall', ' 高');
 }
 
@@ -1821,7 +1888,15 @@ export function localizeSpecimen(card: SpecimenCard, lang: Lang): SpecimenCard {
       else if (idx === 2) detail = `${card.grade}级 · ${elemZh}`;
       else if (idx === 3) detail = cz.abundanceDesc;
       else if (idx === 4) detail = cz.ecospace[2];
-      else if (idx === 5) detail = detail.includes('Holotype') ? '正模地标种 / 关键演化过渡种' : '演化里程碑代表种';
+      else if (idx === 5) {
+        detail = detail.includes('Holotype')
+          ? '正模地标种 / 关键演化过渡种'
+          : detail.includes('Classic')
+          ? '经典地层代表种'
+          : detail.includes('Index')
+          ? '古生物数据库标准化石种'
+          : '演化里程碑代表种';
+      }
       return { ...ax, name: nameZh, detail };
     });
 
