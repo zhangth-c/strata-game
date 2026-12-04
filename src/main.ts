@@ -1,4 +1,4 @@
-import { RARITY_META, TOTAL_SPECIES } from './data/epochs.ts';
+import { RARITY_META } from './data/epochs.ts';
 import type { RarityTier, SpecimenCard } from './data/types.ts';
 import { decodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, LEVEL_CELLS, parsePackKey } from './engine/packs.ts';
@@ -27,13 +27,13 @@ import {
   registerExcavatedCards,
   SAVE_STORAGE_KEY,
   saveGameState,
-  talusSingleCount,
   todayStamp,
   toggleFavoriteSpecimen,
   totalQueuedNodules,
   type GameState,
 } from './state/store.ts';
 import { buildTrophyContext, CUP_GRADE_NAMES, evaluateAndAwardTrophies, TROPHY_TRACKS } from './state/trophies.ts';
+import { showLevelUpCelebration } from './ui/levelUpOverlay.ts';
 import { mountSpecimenPlate, openShareSealModal } from './ui/specimenPlate.ts';
 import { sfx } from './visuals/audioSynth.ts';
 import { paintPixelNodule } from './visuals/pixelNodule.ts';
@@ -80,6 +80,7 @@ let activeTab: ActiveTab = 'bench';
 let revealSession: RevealSession | null = null;
 let binderInspectCard: SpecimenCard | null = null;
 let unmountPlateCleanup: (() => void) | null = null;
+let lastCelebratedLv = state.level.lv;
 
 // Bench fracture state
 let noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
@@ -145,13 +146,38 @@ function checkTrophiesAndNotify(): void {
         : `🏆 ${trName} Tier ${cup.tierIdx} (${cupName} · +${cup.expCells} Core EXP)`
     );
   }
-  if (res.levelsGained > 0) {
-    sfx.levelUp();
-    showToast(
-      zh
-        ? `⬆ 地层勘探升至 Lv.${state.level.lv}！获得 +${res.levelsGained} 枚晶洞宝箱`
-        : `⬆ Stratigraphic Level ${state.level.lv}! +${res.levelsGained} Geode Chest`
-    );
+}
+
+function maybeTriggerLevelUpOverlay(): void {
+  if (state.level.lv > lastCelebratedLv) {
+    const fromLv = lastCelebratedLv;
+    const toLv = state.level.lv;
+    lastCelebratedLv = toLv;
+    showLevelUpCelebration({
+      fromLv,
+      toLv,
+      geodesAvailable: state.geodes,
+      lang: state.lang,
+      onCrackGeodeNow: () => {
+        const reward = crackLevelGeode(state);
+        if (!reward) return null;
+        state.selectedPackKey = reward.packKey;
+        checkTrophiesAndNotify();
+        lastCelebratedLv = state.level.lv;
+        saveGameState(state);
+        renderApp(true);
+        return reward;
+      },
+      onJumpToBenchWithPack: packKey => {
+        state.selectedPackKey = packKey;
+        activeTab = 'bench';
+        revealSession = null;
+        saveGameState(state);
+        renderApp(true);
+      },
+    });
+  } else if (state.level.lv < lastCelebratedLv) {
+    lastCelebratedLv = state.level.lv;
   }
 }
 
@@ -254,7 +280,7 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   previewGlowTier = maxTier;
   sfx.splitRock(maxTier, kind.noduleStyle);
 
-  const { newKeys, levelsGained } = registerExcavatedCards(
+  const { newKeys } = registerExcavatedCards(
     state,
     drawn,
     kind,
@@ -263,14 +289,6 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
     eponymAuthor
   );
 
-  if (levelsGained > 0) {
-    sfx.levelUp();
-    showToast(
-      isZh()
-        ? `⬆ 地层勘探升至 Lv.${state.level.lv}！获得 +${levelsGained} 枚晶洞宝箱`
-        : `⬆ Stratigraphic Level ${state.level.lv}! +${levelsGained} Geode Chest`
-    );
-  }
   checkTrophiesAndNotify();
   saveGameState(state);
 
@@ -365,14 +383,7 @@ async function executeFullTrayBatchSplit(): Promise<void> {
   }
 
   sfx.splitRock(overallMaxTier, lastStyle);
-  if (totalLevelsGained > 0) {
-    sfx.levelUp();
-    showToast(
-      isZh()
-        ? `⬆ 地层勘探升至 Lv.${state.level.lv}！获得 +${totalLevelsGained} 枚晶洞宝箱`
-        : `⬆ Stratigraphic Level ${state.level.lv}! +${totalLevelsGained} Geode Chest`
-    );
-  }
+  void totalLevelsGained;
   checkTrophiesAndNotify();
   saveGameState(state);
 
@@ -403,6 +414,7 @@ function applyImportedSave(parsed: Partial<GameState>, closeModal: () => void): 
   localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(parsed));
   const reloaded = loadGameState();
   Object.assign(state, reloaded);
+  lastCelebratedLv = state.level.lv;
   revealSession = null;
   binderInspectCard = null;
   crackProgress = 0;
@@ -592,9 +604,10 @@ function openSaveManagerModal(): void {
     activeTab = 'bench';
     rebuildRuntimeSets(state);
     evaluateAndAwardTrophies(state);
+    lastCelebratedLv = state.level.lv;
     saveGameState(state);
     close();
-    renderApp();
+    renderApp(true);
     showToast(zh ? '✓ 已重置全部馆藏，开启全新 Lv.1 野外考察！' : '✓ Archive reset! Starting fresh at Lv. 1.');
   });
 
@@ -610,26 +623,37 @@ function openScienceAndOddsModal(): void {
   backdrop.innerHTML = `
     <div class="modal-dialog">
       <div class="section-head">
-        <span class="section-title">${zh ? '古生物演化引擎与勘探概率' : 'Paleobiology Engine & Survey Odds'}</span>
+        <span class="section-title">${zh ? '野外考察指南与发现概率' : 'Expedition Field Guide & Drop Odds'}</span>
         <button type="button" class="px-btn icon-only" data-close="1">✕</button>
       </div>
-      <p style="font-size:12px; color:var(--ink-1); margin-top:0;">
-        ${
-          zh
-            ? `<strong>地层志：五十亿分之一</strong> 将 <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> 中的每一个物种编号双射至跨越 40 亿年的地球生命史，融合 Foote &amp; Sepkoski 埋藏学保存率滤波、Payne 大气氧分压（<em>p</em>O<sub>2</sub>）体型上限、Bambach 生态空间矩阵以及古生物学数据库（PBDB）真实经典正模物种。`
-            : `<strong>STRATA: 1 in 5 Billion</strong> maps every integer species ID in <code>[1, ${TOTAL_SPECIES.toLocaleString()}]</code> bijectively across 4.0 Gyr of Earth history using Foote &amp; Sepkoski preservation filters, Payne <em>p</em>O<sub>2</sub> biovolume ceilings, Bambachian ecospace guilds, and real Paleobiology Database (PBDB) holotype species.`
-        }
-      </p>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px; margin-bottom:12px;">
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px; font-size:12px; color:var(--ink-1); display:grid; gap:6px;">
+        <div>⛏ <strong>${zh ? '敲石寻宝' : 'Cleave Nodules'}：</strong>${
+          zh
+            ? '点击、滑动或连劈不同岩性的沉积岩结核，发掘跨越四十亿年的远古生物标本。'
+            : 'Tap, swipe, or batch-cleave rock nodules across 4 billion years of Earth strata.'
+        }</div>
+        <div>◈ <strong>${zh ? '升级与晶洞' : 'Level Up & Geodes'}：</strong>${
+          zh
+            ? '收录新标本与达成荣誉奖杯可充能岩芯，每次升级获赠【晶洞宝箱】并永久提高高稀有度发现率！'
+            : 'New specimens and trophies charge your Core—leveling up grants Geode Chests and boosts rare fossil luck!'
+        }</div>
+        <div>⛺ <strong>${zh ? '营地与印章' : 'Basecamp & Seals'}：</strong>${
+          zh
+            ? 'Lv.2 解锁免费定时露头补给（每满 10 级加赠正模金库），Lv.3 解锁分享图版扫码交换。'
+            : 'Unlock free rotating outcrop supplies at Lv.2 (plus a Holotype Vault every 10 levels) and PNG Seal scanning at Lv.3.'
+        }</div>
+      </div>
+
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
         <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
-          ${zh ? `当前野外坡积结核稀有度概率（勘探等级 Lv.${state.level.lv}）` : `Current Field Talus Odds (Stratigraphic Lv. ${state.level.lv})`}
+          ${zh ? `当前普通坡积结核发现率（勘探等级 Lv.${state.level.lv}）` : `Current Field Talus Drop Rates (Lv. ${state.level.lv})`}
         </div>
         ${RARITY_META.map((rm, i) => {
           const rmZh = RARITY_META_ZH[i];
           return `
             <div style="display:flex; justify-content:space-between; font-size:11.5px; padding:2px 0;">
-              <span><strong>${rm.key}</strong> · ${zh ? `${rmZh.name}（${rmZh.pctLabel}）` : `${rm.name} (${rm.pctLabel})`}</span>
+              <span><strong class="tier-${i}" style="padding:0 4px;">${rm.key}</strong> · ${zh ? `${rmZh.name}（${rmZh.pctLabel}）` : `${rm.name} (${rm.pctLabel})`}</span>
               <span>${(shares[i] * 100).toFixed(shares[i] < 0.005 ? 4 : 2)}%</span>
             </div>
           `;
@@ -638,7 +662,7 @@ function openScienceAndOddsModal(): void {
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <span style="font-size:11px; color:var(--ink-2);">
-          ${zh ? 'MIT 开源协议 · PBDB (CC BY 4.0) · ICS 国际年代色谱' : 'MIT License · PBDB (CC BY 4.0) · ICS Colors'}
+          ${zh ? 'MIT 开源协议 · 古生物学数据库 (PBDB)' : 'MIT License · Paleobiology Database (PBDB)'}
         </span>
         <button type="button" class="px-btn" data-role="open-save-mgr">${zh ? '💾 打开存档管理' : '💾 Open Save Manager'}</button>
       </div>
@@ -799,7 +823,6 @@ function renderBenchView(main: HTMLElement): void {
   const zh = isZh();
   ensureValidSelectedPack(state);
   const totalQueued = totalQueuedNodules(state);
-  const talusQty = talusSingleCount(state);
 
   const wrap = document.createElement('div');
   wrap.className = 'bench-layout';
@@ -1993,7 +2016,7 @@ function renderBottomNav(): HTMLElement {
   return nav;
 }
 
-function renderApp(): void {
+function renderApp(skipLevelCheck = false): void {
   cleanupPlateTimer();
   appRoot.innerHTML = '';
 
@@ -2022,12 +2045,16 @@ function renderApp(): void {
   shell.appendChild(main);
   appRoot.appendChild(shell);
   appRoot.appendChild(renderBottomNav());
+
+  if (!skipLevelCheck) {
+    maybeTriggerLevelUpOverlay();
+  }
 }
 
 // Keyboard shortcut: Spacebar cleaves active nodule or advances reveal session!
 window.addEventListener('keydown', ev => {
-  if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
-  if (document.querySelector('.modal-backdrop')) return;
+  if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLTextAreaElement) return;
+  if (document.querySelector('.modal-backdrop') || document.querySelector('.levelup-backdrop')) return;
   if (ev.code === 'Space' && activeTab === 'bench') {
     ev.preventDefault();
     if (revealSession) {
@@ -2075,4 +2102,5 @@ window.setInterval(() => {
 
 // Initial trophy check & mount
 evaluateAndAwardTrophies(state);
-renderApp();
+lastCelebratedLv = state.level.lv;
+renderApp(true);

@@ -98,8 +98,19 @@ class SoundEngine {
     this.tone(scale[stepIdx % scale.length], 0.11, 'sine', 0.08);
   }
 
-  public levelUp(): void {
-    [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.12, i * 0.07));
+  public levelUp(isMilestone = false): void {
+    // Warm bass foundation + crisp chiptune brass arpeggio + crystal shimmer
+    this.tone(220, 0.32, 'square', 0.06, 0, 220);
+    const notes = isMilestone
+      ? [440, 554.37, 659.25, 880, 1108.73, 1318.51, 1760]
+      : [440, 554.37, 659.25, 880, 1108.73];
+    notes.forEach((f, i) => {
+      this.tone(f, isMilestone ? 0.36 : 0.26, i % 2 === 0 ? 'triangle' : 'sine', 0.12, i * 0.065);
+    });
+    // Final triumphant chord sustain
+    const chordDelay = notes.length * 0.065;
+    const chord = isMilestone ? [587.33, 880, 1174.66, 1760] : [440, 659.25, 880, 1318.51];
+    chord.forEach(f => this.tone(f, isMilestone ? 0.55 : 0.38, 'triangle', 0.09, chordDelay));
   }
 
   public nav(): void {
