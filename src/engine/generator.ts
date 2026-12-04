@@ -1,5 +1,5 @@
 import { ADAPTATIONS, TAPHONOMIC_SIGNATURES } from '../data/adaptations.ts';
-import { ATTRIBUTE_QUANTILES, N_SCORE_X, SCORE_A, SCORE_Q } from '../data/calibration.ts';
+import { ATTRIBUTE_QUANTILES, ATTRIBUTE_TAIL_KNOTS, N_SCORE_X, SCORE_A, SCORE_Q } from '../data/calibration.ts';
 import { CURATED_BY_ID } from '../data/curatedTaxa.ts';
 import { GRADE_LABELS, INTERVAL_ID_BOUNDS, INTERVALS, RARITY_META, REGIONS, TOTAL_SPECIES } from '../data/epochs.ts';
 import { FORMATIONS } from '../data/formations.ts';
@@ -80,30 +80,46 @@ export function scoreForRank(rank: number): number {
   return Math.max(1, Math.min(99, Math.round(pct * 100)));
 }
 
-export function rankFromQuantiles(axisIdx: number, rawVal: number, speciesId: number): number {
+const TAIL_LOG10_RANKS = [
+  7.69897, 7.2, 6.69897, 6.2, 5.69897, 5.2, 4.69897, 4.2,
+  3.69897, 3.2, 2.69897, 2.2, 1.69897, 1.2, 0.69897, 0.30103, 0.0,
+] as const;
+
+export function rankFromQuantiles(axisIdx: number, rawVal: number, _speciesId: number): number {
   const q = ATTRIBUTE_QUANTILES[axisIdx];
+  const tk = ATTRIBUTE_TAIL_KNOTS?.[axisIdx];
   if (!q || q.length < 2) {
     return clamp(Math.round((1 - clamp((rawVal + 10) / 120, 0.001, 0.999)) * TOTAL_SPECIES), 1, TOTAL_SPECIES);
   }
-  const n = q.length - 1;
+  const m = q.length - 1;
   if (rawVal <= q[0]) {
-    return TOTAL_SPECIES - Math.floor(randomFor(speciesId, 0x5100 + axisIdx)() * (TOTAL_SPECIES / n));
+    return TOTAL_SPECIES;
   }
-  if (rawVal >= q[n]) {
-    // Top bin: blend smoothly with coprime natural rank in top 1/n slice
-    const slice = Math.floor(TOTAL_SPECIES / n);
-    return (rankAtPerm(AXIS_PERMS[axisIdx], speciesId) % slice) + 1;
+  if (rawVal <= q[m] || !tk || tk.length < 2) {
+    let lo = 0;
+    let hi = m;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (q[mid] <= rawVal) lo = mid;
+      else hi = mid;
+    }
+    const frac = clamp((rawVal - q[lo]) / Math.max(1e-9, q[hi] - q[lo]), 0, 1);
+    const cdf = ((lo + frac) / m) * 0.99;
+    return Math.max(RARITY_META[1].threshold, Math.round((1 - cdf) * TOTAL_SPECIES));
   }
+  // Strictly monotonic Top-1% tail (Rank 50,000,000 down to Rank 1)
+  const tm = tk.length - 1;
+  if (rawVal >= tk[tm]) return 1;
   let lo = 0;
-  let hi = n;
+  let hi = tm;
   while (lo + 1 < hi) {
     const mid = (lo + hi) >> 1;
-    if (q[mid] <= rawVal) lo = mid;
+    if (tk[mid] <= rawVal) lo = mid;
     else hi = mid;
   }
-  const frac = (rawVal - q[lo]) / Math.max(1e-9, q[hi] - q[lo]);
-  const cdf = clamp((lo + frac) / n, 0, 0.999999);
-  return Math.max(1, Math.round((1 - cdf) * TOTAL_SPECIES));
+  const frac = clamp((rawVal - tk[lo]) / Math.max(1e-9, tk[hi] - tk[lo]), 0, 1);
+  const logR = TAIL_LOG10_RANKS[lo] + frac * (TAIL_LOG10_RANKS[hi] - TAIL_LOG10_RANKS[lo]);
+  return Math.max(1, Math.round(Math.pow(10, logR)));
 }
 
 export const TIER_X_LIMITS = [
@@ -370,15 +386,34 @@ export function buildCuratedSpecimen(speciesId: number, gradeOverride?: number):
       : 'PBDB Index Taxon',
   ];
 
-  // Adjust preservation axis slightly if drawn in lower/higher grade than typical
-  const adjScores = [...cur.baseScores] as [number, number, number, number, number, number];
-  adjScores[2] = clamp(adjScores[2] + (grade - cur.preferredGrades[0]) * 14, 28, 179);
+  // Physical axes (0=Biovolume, 1=Persistence, 2=Preservation) use the EXACT same 5B quantile scale as procedural taxa!
+  const isKonservatLith = cur.lithStyle === 'amber' || cur.lithStyle === 'blackShale' || cur.lithStyle === 'chert' || cur.lithStyle === 'siderite' || cur.lithStyle === 'asphalt';
+  const lagerBonus = (grade === 4 ? 7.5 : grade === 3 ? 3.5 : 0) + (isKonservatLith && grade >= 3 ? 2.2 : 0);
+  const presMiracle = (1 - mg.pPres) * (grade === 4 ? 24 : grade === 3 ? 11 : grade === 2 ? 3 : 0);
+  const idJitter = (((speciesId * 2654435761) >>> 0) % 1000) / 1000; // 0.000 .. 0.999
+  const curatedPresRaw = grade * 20 + presMiracle + lagerBonus + (idJitter - 0.5) * 1.4;
 
   const axes: AxisStat[] = AXIS_NAMES.map((ax, i) => {
-    const sc = adjScores[i];
-    const rank = sc >= 100
-      ? Math.max(1, Math.round(RARITY_META[1].threshold * Math.pow(10, -(sc - 100) / 10)))
-      : Math.round((1 - sc / 100) * TOTAL_SPECIES);
+    let rank: number;
+    let sc: number;
+    if (i === 0) {
+      rank = rankFromQuantiles(0, cur.logV, speciesId);
+      sc = scoreForRank(rank);
+    } else if (i === 1) {
+      rank = rankFromQuantiles(1, durationMyr, speciesId);
+      sc = scoreForRank(rank);
+    } else if (i === 2) {
+      rank = rankFromQuantiles(2, curatedPresRaw, speciesId);
+      sc = scoreForRank(rank);
+    } else {
+      // Semi-quantitative axes (Abundance, Ecospace, Distinctiveness): cap curated score <= 168 (Rank >= 8) so none falsely claim Rank #1
+      const rawSc = Math.min(168, cur.baseScores[i] - (cur.baseScores[i] > 164 ? Math.round((cur.baseScores[i] - 164) * 0.65) : 0));
+      const smoothSc = rawSc - idJitter * 0.85;
+      rank = rawSc >= 100
+        ? Math.max(8, Math.round(RARITY_META[1].threshold * Math.pow(10, -(smoothSc - 100) / 10)))
+        : Math.max(RARITY_META[1].threshold + 1, Math.round((1 - clamp(smoothSc, 1, 99) / 100) * TOTAL_SPECIES));
+      sc = scoreForRank(rank);
+    }
     return { key: ax.key, name: ax.name, score: sc, rank, tier: tierForRank(rank), detail: details[i] };
   });
 
@@ -456,15 +491,16 @@ export function resolveSpecimen(speciesId: number, gradeOverride?: number, epony
   // Convert raw axes to calibrated population ranks
   const ranks = raw.rawAxes.map((v, i) => rankFromQuantiles(i, v, speciesId));
 
-  // Apply Gifted Block overrides if this speciesId sits inside a Gifted slot!
+  // Apply Gifted Block overrides ONLY to ecological/evolutionary axes (3=Abundance, 4=Ecospace, 5=Distinctiveness) & tags
+  // so observable physical axes (0=Biovolume, 1=Persistence, 2=Preservation) NEVER contradict displayed size, Myr, or grade!
   const giftTier = giftTierOf(speciesId);
   if (giftTier >= 1) {
     const gRng = randomFor(speciesId, 0x91f600 + giftTier);
-    const boostCount = giftTier === 4 ? 4 : giftTier === 3 ? 3 : 2;
-    const indices = [0, 1, 2, 3, 4, 5].sort(() => gRng() - 0.5).slice(0, boostCount);
+    const boostCount = giftTier >= 3 ? 3 : 2;
+    const indices = [3, 4, 5].sort(() => gRng() - 0.5).slice(0, boostCount);
     const tierMaxRank = RARITY_META[giftTier].threshold;
     for (const ix of indices) {
-      const giftedRank = Math.max(1, Math.floor((0.05 + gRng() * 0.75) * tierMaxRank));
+      const giftedRank = Math.max(8, Math.floor((0.12 + gRng() * 0.72) * tierMaxRank));
       ranks[ix] = Math.min(ranks[ix], giftedRank);
     }
     if (giftTier >= 2 && tags.length === 0) {

@@ -491,4 +491,62 @@ console.log(
   `  ✓ Verified smart Chinese numbers, 0 English leaks in zh Categorize tab, Homo sapiens + ${extantCuratedCount} extant curated species, 2m/5m timers, and 100b-cards EXP parity.`
 );
 
+// 13. Strict Physical Monotonicity Audit Across Curated + Procedural + GiftBlock Pool
+console.log('[13/13] Auditing strict 5B rank monotonicity for Biovolume (logV) & Persistence (Myr)...');
+const monoPool: { name: string; logV: number; dur: number; volRank: number; durRank: number }[] = [];
+for (const ct of CURATED_TAXA) {
+  const c = resolveSpecimen(ct.speciesId);
+  monoPool.push({
+    name: ct.binomial,
+    logV: ct.logV,
+    dur: c.durationMyr,
+    volRank: c.axes[0].rank,
+    durRank: c.axes[1].rank,
+  });
+}
+for (let k = 0; k < 400; k++) {
+  const sid = k < 100
+    ? speciesIdInGiftBlock(((k % 4) + 1) as 1 | 2 | 3 | 4, (k + 0.5) / 100)
+    : Math.floor(((k - 100 + 0.41) / 300) * TOTAL_SPECIES) + 1;
+  const raw = computeRawSpecimen(sid);
+  const c = resolveSpecimen(sid);
+  const cur = CURATED_TAXA.find(t => t.speciesId === sid);
+  monoPool.push({
+    name: c.binomial,
+    logV: cur ? cur.logV : raw.logV,
+    dur: c.durationMyr,
+    volRank: c.axes[0].rank,
+    durRank: c.axes[1].rank,
+  });
+}
+
+const byLogV = [...monoPool].sort((a, b) => b.logV - a.logV);
+for (let i = 1; i < byLogV.length; i++) {
+  if (byLogV[i].logV < byLogV[i - 1].logV - 1e-6) {
+    assert(
+      byLogV[i].volRank >= byLogV[i - 1].volRank,
+      `Biovolume rank inversion: ${byLogV[i].name} (logV=${byLogV[i].logV}, rank=${byLogV[i].volRank}) beat ${byLogV[i - 1].name} (logV=${byLogV[i - 1].logV}, rank=${byLogV[i - 1].volRank})`
+    );
+  }
+}
+
+const byDur = [...monoPool].sort((a, b) => b.dur - a.dur);
+for (let i = 1; i < byDur.length; i++) {
+  if (byDur[i].dur < byDur[i - 1].dur - 1e-6) {
+    assert(
+      byDur[i].durRank >= byDur[i - 1].durRank,
+      `Persistence rank inversion: ${byDur[i].name} (${byDur[i].dur} Myr, rank=${byDur[i].durRank}) beat ${byDur[i - 1].name} (${byDur[i - 1].dur} Myr, rank=${byDur[i - 1].durRank})`
+    );
+  }
+}
+
+const coelacanth = resolveSpecimen(4_998_771_002);
+assert(
+  coelacanth.axes[1].rank > 20_000 && coelacanth.axes[1].score >= 120 && coelacanth.axes[1].score <= 135,
+  `Expected Latimeria menadoensis (72 Myr) in SR Persistence band (~73k rank), got rank=${coelacanth.axes[1].rank}, score=${coelacanth.axes[1].score}`
+);
+console.log(
+  `  ✓ Zero rank inversions across ${monoPool.length} curated + procedural + GiftBlock taxa (Latimeria 72 Myr -> Rank #${coelacanth.axes[1].rank.toLocaleString()}, Score ${coelacanth.axes[1].score}).`
+);
+
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');
