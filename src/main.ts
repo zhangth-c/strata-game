@@ -43,6 +43,8 @@ type ActiveTab = 'bench' | 'market' | 'binder' | 'trophies' | 'seal';
 
 interface RevealSession {
   cards: SpecimenCard[];
+  originalCards: SpecimenCard[];
+  sortedByBest: boolean;
   newKeys: Set<string>;
   index: number;
   sourcePackId: string;
@@ -277,12 +279,122 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   previewGlowTier = 0;
   isCleaving = false;
 
+  const autoSortBest = drawn.length >= 6;
+  const displayCards = autoSortBest
+    ? [...drawn].sort((a, b) => (b.score - a.score) || (a.cardX - b.cardX))
+    : [...drawn];
+
   revealSession = {
-    cards: drawn,
+    cards: displayCards,
+    originalCards: drawn,
+    sortedByBest: autoSortBest,
     newKeys,
     index: 0,
     sourcePackId: kind.id,
     batchQty: qty,
+  };
+  renderApp();
+}
+
+const MAX_TRAY_BATCH_NODULES = 40;
+const MAX_TRAY_BATCH_CARDS = 80;
+
+async function executeFullTrayBatchSplit(): Promise<void> {
+  if (isCleaving) return;
+  const entries = Object.entries(state.packs).filter(([, q]) => q > 0);
+  if (entries.length === 0) return;
+
+  // Check if any queued pack is eponymous
+  let eponymAuthor: string | undefined;
+  const hasEponym = entries.some(([pk]) => parsePackKey(pk).kind.eponymous);
+  if (hasEponym) {
+    const entered = await promptEponymDedication(isZh() ? 'Shen' : 'Darwin');
+    if (entered) {
+      eponymAuthor = entered;
+    }
+  }
+
+  isCleaving = true;
+  const tempOwned = new Set(getOwnedSet());
+  const allDrawn: SpecimenCard[] = [];
+  const allNewKeys = new Set<string>();
+  let totalNodulesOpened = 0;
+  let totalLevelsGained = 0;
+  let overallMaxTier: RarityTier = 0;
+  let lastStyle: ReturnType<typeof parsePackKey>['kind']['noduleStyle'] = 'limestone';
+
+  for (const [packKey, availQty] of entries) {
+    if (totalNodulesOpened >= MAX_TRAY_BATCH_NODULES || allDrawn.length >= MAX_TRAY_BATCH_CARDS) break;
+    const { kind, count } = parsePackKey(packKey);
+    if (kind.eponymous && !eponymAuthor) continue; // skip eponym if user cancelled prompt
+
+    const maxByNodules = MAX_TRAY_BATCH_NODULES - totalNodulesOpened;
+    const maxByCards = Math.max(1, Math.floor((MAX_TRAY_BATCH_CARDS - allDrawn.length) / count));
+    const takeQty = Math.min(availQty, maxByNodules, maxByCards);
+    if (takeQty <= 0) continue;
+
+    if (!consumePackFromQueue(state, packKey, takeQty)) continue;
+
+    const packDrawn: SpecimenCard[] = [];
+    for (let i = 0; i < takeQty * count; i++) {
+      const c = drawFromPackKind(kind, state.level.lv, tempOwned, kind.eponymous ? eponymAuthor : undefined);
+      packDrawn.push(c);
+      allDrawn.push(c);
+      tempOwned.add(c.key);
+      if (c.tier > overallMaxTier) overallMaxTier = c.tier;
+    }
+
+    const { newKeys, levelsGained } = registerExcavatedCards(
+      state,
+      packDrawn,
+      kind,
+      takeQty,
+      true,
+      kind.eponymous ? eponymAuthor : undefined
+    );
+    for (const nk of newKeys) allNewKeys.add(nk);
+    totalLevelsGained += levelsGained;
+    totalNodulesOpened += takeQty;
+    lastStyle = kind.noduleStyle;
+  }
+
+  isCleaving = false;
+  if (allDrawn.length === 0) {
+    renderApp();
+    return;
+  }
+
+  sfx.splitRock(overallMaxTier, lastStyle);
+  if (totalLevelsGained > 0) {
+    sfx.levelUp();
+    showToast(
+      isZh()
+        ? `⬆ 地层勘探升至 Lv.${state.level.lv}！获得 +${totalLevelsGained} 枚晶洞宝箱`
+        : `⬆ Stratigraphic Level ${state.level.lv}! +${totalLevelsGained} Geode Chest`
+    );
+  }
+  checkTrophiesAndNotify();
+  saveGameState(state);
+
+  noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
+  crackProgress = 0;
+  previewGlowTier = 0;
+
+  const autoSortBest = allDrawn.length >= 4;
+  const displayCards = autoSortBest
+    ? [...allDrawn].sort((a, b) => (b.score - a.score) || (a.cardX - b.cardX))
+    : [...allDrawn];
+
+  revealSession = {
+    cards: displayCards,
+    originalCards: allDrawn,
+    sortedByBest: autoSortBest,
+    newKeys: allNewKeys,
+    index: 0,
+    sourcePackId: 'talus',
+    batchQty: totalNodulesOpened,
+    customSourceZh: `托盘连劈（共劈开 ${totalNodulesOpened} 枚结核）`,
+    customSourceEn: `Tray Batch Cleave (${totalNodulesOpened} nodules)`,
   };
   renderApp();
 }
@@ -725,6 +837,8 @@ function renderBenchView(main: HTMLElement): void {
   const { kind, count } = parsePackKey(state.selectedPackKey);
   const pkLoc = localizePackKind(kind, state.lang);
   const selectedQty = state.packs[state.selectedPackKey] ?? 0;
+  const maxSameBatch = Math.min(selectedQty, Math.max(2, Math.floor(60 / count)));
+  const trayBatchQty = Math.min(MAX_TRAY_BATCH_NODULES, totalQueued);
   const packEntries = Object.entries(state.packs).filter(([, q]) => q > 0);
 
   wrap.innerHTML = `
@@ -758,12 +872,19 @@ function renderBenchView(main: HTMLElement): void {
 
       <div class="bench-cta-row">
         <button type="button" class="px-btn primary" data-role="split-one">
-          ${zh ? `⛏ 劈开${escapeHtml(pkLoc.name)}（${count} 件）` : `⛏ Cleave ${escapeHtml(pkLoc.name)} (${count} plate${count > 1 ? 's' : ''})`}
+          ${zh ? `⛏ 劈开 1 枚（${count} 件）` : `⛏ Cleave 1 (${count} plate${count > 1 ? 's' : ''})`}
         </button>
         ${
-          talusQty >= 2
-            ? `<button type="button" class="px-btn accent-blue" data-role="batch-talus">
-                ${zh ? `⚡ 坡积结核连劈（${Math.min(25, talusQty)}×）` : `⚡ Batch Split Field Talus (${Math.min(25, talusQty)}×)`}
+          selectedQty >= 2
+            ? `<button type="button" class="px-btn accent-blue" data-role="batch-selected">
+                ${zh ? `⚡ 本类连劈（${maxSameBatch}×）` : `⚡ Batch ${escapeHtml(pkLoc.name)} (${maxSameBatch}×)`}
+              </button>`
+            : ''
+        }
+        ${
+          packEntries.length >= 2 && totalQueued >= 2
+            ? `<button type="button" class="px-btn" data-role="batch-all-tray" style="border-color:var(--brass); color:var(--brass);">
+                ${zh ? `🔥 全托盘连劈（${trayBatchQty} 枚）` : `🔥 Cleave All Queued (${trayBatchQty})`}
               </button>`
             : ''
         }
@@ -773,7 +894,16 @@ function renderBenchView(main: HTMLElement): void {
     <section class="px-box tray-panel">
       <div class="section-head">
         <span class="section-title">${zh ? `待劈野外结核托盘（共 ${totalQueued} 枚）` : `Queued Field Nodules (${totalQueued} total)`}</span>
-        <span style="font-size:11px; color:var(--ink-2);">${zh ? '点击任意岩相切换至工作台' : 'Select any lithology to place on bench'}</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; color:var(--ink-2);">${zh ? '点击任意岩相切换至工作台' : 'Select any lithology to place on bench'}</span>
+          ${
+            totalQueued >= 2
+              ? `<button type="button" class="px-btn" data-role="tray-open-all" style="padding:3px 8px; font-size:11px;">
+                  ${zh ? `🔥 一键全劈 (${trayBatchQty})` : `🔥 Open All (${trayBatchQty})`}
+                </button>`
+              : ''
+          }
+        </div>
       </div>
       <div class="nodule-tray-scroll" data-role="tray-scroll">
         ${packEntries
@@ -941,11 +1071,18 @@ function renderBenchView(main: HTMLElement): void {
     void executeNoduleSplit(state.selectedPackKey, 1);
   });
 
-  wrap.querySelector('[data-role="batch-talus"]')?.addEventListener('click', () => {
-    const n = Math.min(25, talusSingleCount(state));
-    if (n >= 2) {
-      void executeNoduleSplit('talus:1', n);
+  wrap.querySelector('[data-role="batch-selected"]')?.addEventListener('click', () => {
+    if (maxSameBatch >= 2) {
+      void executeNoduleSplit(state.selectedPackKey, maxSameBatch);
     }
+  });
+
+  wrap.querySelector('[data-role="batch-all-tray"]')?.addEventListener('click', () => {
+    void executeFullTrayBatchSplit();
+  });
+
+  wrap.querySelector('[data-role="tray-open-all"]')?.addEventListener('click', () => {
+    void executeFullTrayBatchSplit();
   });
 }
 
@@ -970,14 +1107,50 @@ function renderRevealView(main: HTMLElement): void {
   }
 
   if (session.cards.length > 1) {
+    const tierTallies = [0, 0, 0, 0, 0];
+    for (const c of session.cards) tierTallies[c.tier] += 1;
+    const raritySummary = [
+      tierTallies[4] > 0 ? `UR×${tierTallies[4]}` : '',
+      tierTallies[3] > 0 ? `SSR×${tierTallies[3]}` : '',
+      tierTallies[2] > 0 ? `SR×${tierTallies[2]}` : '',
+      tierTallies[1] > 0 ? `R×${tierTallies[1]}` : '',
+      tierTallies[0] > 0 ? `N×${tierTallies[0]}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     const strip = document.createElement('section');
     strip.className = 'batch-strip';
     strip.innerHTML = `
       <div class="section-head" style="margin-bottom:6px;">
-        <span class="section-title">${escapeHtml(srcLabel)} · ${
+        <div>
+          <div class="section-title">${escapeHtml(srcLabel)} · ${
       zh ? `第 ${session.index + 1} / ${session.cards.length} 件标本` : `Plate ${session.index + 1} of ${session.cards.length}`
-    }</span>
-        <button type="button" class="px-btn" data-role="finish-batch">${zh ? '完成 → 返回露头台' : 'Done → Outcrop Bench'}</button>
+    }</div>
+          <div style="font-size:11px; color:var(--ink-2); margin-top:2px;">
+            ${
+              zh
+                ? `${raritySummary} · 新收录 ${session.newKeys.size} 件`
+                : `${raritySummary} · ${session.newKeys.size} new`
+            }
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${
+            session.cards.length >= 3
+              ? `<button type="button" class="px-btn" data-role="toggle-batch-order">${
+                  session.sortedByBest
+                    ? zh
+                      ? '↓ 高分优先'
+                      : '↓ Best First'
+                    : zh
+                    ? '⇅ 抽取原序'
+                    : '⇅ Pull Order'
+                }</button>`
+              : ''
+          }
+          <button type="button" class="px-btn" data-role="finish-batch">${zh ? '完成 → 返回露头台' : 'Done → Outcrop Bench'}</button>
+        </div>
       </div>
       <div class="batch-thumbs">
         ${session.cards
@@ -1008,10 +1181,23 @@ function renderRevealView(main: HTMLElement): void {
         renderApp();
       });
     });
+    strip.querySelector('[data-role="toggle-batch-order"]')?.addEventListener('click', () => {
+      sfx.nav();
+      session.sortedByBest = !session.sortedByBest;
+      session.cards = session.sortedByBest
+        ? [...session.originalCards].sort((a, b) => (b.score - a.score) || (a.cardX - b.cardX))
+        : [...session.originalCards];
+      session.index = 0;
+      renderApp();
+    });
     strip.querySelector('[data-role="finish-batch"]')!.addEventListener('click', () => {
       sfx.nav();
       revealSession = null;
       renderApp();
+    });
+    strip.querySelector<HTMLElement>('.batch-thumb-btn.selected')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'center',
     });
   }
 
@@ -1725,6 +1911,8 @@ function renderSealScannerView(main: HTMLElement): void {
       );
       revealSession = {
         cards: [res.card],
+        originalCards: [res.card],
+        sortedByBest: false,
         newKeys: new Set([res.card.key]),
         index: 0,
         sourcePackId: 'talus',
