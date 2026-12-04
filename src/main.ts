@@ -8,10 +8,13 @@ import { CUP_GRADE_NAMES_ZH, localizePackKind, localizeTrophyTrack } from './i18
 import {
   addPackToQueue,
   canClaimDailyGift,
+  cellsNeededForLevel,
   claimGiftedSpecimen,
   consumePackFromQueue,
   crackLevelGeode,
   createInitialState,
+  decodeSaveString,
+  encodeSaveCode,
   ensureValidSelectedPack,
   FREE_TALUS_COOLDOWN_MS,
   getCachedSpecimen,
@@ -26,6 +29,7 @@ import {
   SAVE_STORAGE_KEY,
   saveGameState,
   talusSingleCount,
+  todayStamp,
   toggleFavoriteSpecimen,
   totalQueuedNodules,
   type GameState,
@@ -283,6 +287,208 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   renderApp();
 }
 
+function applyImportedSave(parsed: Partial<GameState>, closeModal: () => void): void {
+  localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(parsed));
+  const reloaded = loadGameState();
+  Object.assign(state, reloaded);
+  revealSession = null;
+  binderInspectCard = null;
+  crackProgress = 0;
+  document.documentElement.dataset.theme = state.theme;
+  sfx.muted = state.muted;
+  syncDocumentLang();
+  saveGameState(state);
+  closeModal();
+  renderApp();
+  showToast(
+    isZh()
+      ? `✓ 存档恢复成功（Lv.${state.level.lv} · ${state.collected.length} 件标本）！`
+      : `✓ Save restored (Lv.${state.level.lv} · ${state.collected.length} specimens)!`
+  );
+}
+
+function openSaveManagerModal(): void {
+  sfx.nav();
+  const zh = isZh();
+  const saveCode = encodeSaveCode(state);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal-dialog">
+      <div class="section-head">
+        <span class="section-title">${zh ? '存档管理 · 导出 / 导入 / 重置' : 'Save Manager · Export / Import / Reset'}</span>
+        <button type="button" class="px-btn icon-only" data-close="1">✕</button>
+      </div>
+
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px; font-size:12px;">
+        <div style="font-weight:800; color:var(--brass); margin-bottom:4px;">
+          ${zh ? '当前档案状态' : 'Current Archive Summary'}
+        </div>
+        <div style="color:var(--ink-1);">
+          ${
+            zh
+              ? `勘探等级 <strong>Lv.${state.level.lv}</strong> · 已典藏 <strong>${state.collected.length.toLocaleString()}</strong> 件标本 · 已劈开 <strong>${state.stats.nodulesSplit.toLocaleString()}</strong> 枚结核`
+              : `Level <strong>Lv.${state.level.lv}</strong> · <strong>${state.collected.length.toLocaleString()}</strong> cataloged · <strong>${state.stats.nodulesSplit.toLocaleString()}</strong> nodules cleaved`
+          }
+        </div>
+      </div>
+
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
+          ${zh ? '1. 导出备份（文件或存档码）' : '1. Export Backup (File or Save Code)'}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <button type="button" class="px-btn primary" data-role="dl-json">${
+            zh ? '⬇ 下载 .json 存档文件' : '⬇ Download .json Save File'
+          }</button>
+          <button type="button" class="px-btn" data-role="copy-savecode">${
+            zh ? '📋 复制便携存档码' : '📋 Copy Save Code'
+          }</button>
+        </div>
+        <textarea class="px-input" data-role="export-box" readonly rows="2" style="width:100%; font-size:11px; resize:vertical; word-break:break-all;">${escapeHtml(saveCode)}</textarea>
+      </div>
+
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px; margin-bottom:12px;">
+        <div style="font-weight:800; font-size:12px; color:var(--brass); margin-bottom:6px;">
+          ${zh ? '2. 导入恢复（上传文件或粘贴存档码）' : '2. Import Save (Upload File or Paste Code)'}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <label class="px-btn" style="cursor:pointer;">
+            ${zh ? '📂 选择 .json 文件导入' : '📂 Choose .json File'}
+            <input type="file" accept=".json,application/json" data-role="import-file" style="display:none;" />
+          </label>
+        </div>
+        <textarea class="px-input" data-role="import-box" rows="2" placeholder="${
+          zh ? '在此粘贴 STRATA1:... 存档码或完整 JSON 文本...' : 'Paste STRATA1:... save code or raw JSON here...'
+        }" style="width:100%; font-size:11px; resize:vertical; margin-bottom:8px;"></textarea>
+        <button type="button" class="px-btn accent-blue" data-role="import-text-btn">${
+          zh ? '📥 确认从文本框导入存档' : '📥 Restore from Pasted Text'
+        }</button>
+      </div>
+
+      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px 12px;">
+        <div style="font-weight:800; font-size:12px; color:var(--danger); margin-bottom:6px;">
+          ${zh ? '3. 危险操作：清空并重新开始' : '3. Danger Zone: Reset Progress'}
+        </div>
+        <button type="button" class="px-btn" style="border-color:var(--danger); color:var(--danger);" data-role="ask-reset">
+          ${zh ? '⚠ 重置全部馆藏进度（回到 Lv.1）' : '⚠ Reset Entire Archive (Start at Lv.1)'}
+        </button>
+        <div data-role="reset-confirm-bar" style="display:none; margin-top:10px; padding:10px; background:rgba(239,68,68,0.12); border:2px solid var(--danger);">
+          <div style="font-size:12px; font-weight:700; color:var(--ink-0); margin-bottom:8px;">
+            ${
+              zh
+                ? `确定要永久清空全部 ${state.collected.length.toLocaleString()} 件标本并从 Lv.1 重新开始吗？`
+                : `Permanently wipe all ${state.collected.length.toLocaleString()} specimens and restart at Lv. 1?`
+            }
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="px-btn" style="background:var(--danger); color:#fff; border-color:#fecaca;" data-role="do-reset">
+              ${zh ? '确认清空并重置' : 'Yes, Wipe & Reset Now'}
+            </button>
+            <button type="button" class="px-btn" data-role="cancel-reset">
+              ${zh ? '取消' : 'Cancel'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const close = () => backdrop.remove();
+  backdrop.querySelector('[data-close]')!.addEventListener('click', close);
+  backdrop.addEventListener('click', e => {
+    if (e.target === backdrop) close();
+  });
+
+  const exportBox = backdrop.querySelector<HTMLTextAreaElement>('[data-role="export-box"]')!;
+  exportBox.addEventListener('focus', () => exportBox.select());
+
+  backdrop.querySelector('[data-role="dl-json"]')!.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `strata-save-lv${state.level.lv}-${todayStamp()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(zh ? '已下载 .json 存档文件！' : 'Downloaded .json save file!');
+  });
+
+  backdrop.querySelector('[data-role="copy-savecode"]')!.addEventListener('click', () => {
+    exportBox.focus();
+    exportBox.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      // ignore fallback error
+    }
+    navigator.clipboard?.writeText(saveCode).catch(() => {});
+    showToast(zh ? '已复制便携存档码！' : 'Copied portable Save Code!');
+  });
+
+  backdrop.querySelector<HTMLInputElement>('[data-role="import-file"]')!.addEventListener('change', async ev => {
+    const f = (ev.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    const txt = await f.text();
+    const parsed = decodeSaveString(txt);
+    if (!parsed) {
+      showToast(zh ? '存档文件格式无效或已损坏。' : 'Invalid or corrupted save file.');
+      return;
+    }
+    applyImportedSave(parsed, close);
+  });
+
+  const importBox = backdrop.querySelector<HTMLTextAreaElement>('[data-role="import-box"]')!;
+  backdrop.querySelector('[data-role="import-text-btn"]')!.addEventListener('click', () => {
+    const parsed = decodeSaveString(importBox.value);
+    if (!parsed) {
+      showToast(zh ? '粘贴的存档码或 JSON 无效，请检查是否完整。' : 'Invalid Save Code or JSON text.');
+      return;
+    }
+    applyImportedSave(parsed, close);
+  });
+
+  const confirmBar = backdrop.querySelector<HTMLElement>('[data-role="reset-confirm-bar"]')!;
+  const askResetBtn = backdrop.querySelector<HTMLButtonElement>('[data-role="ask-reset"]')!;
+  askResetBtn.addEventListener('click', () => {
+    sfx.nav();
+    askResetBtn.style.display = 'none';
+    confirmBar.style.display = 'block';
+  });
+  backdrop.querySelector('[data-role="cancel-reset"]')!.addEventListener('click', () => {
+    sfx.nav();
+    confirmBar.style.display = 'none';
+    askResetBtn.style.display = 'inline-flex';
+  });
+  backdrop.querySelector('[data-role="do-reset"]')!.addEventListener('click', () => {
+    const keepLang = state.lang;
+    const keepTheme = state.theme;
+    const keepMuted = state.muted;
+    localStorage.removeItem(SAVE_STORAGE_KEY);
+    const fresh = createInitialState();
+    fresh.lang = keepLang;
+    fresh.theme = keepTheme;
+    fresh.muted = keepMuted;
+    // Clear keys removed in fresh state (such as depleted pack keys)
+    for (const k of Object.keys(state.packs)) delete state.packs[k];
+    for (const k of Object.keys(state.claimedTrophies)) delete state.claimedTrophies[k];
+    for (const k of Object.keys(state.eponyms)) delete state.eponyms[k];
+    Object.assign(state, fresh);
+    revealSession = null;
+    binderInspectCard = null;
+    crackProgress = 0;
+    activeTab = 'bench';
+    rebuildRuntimeSets(state);
+    evaluateAndAwardTrophies(state);
+    saveGameState(state);
+    close();
+    renderApp();
+    showToast(zh ? '✓ 已重置全部馆藏，开启全新 Lv.1 野外考察！' : '✓ Archive reset! Starting fresh at Lv. 1.');
+  });
+
+  document.body.appendChild(backdrop);
+}
+
 function openScienceAndOddsModal(): void {
   sfx.nav();
   const zh = isZh();
@@ -318,24 +524,11 @@ function openScienceAndOddsModal(): void {
         }).join('')}
       </div>
 
-      <div style="background:var(--bg-2); border:2px solid var(--line); padding:10px; margin-bottom:12px; font-size:11.5px;">
-        <div style="font-weight:800; color:var(--brass); margin-bottom:4px;">${zh ? '馆藏存档备份与数据管理' : 'Field Archive Backup & Save Control'}</div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
-          <button type="button" class="px-btn" data-role="export-json">${zh ? '导出 JSON 存档' : 'Export Save JSON'}</button>
-          <label class="px-btn" style="cursor:pointer;">
-            ${zh ? '导入 JSON 存档' : 'Import Save JSON'}
-            <input type="file" accept="application/json" data-role="import-json" style="display:none;" />
-          </label>
-          <button type="button" class="px-btn" style="border-color:var(--danger); color:var(--danger);" data-role="reset-save">${zh ? '重置全部馆藏' : 'Reset Archive'}</button>
-        </div>
-      </div>
-
-      <div style="font-size:11px; color:var(--ink-2);">
-        ${
-          zh
-            ? '源代码遵循 MIT 开源协议；真实正模物种分类参考数据源自古生物学数据库（PBDB，CC BY 4.0），地质年代色谱遵循国际地层委员会（ICS）标准。'
-            : 'Licensed under MIT. Taxonomic reference data adapted from the Paleobiology Database (PBDB, CC BY 4.0).'
-        }
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11px; color:var(--ink-2);">
+          ${zh ? 'MIT 开源协议 · PBDB (CC BY 4.0) · ICS 国际年代色谱' : 'MIT License · PBDB (CC BY 4.0) · ICS Colors'}
+        </span>
+        <button type="button" class="px-btn" data-role="open-save-mgr">${zh ? '💾 打开存档管理' : '💾 Open Save Manager'}</button>
       </div>
     </div>
   `;
@@ -345,54 +538,9 @@ function openScienceAndOddsModal(): void {
   backdrop.addEventListener('click', e => {
     if (e.target === backdrop) close();
   });
-
-  backdrop.querySelector('[data-role="export-json"]')!.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `strata-archive-lv${state.level.lv}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(zh ? '已导出地层志 JSON 存档！' : 'Exported Strata Archive JSON!');
-  });
-
-  backdrop.querySelector<HTMLInputElement>('[data-role="import-json"]')!.addEventListener('change', async ev => {
-    const f = (ev.target as HTMLInputElement).files?.[0];
-    if (!f) return;
-    try {
-      const txt = await f.text();
-      const parsed = JSON.parse(txt);
-      if (parsed && Array.isArray(parsed.collected)) {
-        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(parsed));
-        Object.assign(state, loadGameState());
-        document.documentElement.dataset.theme = state.theme;
-        sfx.muted = state.muted;
-        syncDocumentLang();
-        close();
-        renderApp();
-        showToast(isZh() ? '存档导入恢复成功！' : 'Restored Strata Archive successfully!');
-      }
-    } catch {
-      showToast(isZh() ? '无效的存档 JSON 文件。' : 'Invalid save JSON file.');
-    }
-  });
-
-  backdrop.querySelector('[data-role="reset-save"]')!.addEventListener('click', () => {
-    const msg = zh
-      ? '确定要清空当前全部化石馆藏并从 Lv.1 重新开始科考吗？'
-      : 'Reset your entire fossil archive and start fresh at Lv. 1?';
-    if (window.confirm(msg)) {
-      const keepLang = state.lang;
-      localStorage.removeItem(SAVE_STORAGE_KEY);
-      Object.assign(state, createInitialState());
-      state.lang = keepLang;
-      rebuildRuntimeSets(state);
-      saveGameState(state);
-      close();
-      renderApp();
-      showToast(zh ? '已重置为全新野外考察档案。' : 'Archive reset to fresh field expedition.');
-    }
+  backdrop.querySelector('[data-role="open-save-mgr"]')!.addEventListener('click', () => {
+    close();
+    openSaveManagerModal();
   });
 
   document.body.appendChild(backdrop);
@@ -403,10 +551,12 @@ function renderTopBar(): HTMLElement {
   const header = document.createElement('header');
   header.className = 'top-bar';
 
+  const neededCells = cellsNeededForLevel(state.level.lv);
+  const litCount = Math.min(LEVEL_CELLS, Math.floor((state.level.charge / neededCells) * LEVEL_CELLS));
   let cellsHtml = '';
   for (let i = 0; i < LEVEL_CELLS; i++) {
-    const filled = i < state.level.charge;
-    const tint = state.level.tints[i] ?? 0;
+    const filled = i < litCount;
+    const tint = state.level.tints[i % Math.max(1, state.level.tints.length)] ?? 0;
     cellsHtml += `<div class="exp-cell ${filled ? `filled-${tint}` : ''}"></div>`;
   }
 
@@ -429,23 +579,33 @@ function renderTopBar(): HTMLElement {
       <span class="lv-pill">LV.${state.level.lv}</span>
       <div class="exp-cells" title="${
         zh
-          ? `地层岩芯充能：${state.level.charge}/${LEVEL_CELLS} 格（满格获得晶洞宝箱）`
-          : `Stratigraphic Core Charge: ${state.level.charge}/${LEVEL_CELLS} cells to next Geode`
+          ? `地层岩芯充能：${state.level.charge}/${neededCells}（满格获得晶洞宝箱）`
+          : `Stratigraphic Core Charge: ${state.level.charge}/${neededCells} to next Geode`
       }">${cellsHtml}</div>
       ${
         state.geodes > 0
           ? `<button type="button" class="geode-btn" data-role="crack-geode">${
-              zh ? `◈ 开启晶洞 ×${state.geodes}` : `◈ Crack Geode ×${state.geodes}`
+              zh ? `◈ 开启晶洞 ×${state.geodes}` : `◈ Geode ×${state.geodes}`
             }</button>`
+          : ''
+      }
+      ${
+        state.geodes >= 2
+          ? `<button type="button" class="px-btn" data-role="crack-all-geodes" title="${
+              zh ? '一次性开启全部晶洞宝箱' : 'Open all Geode Chests at once'
+            }">${zh ? '全开' : 'All'}</button>`
           : ''
       }
     </div>
 
     <div class="top-actions">
+      <button type="button" class="px-btn" data-role="save-btn" title="${zh ? '导出、导入或重置存档' : 'Export, Import, or Reset Save'}">${
+    zh ? '💾 存档' : '💾 Save'
+  }</button>
       <button type="button" class="px-btn icon-only" data-role="lang-btn" title="${zh ? 'Switch to English' : '切换为简体中文'}">${zh ? 'EN' : '简体'}</button>
       <button type="button" class="px-btn icon-only" data-role="mute-btn" title="${zh ? '音效开关' : 'Toggle Sound'}">${state.muted ? '🔇' : '🔊'}</button>
       <button type="button" class="px-btn icon-only" data-role="theme-btn" title="${zh ? '切换玄武岩深色 / 灰岩浅色主题' : 'Toggle Basalt/Limestone Theme'}">${state.theme === 'dark' ? '☀' : '☾'}</button>
-      <button type="button" class="px-btn icon-only" data-role="info-btn" title="${zh ? '古生物概率与存档' : 'Paleobiology Odds & Save'}">?</button>
+      <button type="button" class="px-btn icon-only" data-role="info-btn" title="${zh ? '古生物模型与概率表' : 'Paleobiology Model & Odds'}">?</button>
     </div>
   `;
 
@@ -466,6 +626,33 @@ function renderTopBar(): HTMLElement {
     revealSession = null;
     renderApp();
   });
+
+  header.querySelector('[data-role="crack-all-geodes"]')?.addEventListener('click', () => {
+    const total = state.geodes;
+    if (total <= 0) return;
+    let lastKey = state.selectedPackKey;
+    let opened = 0;
+    while (state.geodes > 0) {
+      const r = crackLevelGeode(state);
+      if (!r) break;
+      lastKey = r.packKey;
+      opened += 1;
+    }
+    sfx.levelUp();
+    state.selectedPackKey = lastKey;
+    checkTrophiesAndNotify();
+    saveGameState(state);
+    showToast(
+      isZh()
+        ? `◈ 已一次性开启全部 ${opened} 枚晶洞宝箱，岩包已收入托盘！`
+        : `◈ Cracked all ${opened} Geode Chests into your Outcrop Tray!`
+    );
+    activeTab = 'bench';
+    revealSession = null;
+    renderApp();
+  });
+
+  header.querySelector('[data-role="save-btn"]')!.addEventListener('click', openSaveManagerModal);
 
   header.querySelector('[data-role="lang-btn"]')!.addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
@@ -829,6 +1016,8 @@ function renderRevealView(main: HTMLElement): void {
   }
 
   const plateHost = document.createElement('div');
+  plateHost.style.width = '100%';
+  plateHost.style.minWidth = '0';
   main.appendChild(plateHost);
 
   const hasNextInSession = session.index + 1 < session.cards.length;
@@ -896,6 +1085,7 @@ function renderMarketView(main: HTMLElement): void {
   if (state.level.lv < 2) {
     const locked = document.createElement('section');
     locked.className = 'px-box';
+    locked.style.width = '100%';
     locked.style.padding = '24px';
     locked.style.textAlign = 'center';
     locked.innerHTML = `
@@ -925,15 +1115,25 @@ function renderMarketView(main: HTMLElement): void {
   const holotypeReady = milestoneTarget >= 10 && milestoneTarget > state.holotypeClaimedMilestone;
   const nextMilestone = Math.max(10, state.holotypeClaimedMilestone + 10);
 
+  const anyReady = talusReady || holotypeReady || state.market.slots.some(s => !s.claimed);
+
   const box = document.createElement('div');
   box.style.display = 'grid';
   box.style.gap = '14px';
+  box.style.width = '100%';
+  box.style.minWidth = '0';
 
   box.innerHTML = `
     <section class="px-box" style="padding:14px;">
       <div class="section-head">
         <span class="section-title">${zh ? '科考大本营免费配给' : 'Expedition Basecamp Rations'}</span>
-        <span style="font-size:11px; color:var(--ink-2);">${zh ? '定时定量免费地质补给' : 'Free geological field supplies'}</span>
+        ${
+          anyReady
+            ? `<button type="button" class="px-btn primary" data-role="claim-all-supply">${
+                zh ? '⚡ 一键领取全部可用补给' : '⚡ Claim All Ready Supplies'
+              }</button>`
+            : `<span style="font-size:11px; color:var(--ink-2);">${zh ? '定时定量免费地质补给' : 'Free geological field supplies'}</span>`
+        }
       </div>
       <div class="market-grid">
         <div class="market-card" style="background:var(--bg-2);">
@@ -1025,6 +1225,42 @@ function renderMarketView(main: HTMLElement): void {
     const { kind } = parsePackKey(slot.packKey);
     const tierGlow: RarityTier = kind.shelf === 'gold' ? 3 : kind.shelf === 'purple' ? 2 : kind.shelf === 'blue' ? 1 : 0;
     paintPixelNodule(cv, kind.noduleStyle, 300 + idx * 91, 0, tierGlow, 1);
+  });
+
+  box.querySelector('[data-role="claim-all-supply"]')?.addEventListener('click', () => {
+    let claimedItems = 0;
+    if (talusReady) {
+      state.market.lastTalusClaimMs = Date.now();
+      state.stats.marketClaims += 1;
+      addPackToQueue(state, 'talus:1', 5);
+      claimedItems += 5;
+    }
+    if (holotypeReady) {
+      state.holotypeClaimedMilestone = milestoneTarget;
+      state.stats.marketClaims += 1;
+      addPackToQueue(state, 'holotype:1', 1);
+      state.selectedPackKey = 'holotype:1';
+      claimedItems += 1;
+    }
+    for (const slot of state.market.slots) {
+      if (!slot.claimed) {
+        slot.claimed = true;
+        state.stats.marketClaims += 1;
+        addPackToQueue(state, slot.packKey, 1);
+        claimedItems += 1;
+      }
+    }
+    if (claimedItems > 0) {
+      sfx.levelUp();
+      checkTrophiesAndNotify();
+      saveGameState(state);
+      showToast(
+        zh
+          ? `⚡ 已一键采集 ${claimedItems} 枚可用露头结核至工作台！`
+          : `⚡ Claimed ${claimedItems} ready nodules to your Outcrop Bench!`
+      );
+      renderApp();
+    }
   });
 
   box.querySelector('[data-role="claim-talus"]')?.addEventListener('click', () => {
@@ -1374,6 +1610,7 @@ function renderSealScannerView(main: HTMLElement): void {
   if (state.level.lv < 3) {
     const locked = document.createElement('section');
     locked.className = 'px-box';
+    locked.style.width = '100%';
     locked.style.padding = '24px';
     locked.style.textAlign = 'center';
     locked.innerHTML = `
@@ -1397,9 +1634,9 @@ function renderSealScannerView(main: HTMLElement): void {
   const allowance = canClaimDailyGift(state);
   const box = document.createElement('section');
   box.className = 'px-box';
+  box.style.width = '100%';
+  box.style.minWidth = '0';
   box.style.padding = '18px';
-  box.style.maxWidth = '640px';
-  box.style.margin = '0 auto';
 
   box.innerHTML = `
     <div class="section-head">

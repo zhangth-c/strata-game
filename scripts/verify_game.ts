@@ -17,6 +17,7 @@ import {
   MORPHOGROUP_ZH,
 } from '../src/i18n/paleoZh.ts';
 import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
+import { createInitialState, decodeSaveString, encodeSaveCode } from '../src/state/store.ts';
 import { TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { PX_H, PX_W, renderPixelSpecimenBuffer } from '../src/visuals/pixelSpecimen.ts';
 
@@ -257,5 +258,18 @@ for (let i = 0; i < 200; i++) {
 console.log(
   `  ✓ 100% zh-CN coverage verified across ${INTERVALS.length} intervals, ${FORMATIONS.length} formations, ${MORPHOGROUPS.length} clades, ${ADAPTATIONS.length} adaptations, ${CURATED_TAXA.length} holotypes, ${Object.keys(PACK_KINDS).length} packs, and ${TROPHY_TRACKS.length} trophy tracks.`
 );
+
+// Save Export / Import Round-Trip (both STRATA1 Base64 & raw JSON with CJK eponyms)
+const mockState = createInitialState();
+mockState.collected = ['242881004:4', '710829510:3'];
+mockState.eponyms = { '12345:2': 'Shen' };
+const codeStr = encodeSaveCode(mockState);
+assert(codeStr.startsWith('STRATA1:'), 'Expected STRATA1: prefix on encoded save code');
+const restoredCode = decodeSaveString(codeStr);
+assert(restoredCode && restoredCode.collected?.length === 2 && restoredCode.eponyms?.['12345:2'] === 'Shen');
+const restoredJson = decodeSaveString(JSON.stringify(mockState));
+assert(restoredJson && restoredJson.collected?.length === 2);
+assert.equal(decodeSaveString('NOT_A_SAVE'), null);
+console.log('  ✓ Portable Save Code (STRATA1:...) & JSON Export/Import round-tripped cleanly.');
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL & ENGINE VERIFICATION CHECKS PASSED!');

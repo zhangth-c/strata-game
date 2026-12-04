@@ -287,16 +287,24 @@ export function talusSingleCount(state: GameState): number {
   return state.packs['talus:1'] ?? 0;
 }
 
+export function cellsNeededForLevel(lv: number): number {
+  if (lv < 10) return LEVEL_CELLS; // 10
+  if (lv < 25) return 14;
+  if (lv < 50) return 18;
+  return 24;
+}
+
 export function addExpCharge(state: GameState, cells: number, tint: number): number {
   let levelsGained = 0;
   for (let i = 0; i < cells; i++) {
+    const needed = cellsNeededForLevel(state.level.lv);
     state.level.tints.push(tint);
     if (state.level.tints.length > LEVEL_CELLS) {
       state.level.tints.shift();
     }
     state.level.charge += 1;
-    if (state.level.charge >= LEVEL_CELLS) {
-      state.level.charge -= LEVEL_CELLS;
+    if (state.level.charge >= needed) {
+      state.level.charge -= needed;
       state.level.lv += 1;
       state.geodes += 1;
       levelsGained += 1;
@@ -365,9 +373,15 @@ export function registerExcavatedCards(
       ownedKeySet.add(card.key);
       state.collected.push(card.key);
       newKeys.add(card.key);
-      // Every newly cataloged specimen also charges at least 1 cell (more for SR/SSR/UR!)
-      const bonusCells = card.tier >= 4 ? 4 : card.tier === 3 ? 2 : 1;
-      levelsGained += addExpCharge(state, bonusCells, card.tier);
+      // Scale discovery charge so early Lv.1->8 unlocks briskly while mid/late game paces smoothly
+      const bonusCells =
+        card.tier >= 4 ? 4
+        : card.tier === 3 ? 2
+        : card.tier >= 1 ? 1
+        : state.level.lv < 8 || state.collected.length % 2 === 1 ? 1 : 0;
+      if (bonusCells > 0) {
+        levelsGained += addExpCharge(state, bonusCells, card.tier);
+      }
     } else if (card.tier >= 2) {
       levelsGained += addExpCharge(state, 1, card.tier);
     }
@@ -468,4 +482,37 @@ export function claimGiftedSpecimen(
   cardCache.set(key, card);
   const levelsGained = addExpCharge(state, card.tier >= 3 ? 2 : 1, card.tier);
   return { status: 'claimed', card, levelsGained };
+}
+
+// UTF-8 safe portable Save Code (`STRATA1:<base64>`) + raw JSON parser for Export / Import
+export function encodeSaveCode(state: GameState): string {
+  const json = JSON.stringify(state);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return `STRATA1:${btoa(bin)}`;
+}
+
+export function decodeSaveString(rawInput: string): Partial<GameState> | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+  try {
+    let jsonStr = trimmed;
+    if (trimmed.startsWith('STRATA1:')) {
+      const b64 = trimmed.slice('STRATA1:'.length).replace(/\s+/g, '');
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      jsonStr = new TextDecoder().decode(bytes);
+    }
+    const parsed = JSON.parse(jsonStr) as Partial<GameState>;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.collected)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }

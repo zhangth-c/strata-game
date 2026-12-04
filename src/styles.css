@@ -113,6 +113,11 @@ select {
   min-width: 0;
 }
 
+.app-shell > main > * {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Header & Stratigraphic Core EXP Bar */
 .top-bar {
   display: flex;
@@ -508,9 +513,8 @@ select {
   box-shadow: var(--shadow-px);
   overflow: hidden;
   width: 100%;
-  max-width: 780px;
   min-width: 0;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .specimen-plate.tier-border-0 { border-color: var(--tier-0); }
@@ -611,7 +615,7 @@ select {
 .slab-tilt-wrap {
   position: relative;
   width: 100%;
-  max-width: 504px;
+  max-width: 448px;
   aspect-ratio: 112 / 68;
   border: 3px solid var(--line-hi);
   background: #0a0c10;
@@ -644,8 +648,7 @@ select {
   justify-content: space-between;
   gap: 6px;
   width: 100%;
-  max-width: 504px;
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 11px;
 }
 
@@ -792,12 +795,12 @@ select {
 /* Batch Reveal Strip */
 .batch-strip {
   width: 100%;
-  max-width: 780px;
   min-width: 0;
-  margin: 0 auto 12px;
-  padding: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
   background: var(--bg-1);
   border: 2px solid var(--line-hi);
+  box-shadow: var(--shadow-px);
   overflow: hidden;
 }
 
@@ -964,8 +967,9 @@ select {
 .bottom-nav-inner {
   max-width: 1020px;
   margin: 0 auto;
+  padding: 0 12px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .nav-tab {
