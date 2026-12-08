@@ -9,7 +9,7 @@ import {
   SKELETAL_PHASE_CATEGORIES,
 } from './data/taphonomyCategories.ts';
 import type { RarityTier, SpecimenCard } from './data/types.ts';
-import { decodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
+import { decodeSpecimenSeal, encodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, LEVEL_CELLS, parsePackKey } from './engine/packs.ts';
 import { formatMaEn, formatMaZh, localizeSpecimen, RARITY_META_ZH } from './i18n/paleoZh.ts';
 import { CUP_GRADE_NAMES_ZH, localizePackKind, localizeTrophyTrack } from './i18n/uiZh.ts';
@@ -54,6 +54,7 @@ import {
   sortCatalogSpecimens,
   type CatalogSortKey,
 } from './ui/catalogSort.ts';
+import { ICONS } from './ui/icons.ts';
 import { showLevelUpCelebration } from './ui/levelUpOverlay.ts';
 import { playRareCrackSequence } from './ui/rareCrackOverlay.ts';
 import { mountSpecimenPlate, openShareSealModal } from './ui/specimenPlate.ts';
@@ -839,9 +840,9 @@ function renderTopBar(): HTMLElement {
       }">${cellsHtml}</div>
       ${
         state.geodes > 0
-          ? `<button type="button" class="geode-btn" data-role="crack-geode">${
-              zh ? `◈ 开启晶洞 ×${state.geodes}` : `◈ Geode ×${state.geodes}`
-            }</button>`
+          ? `<button type="button" class="geode-btn" data-role="crack-geode">${ICONS.diamond}<span>${
+              zh ? `晶洞 ×${state.geodes}` : `Geode ×${state.geodes}`
+            }</span></button>`
           : ''
       }
       ${
@@ -854,12 +855,12 @@ function renderTopBar(): HTMLElement {
     </div>
 
     <div class="top-actions">
-      <button type="button" class="px-btn icon-only" data-role="save-btn" title="${zh ? '导出、导入或重置存档' : 'Export, Import, or Reset Save'}"><span>💾</span><span class="save-label-text">${
+      <button type="button" class="px-btn" data-role="save-btn" title="${zh ? '导出、导入或重置存档' : 'Export, Import, or Reset Save'}">${ICONS.save}<span class="save-label-text">${
     zh ? '存档' : 'Save'
   }</span></button>
       <button type="button" class="px-btn icon-only" data-role="lang-btn" title="${zh ? 'Switch to English' : '切换为简体中文'}">${zh ? 'EN' : '中'}</button>
-      <button type="button" class="px-btn icon-only" data-role="mute-btn" title="${zh ? '音效开关' : 'Toggle Sound'}">${state.muted ? '🔇' : '🔊'}</button>
-      <button type="button" class="px-btn icon-only" data-role="theme-btn" title="${zh ? '切换玄武岩深色 / 灰岩浅色主题' : 'Toggle Basalt/Limestone Theme'}">${state.theme === 'dark' ? '☀' : '☾'}</button>
+      <button type="button" class="px-btn icon-only" data-role="mute-btn" title="${zh ? '音效开关' : 'Toggle Sound'}">${state.muted ? ICONS.volOff : ICONS.volOn}</button>
+      <button type="button" class="px-btn icon-only" data-role="theme-btn" title="${zh ? '切换玄武岩深色 / 灰岩浅色主题' : 'Toggle Basalt/Limestone Theme'}">${state.theme === 'dark' ? ICONS.sun : ICONS.moon}</button>
       <button type="button" class="px-btn icon-only" data-role="info-btn" title="${zh ? '野外考察指南与发现概率' : 'Field Guide & Drop Odds'}">?</button>
     </div>
   `;
@@ -988,67 +989,84 @@ function renderBenchView(main: HTMLElement): void {
   const maxSameBatch = Math.min(selectedQty, Math.max(2, Math.floor(60 / count)));
   const trayBatchQty = Math.min(MAX_TRAY_BATCH_NODULES, totalQueued);
   const packEntries = Object.entries(state.packs).filter(([, q]) => q > 0);
+  const pctNum = Math.round(crackProgress * 100);
 
+  const nowMs = Date.now();
+  const talusElapsed = nowMs - state.market.lastTalusClaimMs;
+  const talusReadyOnBench = state.level.lv >= 2 && talusElapsed >= FREE_TALUS_COOLDOWN_MS;
+  const marketReadyOnBench = hasMarketReadyClaim(state, nowMs);
+
+  wrap.classList.add('has-tray');
   wrap.innerHTML = `
     <section class="outcrop-stage" data-role="stage">
       <canvas class="fx-overlay-canvas" data-role="fx-canvas"></canvas>
       <div class="pack-header-banner">
         <span class="pack-shelf-tag shelf-${kind.shelf}">${escapeHtml(pkLoc.shelfLabel)} · ${
-    zh ? `内含 ${count} 件标本` : `${count} SPECIMEN${count > 1 ? 'S' : ''}`
+    zh ? `${count} 件标本` : `${count} SPECIMEN${count > 1 ? 'S' : ''}`
   }</span>
-        <h1 class="pack-title-main">${escapeHtml(pkLoc.name)} <span style="color:var(--brass)">×${selectedQty}</span></h1>
+        <h1 class="pack-title-main">${escapeHtml(pkLoc.name)} <span class="tabular-nums" style="color:var(--brass)">×${selectedQty}</span></h1>
         <div class="pack-subtitle-main">${escapeHtml(pkLoc.subtitle)}</div>
       </div>
 
-      <div class="nodule-pedestal" data-role="pedestal" title="${
-        zh ? '连续点击敲击或沿层理滑动劈开结核！' : 'Strike repeatedly or drag across seam to cleave!'
-      }">
-        <canvas class="pixel-canvas nodule-canvas-main" data-role="nodule-canvas"></canvas>
-      </div>
+      <div class="bench-pedestal-zone">
+        <div class="nodule-pedestal" data-role="pedestal" title="${
+          zh ? '连续点击敲击或沿层理滑动劈开结核！' : 'Strike repeatedly or drag across seam to cleave!'
+        }">
+          <canvas class="pixel-canvas nodule-canvas-main" data-role="nodule-canvas"></canvas>
+        </div>
 
-      <div class="fracture-meter" title="${zh ? '层理裂隙贯通度' : 'Seam Fracture Progress'}">
-        <div class="fracture-fill" data-role="fracture-fill" style="width:${Math.round(crackProgress * 100)}%"></div>
-      </div>
+        <div class="fracture-wrap">
+          <div class="fracture-head">
+            <span>${zh ? '层理裂隙贯通度' : 'SEAM FRACTURE PROGRESS'}</span>
+            <span class="fracture-pct" data-role="fracture-pct">${pctNum}%</span>
+          </div>
+          <div class="fracture-meter" title="${zh ? '层理裂隙贯通度' : 'Seam Fracture Progress'}">
+            <div class="fracture-fill" data-role="fracture-fill" style="width:${pctNum}%"></div>
+          </div>
+        </div>
 
-      <div class="bench-hint">
-        ${
-          zh
-            ? '⛏ 点击敲击结核或沿层理面滑动劈裂<span class="desktop-key-tip">（电脑端可按空格键 <code>Space</code>）</span>'
-            : '⛏ Tap/strike the rock nodule or swipe across its seam<span class="desktop-key-tip"> (or press <code>Space</code>)</span>'
-        }
+        <div class="bench-hint">
+          ${
+            zh
+              ? '点击结核或沿层理面滑动劈裂<span class="desktop-key-tip"> — 或按空格键 <code>Space</code></span>'
+              : 'Click nodule or swipe across bedding plane<span class="desktop-key-tip"> — or press <code>Space</code></span>'
+          }
+        </div>
       </div>
 
       <div class="bench-cta-row">
         <button type="button" class="px-btn primary" data-role="split-one">
-          ${zh ? `⛏ 劈开 1 枚（${count} 件）` : `⛏ Cleave 1 (${count} plate${count > 1 ? 's' : ''})`}
+          ${ICONS.hammer}<span>${zh ? `劈开 1 枚（${count} 件）` : `Cleave 1 (${count} plate${count > 1 ? 's' : ''})`}</span>
         </button>
         ${
           selectedQty >= 2
             ? `<button type="button" class="px-btn accent-blue" data-role="batch-selected">
-                ${zh ? `⚡ 本类连劈（${maxSameBatch}×）` : `⚡ Batch This Pack (${maxSameBatch}×)`}
+                ${ICONS.bolt}<span>${zh ? `本类连劈（${maxSameBatch}×）` : `Batch This Pack (${maxSameBatch}×)`}</span>
               </button>`
             : ''
         }
         ${
           packEntries.length >= 2 && totalQueued >= 2
-            ? `<button type="button" class="px-btn" data-role="batch-all-tray" style="border-color:var(--brass); color:var(--brass);">
-                ${zh ? `🔥 全托盘连劈（${trayBatchQty} 枚）` : `🔥 Cleave All Queued (${trayBatchQty})`}
+            ? `<button type="button" class="px-btn secondary-brass" data-role="batch-all-tray">
+                ${ICONS.layers}<span>${zh ? `全托盘连劈（${trayBatchQty}）` : `Cleave All Queued (${trayBatchQty})`}</span>
               </button>`
             : ''
         }
       </div>
     </section>
 
-    <section class="px-box tray-panel">
+    <aside class="px-box tray-panel">
       <div class="section-head">
         <div>
-          <div class="section-title">${zh ? `待劈野外结核托盘（共 ${totalQueued} 枚）` : `Queued Field Nodules (${totalQueued} total)`}</div>
-          <div class="section-sub">${zh ? '点击任意岩包切换至工作台' : 'Tap any rock pack to place on bench'}</div>
+          <div class="section-title">${zh ? '待劈野外结核托盘' : 'Queued Field Nodules'}</div>
+          <div class="section-sub">${
+            zh ? `共 ${totalQueued} 枚 · 点击装填至工作台` : `${totalQueued} nodules · Select to place on bench`
+          }</div>
         </div>
         ${
           totalQueued >= 2
-            ? `<button type="button" class="px-btn" data-role="tray-open-all">
-                ${zh ? `🔥 一键全劈 (${trayBatchQty})` : `🔥 Open All (${trayBatchQty})`}
+            ? `<button type="button" class="px-btn" data-role="tray-open-all" style="min-height:34px; padding:5px 10px; font-size:12px;">
+                ${zh ? `全劈 (${trayBatchQty})` : `Open All (${trayBatchQty})`}
               </button>`
             : ''
         }
@@ -1059,14 +1077,26 @@ function renderBenchView(main: HTMLElement): void {
             const parsed = parsePackKey(pKey);
             const itemLoc = localizePackKind(parsed.kind, state.lang);
             const active = pKey === state.selectedPackKey ? 'active' : '';
+            const subCls =
+              parsed.kind.shelf === 'gold'
+                ? 'sub-gold'
+                : parsed.kind.shelf === 'purple'
+                ? 'sub-purple'
+                : parsed.kind.shelf === 'blue'
+                ? 'sub-blue'
+                : '';
             return `
               <div class="tray-item ${active}" data-pack-key="${escapeHtml(pKey)}">
-                <span class="tray-qty">×${qty}</span>
                 <canvas class="pixel-canvas" data-tray-canvas="${escapeHtml(pKey)}"></canvas>
                 <div class="tray-meta">
-                  <div class="tray-name">${escapeHtml(itemLoc.name)}</div>
-                  <div class="tray-sub">${
-                    zh ? `${parsed.count} 件化石 · ${escapeHtml(itemLoc.shelfLabel)}` : `${parsed.count} fossil${parsed.count > 1 ? 's' : ''} · ${escapeHtml(parsed.kind.shelf)}`
+                  <div class="tray-title-row">
+                    <div class="tray-name" title="${escapeHtml(itemLoc.name)}">${escapeHtml(itemLoc.name)}</div>
+                    <span class="tray-qty">×${qty}</span>
+                  </div>
+                  <div class="tray-sub ${subCls}">${
+                    zh
+                      ? `${parsed.count} 件化石 · ${escapeHtml(itemLoc.shelfLabel)}`
+                      : `${parsed.count} fossil${parsed.count > 1 ? 's' : ''} · ${escapeHtml(itemLoc.shelfLabel)}`
                   }</div>
                 </div>
               </div>
@@ -1074,7 +1104,38 @@ function renderBenchView(main: HTMLElement): void {
           })
           .join('')}
       </div>
-    </section>
+
+      <div class="tray-supply-footer">
+        <span class="tray-supply-status">
+          ${
+            state.level.lv < 2
+              ? zh
+                ? '达到 Lv.2 解锁定时免费露头补给'
+                : 'Reach Lv.2 for free outcrop supply'
+              : talusReadyOnBench
+              ? `<span class="ws-tab-dot"></span><span>${zh ? '免费坡积结核已就绪' : 'Free Field Talus ready'}</span>`
+              : marketReadyOnBench
+              ? `<span class="ws-tab-dot"></span><span>${zh ? '露头补给站有可领岩包' : 'Outcrop packs ready to claim'}</span>`
+              : `<span class="tabular-nums" data-role="bench-talus-timer">${
+                  zh
+                    ? `补给冷却 ${formatDurationClock(FREE_TALUS_COOLDOWN_MS - talusElapsed)}`
+                    : `Talus in ${formatDurationClock(FREE_TALUS_COOLDOWN_MS - talusElapsed)}`
+                }</span>`
+          }
+        </span>
+        ${
+          talusReadyOnBench
+            ? `<button type="button" class="px-btn" data-role="bench-quick-talus" style="min-height:34px; padding:5px 10px; font-size:12px;">
+                ${ICONS.explore}<span>${zh ? '采集 +5' : 'Prospect +5'}</span>
+              </button>`
+            : state.level.lv >= 2
+            ? `<button type="button" class="px-btn" data-role="bench-goto-supply" style="min-height:34px; padding:5px 10px; font-size:12px;">
+                ${zh ? '补给站 →' : 'Supply →'}
+              </button>`
+            : ''
+        }
+      </div>
+    </aside>
   `;
 
   main.appendChild(wrap);
@@ -1082,6 +1143,7 @@ function renderBenchView(main: HTMLElement): void {
   // Paint main nodule & tray thumbnails
   const mainCanvas = wrap.querySelector<HTMLCanvasElement>('[data-role="nodule-canvas"]')!;
   const fractureFill = wrap.querySelector<HTMLElement>('[data-role="fracture-fill"]')!;
+  const fracturePct = wrap.querySelector<HTMLElement>('[data-role="fracture-pct"]');
   const pedestal = wrap.querySelector<HTMLElement>('[data-role="pedestal"]')!;
   const stageEl = wrap.querySelector<HTMLElement>('[data-role="stage"]')!;
   const fxCanvas = wrap.querySelector<HTMLCanvasElement>('[data-role="fx-canvas"]')!;
@@ -1170,7 +1232,9 @@ function renderBenchView(main: HTMLElement): void {
   const advanceFracture = (delta: number, cx: number, cy: number) => {
     if (isCleaving) return;
     crackProgress = Math.min(1, crackProgress + delta);
-    fractureFill.style.width = `${Math.round(crackProgress * 100)}%`;
+    const pctVal = Math.round(crackProgress * 100);
+    fractureFill.style.width = `${pctVal}%`;
+    if (fracturePct) fracturePct.textContent = `${pctVal}%`;
     benchTick += 1;
     const glowHint: RarityTier = kind.shelf === 'gold' ? 3 : kind.shelf === 'purple' ? 2 : kind.shelf === 'blue' ? 1 : 0;
     paintPixelNodule(mainCanvas, kind.noduleStyle, noduleSeed, crackProgress, glowHint, benchTick);
@@ -1231,6 +1295,21 @@ function renderBenchView(main: HTMLElement): void {
 
   wrap.querySelector('[data-role="tray-open-all"]')?.addEventListener('click', () => {
     void executeFullTrayBatchSplit();
+  });
+
+  wrap.querySelector('[data-role="bench-quick-talus"]')?.addEventListener('click', () => {
+    sfx.hammerTap('limestone');
+    state.market.lastTalusClaimMs = Date.now();
+    state.stats.marketClaims += 1;
+    addPackToQueue(state, 'talus:1', 5);
+    checkTrophiesAndNotify();
+    saveGameState(state);
+    showToast(zh ? '已现场补充 5× 野外坡积结核至托盘！' : 'Prospected 5× Field Talus Nodules into tray!');
+    renderApp();
+  });
+
+  wrap.querySelector('[data-role="bench-goto-supply"]')?.addEventListener('click', () => {
+    switchTab('market');
   });
 }
 
@@ -1458,48 +1537,65 @@ function renderMarketView(main: HTMLElement): void {
   box.style.minWidth = '0';
 
   box.innerHTML = `
-    <section class="px-box" style="padding:14px;">
-      <div class="section-head">
-        <span class="section-title">${zh ? '科考大本营免费配给' : 'Expedition Basecamp Rations'}</span>
+    <section class="supply-dispatch-banner ${anyReady ? 'is-ready' : ''}">
+      <div class="supply-dispatch-top">
+        <div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="section-title" style="font-size:20px;">${zh ? '野外露头补给站' : 'Field Outcrop Supply Station'}</span>
+            ${
+              anyReady
+                ? `<span class="status-badge-ok">${zh ? '补给就绪' : 'DISPATCH READY'}</span>`
+                : ''
+            }
+          </div>
+          <div class="section-sub" style="margin-top:4px;">
+            ${
+              zh
+                ? '定时定量免费补充野外坡积结核与全球特异埋藏岩包。'
+                : 'Rotating geological outcrops, free Field Talus dispatches & 10-level Holotype Vault milestones.'
+            }
+          </div>
+        </div>
         ${
           anyReady
-            ? `<button type="button" class="px-btn primary" data-role="claim-all-supply">${
-                zh ? '⚡ 一键领取全部可用补给' : '⚡ Claim All Ready Supplies'
-              }</button>`
-            : `<span class="section-sub">${zh ? '定时定量免费地质补给' : 'Free geological field supplies'}</span>`
+            ? `<button type="button" class="px-btn primary" data-role="claim-all-supply">${ICONS.bolt}<span>${
+                zh ? '一键领取全部可用补给' : 'Claim All Ready Supplies'
+              }</span></button>`
+            : ''
         }
       </div>
+
       <div class="market-grid">
-        <div class="market-card" style="background:var(--bg-2);">
+        <div class="market-card">
           <canvas class="pixel-canvas" data-supply-canvas="talus"></canvas>
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:800; font-size:15px;">${zh ? '5× 野外坡积结核' : '5× Field Talus Nodules'}</div>
-            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${zh ? '每 2 分钟免费补充一次' : 'Restocks every 2 minutes'}</div>
+            <div class="supply-pack-title">${zh ? '5× 野外坡积结核' : '5× Field Talus Nodules'}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 10px;">${zh ? '每 2 分钟免费补充一次' : 'Restocks every 2 minutes'}</div>
             <button type="button" class="px-btn ${talusReady ? 'primary' : ''}" data-role="claim-talus" ${talusReady ? '' : 'disabled'}>
-              ${
+              ${ICONS.explore}<span>${
                 talusReady
                   ? zh
-                    ? '免费领取 5 枚结核'
-                    : 'Claim 5× Nodules'
+                    ? '免费领取 (+5)'
+                    : 'Claim Free Talus (+5)'
                   : zh
                   ? `冷却中 ${formatDurationClock(FREE_TALUS_COOLDOWN_MS - talusElapsed)}`
                   : `Ready in ${formatDurationClock(FREE_TALUS_COOLDOWN_MS - talusElapsed)}`
-              }
+              }</span>
             </button>
           </div>
         </div>
 
-        <div class="market-card" style="background:var(--bg-2);">
+        <div class="market-card">
           <canvas class="pixel-canvas" data-supply-canvas="holotype"></canvas>
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:800; font-size:15px;">${zh ? '正模标本金库岩板' : 'Holotype Vault Slab'}</div>
-            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 9px;">${
+            <div class="supply-pack-title">${zh ? '正模标本金库岩板' : 'Holotype Vault Slab'}</div>
+            <div style="font-size:13px; color:var(--ink-2); margin:3px 0 10px;">${
               zh
                 ? `每提升 10 级免费获赠 1 块（下一档：Lv.${nextMilestone}）`
                 : `Free every 10 Stratigraphic Levels (Next: Lv.${nextMilestone})`
             }</div>
             <button type="button" class="px-btn ${holotypeReady ? 'primary' : ''}" data-role="claim-holotype" ${holotypeReady ? '' : 'disabled'}>
-              ${
+              ${ICONS.diamond}<span>${
                 holotypeReady
                   ? zh
                     ? `领取 Lv.${milestoneTarget} 正模金库！`
@@ -1507,43 +1603,54 @@ function renderMarketView(main: HTMLElement): void {
                   : zh
                   ? `达到 Lv.${nextMilestone} 可领`
                   : `Reach Lv.${nextMilestone}`
-              }
+              }</span>
             </button>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="px-box" style="padding:14px;">
+    <section class="px-box" style="padding:16px;">
       <div class="section-head">
-        <span class="section-title">${
-          zh
-            ? `全球露头轮换层位（${state.market.slots.length} 处免费采集）`
-            : `Global Outcrop Horizon (${state.market.slots.length} Free Picks)`
-        }</span>
-        <span style="font-size:13px; font-weight:700; color:var(--brass);" data-role="rot-timer">${
+        <div>
+          <div class="section-title">${
+            zh
+              ? `全球露头轮换层位（${state.market.slots.length} 处免费采集）`
+              : `Global Outcrop Horizon (${state.market.slots.length} Free Picks)`
+          }</div>
+          <div class="section-sub">${zh ? '每 5 分钟刷新一批特异埋藏与地层岩包' : 'CHRONOSTRATIGRAPHIC & LAGERSTÄTTE SAMPLING'}</div>
+        </div>
+        <span class="tabular-nums" style="font-size:13px; font-weight:700; color:var(--brass);" data-role="rot-timer">${
           zh ? `下次轮换：${formatDurationClock(nextRefreshMs)}` : `Next rotation in ${formatDurationClock(nextRefreshMs)}`
         }</span>
       </div>
-      <div class="market-grid">
+      <div class="market-grid horizon-grid">
         ${state.market.slots
           .map((slot, idx) => {
             const { kind, count } = parsePackKey(slot.packKey);
             const pkLoc = localizePackKind(kind, state.lang);
+            const inTray = state.packs[slot.packKey] ?? 0;
             return `
-              <div class="market-card">
-                <canvas class="pixel-canvas" data-slot-canvas="${idx}"></canvas>
-                <div style="flex:1; min-width:0;">
-                  <span class="pack-shelf-tag shelf-${kind.shelf}">${escapeHtml(pkLoc.shelfLabel)}</span>
-                  <div style="font-weight:800; font-size:15px; line-height:1.3;">${escapeHtml(pkLoc.name)}</div>
-                  <div style="font-size:12.5px; color:var(--ink-2); margin:3px 0 9px;">${escapeHtml(pkLoc.subtitle)}（${
-              zh ? `${count} 件` : `${count} plates`
-            }）</div>
-                  <button type="button" class="px-btn ${slot.claimed ? '' : 'primary'}" data-slot-claim="${idx}" ${slot.claimed ? 'disabled' : ''}>
-                    ${slot.claimed ? (zh ? '✓ 已采集' : '✓ Collected') : zh ? '免费采集结核' : 'Collect Nodule'}
-                  </button>
+              <article class="market-card supply-pack-card shelf-border-${kind.shelf}">
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="supply-pack-top">
+                    <canvas class="pixel-canvas" data-slot-canvas="${idx}"></canvas>
+                    <div style="min-width:0; flex:1;">
+                      <span class="pack-shelf-tag shelf-${kind.shelf}">${escapeHtml(pkLoc.shelfLabel)} · ${
+              zh ? `${count} 件` : `${count} PLATE${count > 1 ? 'S' : ''}`
+            }</span>
+                      <div class="supply-pack-title">${escapeHtml(pkLoc.name)}</div>
+                    </div>
+                  </div>
+                  <div class="supply-pack-desc">${escapeHtml(pkLoc.subtitle)}</div>
                 </div>
-              </div>
+                <footer class="supply-pack-footer">
+                  <span class="in-tray-tag">${zh ? `托盘现有：×${inTray}` : `In Tray: ×${inTray}`}</span>
+                  <button type="button" class="px-btn ${slot.claimed ? '' : 'primary'}" style="min-height:36px; padding:5px 12px;" data-slot-claim="${idx}" ${slot.claimed ? 'disabled' : ''}>
+                    ${slot.claimed ? (zh ? '✓ 已采集' : '✓ Collected') : zh ? '装入工作台' : 'Add to Bench'}
+                  </button>
+                </footer>
+              </article>
             `;
           })
           .join('')}
@@ -1764,36 +1871,50 @@ function renderBinderView(main: HTMLElement): void {
 
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-    <div class="catalog-mode-bar" role="tablist">
-      <button type="button" class="mode-switch-btn ${binderViewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">
-        <span class="mode-icon">▤</span>
-        <span>${zh ? '图版网格' : 'Plate Grid'}</span>
-      </button>
-      <button type="button" class="mode-switch-btn ${binderViewMode === 'categories' ? 'active' : ''}" data-view-mode="categories">
-        <span class="mode-icon">🗂</span>
-        <span>${zh ? '属性分类' : 'Categorize'}</span>
-      </button>
-      <button type="button" class="mode-switch-btn ${binderViewMode === 'phylogeny' ? 'active' : ''}" data-view-mode="phylogeny">
-        <span class="mode-icon">🌿</span>
-        <span>${zh ? '系统发育树' : 'Phylogeny'}</span>
-      </button>
-      <button type="button" class="mode-switch-btn ${binderViewMode === 'bedrock' ? 'active' : ''}" data-view-mode="bedrock">
-        <span class="mode-icon">⛰</span>
-        <span>${zh ? '岩床剖面' : 'Bedrock'}</span>
-      </button>
-    </div>
+    <section class="px-box catalog-controls-panel">
+      <div class="catalog-controls-top">
+        <div class="catalog-mode-bar" role="tablist" aria-label="${zh ? '标本库视图模式' : 'Catalog view modes'}">
+          <button type="button" class="mode-switch-btn ${binderViewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">
+            <span class="mode-icon">▤</span>
+            <span>${zh ? '图版网格' : 'Plate Grid'}</span>
+          </button>
+          <button type="button" class="mode-switch-btn ${binderViewMode === 'categories' ? 'active' : ''}" data-view-mode="categories">
+            <span class="mode-icon">🗂</span>
+            <span>${zh ? '属性分类' : 'Categorize'}</span>
+          </button>
+          <button type="button" class="mode-switch-btn ${binderViewMode === 'phylogeny' ? 'active' : ''}" data-view-mode="phylogeny">
+            <span class="mode-icon">🌿</span>
+            <span>${zh ? '系统发育树' : 'Phylogeny'}</span>
+          </button>
+          <button type="button" class="mode-switch-btn ${binderViewMode === 'bedrock' ? 'active' : ''}" data-view-mode="bedrock">
+            <span class="mode-icon">⛰</span>
+            <span>${zh ? '岩床剖面' : 'Bedrock'}</span>
+          </button>
+        </div>
 
-    <section class="px-box filter-bar">
-      <div class="search-row-full">
-        <input type="search" class="px-input" data-role="q" placeholder="${
-          zh
-            ? '中英搜索：学名、围岩基质（如燧石/琥珀）、骨骼矿物相（方解石/磷灰石）、保存材料（齿冠/内核模）、产地...'
-            : 'Search EN/中文: taxon, host matrix, skeletal phase, material, outcrop, tag...'
-        }" value="${escapeHtml(binderQuery)}" />
-        <button type="button" class="px-btn" data-role="reset-filters" style="display:none;">${
-          zh ? '↺ 重置筛选' : '↺ Reset'
-        }</button>
+        <span class="tabular-nums" style="font-size:12px; font-weight:600; color:var(--ink-2);">
+          ${
+            zh
+              ? `已典藏 <strong style="color:var(--ink-0);">${allOrdered.length.toLocaleString()}</strong> 件 · PBDB 正模 <strong style="color:var(--brass);">${curatedOwned.toLocaleString()}</strong>`
+              : `Cataloged <strong style="color:var(--ink-0);">${allOrdered.length.toLocaleString()}</strong> · PBDB Iconic <strong style="color:var(--brass);">${curatedOwned.toLocaleString()}</strong>`
+          }
+        </span>
       </div>
+
+      <div class="filter-bar">
+        <div class="search-row-full">
+          <div class="search-input-wrap">
+            <span class="search-input-ico">${ICONS.search}</span>
+            <input type="search" class="px-input" data-role="q" placeholder="${
+              zh
+                ? '中英搜索：物种名、拉丁学名、围岩基质（如燧石/琥珀）、骨骼矿物相、保存材料、产地...'
+                : 'Search EN/中文: taxon, host matrix, skeletal phase, material, outcrop, tag...'
+            }" value="${escapeHtml(binderQuery)}" />
+          </div>
+          <button type="button" class="px-btn" data-role="reset-filters" style="display:none;">${
+            zh ? '↺ 重置筛选' : '↺ Reset'
+          }</button>
+        </div>
 
       <select class="px-select" data-role="tier">
         <option value="all" ${binderTierFilter === 'all' ? 'selected' : ''}>${zh ? '稀有度：全部' : 'Rarity: All'}</option>
@@ -1882,10 +2003,11 @@ function renderBinderView(main: HTMLElement): void {
           zh ? '点击切换升序 / 降序排列' : 'Toggle ascending / descending order'
         }">${escapeHtml(sortDirLabel)}</button>
       `
-          : `<div style="grid-column: span 2; font-size:13px; color:var(--brass); font-weight:800; align-self:center; padding:4px;">${
+          : `<div style="grid-column: span 2; font-size:12.5px; font-family:var(--font-mono); color:var(--brass); font-weight:700; align-self:center; padding:4px;">${
               zh ? '▼ 按岩床埋深由浅入深自然叠覆' : '▼ Ordered by Stratum Depth (Ma)'
             }</div>`
       }
+      </div>
     </section>
 
     <div data-role="binder-results-zone" style="width:100%; min-width:0;"></div>
@@ -1960,28 +2082,37 @@ function renderBinderView(main: HTMLElement): void {
                     const titleMain = c.commonName || c.binomial;
                     const ageStr = zh ? formatMaZh(c.fadMa) : formatMaEn(c.fadMa);
                     const sortMetricBadge = formatActiveSortBadge(rawC, c, binderSort, state.lang);
+                    const fav = isFavoriteKey(c.key);
                     return `
-                      <article class="binder-card" data-open-idx="${i}">
-                        <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
-                        <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
-                        <div class="binder-card-body">
+                      <article class="binder-card card-tier-${c.tier}" data-open-idx="${i}">
+                        <div class="binder-card-top">
                           <div class="binder-card-badges">
-                            <span class="tier-${c.tier} binder-tier-pill">${c.tierKey} · ${c.score}</span>
-                            <span class="binder-grade-pill">G${c.grade} ${isFavoriteKey(c.key) ? '★' : ''}</span>
+                            <span class="binder-badges-left">
+                              <span class="tier-${c.tier} binder-tier-pill">${c.tierKey} · ${c.score}</span>
+                              <span class="binder-grade-pill">G${c.grade}${fav ? ' ★' : ''}</span>
+                            </span>
+                            <span class="binder-age-pill">${escapeHtml(ageStr)}</span>
                           </div>
-                          ${
-                            sortMetricBadge
-                              ? `<div class="binder-sort-metric" title="${escapeHtml(sortMetricBadge)}">${escapeHtml(sortMetricBadge)}</div>`
-                              : ''
-                          }
-                          <div class="binder-title-main" title="${escapeHtml(titleMain)}">${escapeHtml(titleMain)}</div>
-                          <div class="binder-binomial-sub" title="${escapeHtml(c.binomial)}">${c.extinct ? '† ' : '🌿 '}<em>${escapeHtml(c.binomial)}</em></div>
-                          <div class="binder-sub-line">
-                            ${escapeHtml(c.period)} (${escapeHtml(ageStr)})${binderGridSize === 'small' ? '' : ` · ${escapeHtml(c.lithology)}`}
+                          <div class="binder-canvas-frame">
+                            <div class="binder-card-ics" style="background:${escapeHtml(c.icsColor)}"></div>
+                            <canvas class="pixel-canvas" data-binder-canvas="${i}"></canvas>
                           </div>
-                          <div class="binder-sub-line binder-sub-extra" title="${escapeHtml(`${c.mineralogy} · ${c.specimenElement}`)}">
-                            ${escapeHtml(c.specimenElement)}
+                          <div class="binder-card-body">
+                            ${
+                              sortMetricBadge
+                                ? `<div class="binder-sort-metric" title="${escapeHtml(sortMetricBadge)}">${escapeHtml(sortMetricBadge)}</div>`
+                                : ''
+                            }
+                            <div class="binder-title-main" title="${escapeHtml(titleMain)}">${escapeHtml(titleMain)}</div>
+                            <div class="binder-binomial-sub" title="${escapeHtml(c.binomial)}">${c.extinct ? '† ' : '🌿 '}<em>${escapeHtml(c.binomial)}</em></div>
+                            <div class="binder-sub-line">
+                              ${escapeHtml(c.period)}${binderGridSize === 'small' ? '' : ` · ${escapeHtml(c.lithology)}`}
+                            </div>
                           </div>
+                        </div>
+                        <div class="binder-card-footer">
+                          <span class="binder-footer-id">ID #${c.speciesId.toLocaleString()}</span>
+                          <span class="binder-footer-mat" title="${escapeHtml(`${c.mineralogy} · ${c.specimenElement}`)}">${escapeHtml(c.mineralogy)}</span>
                         </div>
                       </article>
                     `;
@@ -2194,27 +2325,33 @@ function renderTrophiesView(main: HTMLElement): void {
     earnedTotal += state.claimedTrophies[tr.id] ?? 0;
   }
 
+  const cupChargeValues = [1, 2, 4, 8, 16];
+  const tierHexVar = ['var(--tier-0)', 'var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)', 'var(--tier-4)'];
+
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-    <section class="px-box" style="padding:14px; margin-bottom:12px; display:grid; gap:10px;">
-      <div>
-        <div class="section-title">${
-          zh
-            ? `古生物荣誉殿堂 · 已摘得 ${earnedTotal} 枚矿物奖杯`
-            : `Paleobiology Trophy Hall · ${earnedTotal} Mineral Cups Earned`
-        }</div>
-        <div class="section-sub">${
-          zh
-            ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数（+1 / +2 / +4 / +8 / +16 格），后续更高阶目标将随探索逐步揭晓。'
-            : 'Each unlocked mineral cup charges your Stratigraphic Core (+1 / +2 / +4 / +8 / +16 cells); higher milestones reveal themselves as you advance.'
-        }</div>
+    <section class="trophy-summary-banner">
+      <div style="display:flex; flex-direction:column; gap:8px; max-width:700px;">
+        <div>
+          <div class="section-title" style="font-size:22px;">${zh ? '古生物地层荣誉殿堂' : 'Stratigraphic Trophy Hall'}</div>
+          <div style="font-size:13.5px; color:var(--ink-1); margin-top:3px;">${
+            zh
+              ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数，集满即获紫晶晶洞宝箱；后续更高阶目标将随探索逐步揭晓。'
+              : 'Milestone mineral cups award Stratigraphic Core EXP cells toward your next Amethyst Geode Chest; higher goals reveal themselves as you advance.'
+          }</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px; font-weight:700;">
+          <span class="tier-0" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '石英 +1' : 'Quartz +1'}</span>
+          <span class="tier-1" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '蓝铜 +2' : 'Azurite +2'}</span>
+          <span class="tier-2" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '紫晶 +4' : 'Amethyst +4'}</span>
+          <span class="tier-3" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '琥珀 +8' : 'Amber +8'}</span>
+          <span class="tier-4" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '斑彩 +16' : 'Ammolite +16'}</span>
+        </div>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:700;">
-        <span class="tier-0" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '石英 +1' : 'Quartz +1'}</span>
-        <span class="tier-1" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '蓝铜 +2' : 'Azurite +2'}</span>
-        <span class="tier-2" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '紫晶 +4' : 'Amethyst +4'}</span>
-        <span class="tier-3" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '琥珀 +8' : 'Amber +8'}</span>
-        <span class="tier-4" style="padding:2px 8px; border:1px solid currentColor;">${zh ? '斑彩 +16' : 'Ammolite +16'}</span>
+
+      <div class="trophy-stat-box">
+        <span class="trophy-stat-kicker">${zh ? '已摘得矿物奖杯' : 'CUPS UNLOCKED'}</span>
+        <span class="trophy-stat-num">${earnedTotal.toLocaleString()}</span>
       </div>
     </section>
 
@@ -2225,20 +2362,42 @@ function renderTrophiesView(main: HTMLElement): void {
         const claimed = state.claimedTrophies[track.id] ?? 0;
         const isMastered = claimed >= track.tiers.length;
         const nextTier = track.tiers[claimed] ?? track.tiers[track.tiers.length - 1];
+        const activeGrade = isMastered ? track.tiers[track.tiers.length - 1].grade : nextTier.grade;
+        const activeCupName = zh ? CUP_GRADE_NAMES_ZH[activeGrade] : CUP_GRADE_NAMES[activeGrade];
+        const expCells = cupChargeValues[activeGrade] ?? 1;
+        const accentColor = tierHexVar[activeGrade] ?? 'var(--brass)';
         const pct = isMastered ? 100 : Math.min(100, Math.round((val / nextTier.goal) * 100));
         // Only display earned cups + the single immediate next target so total ceilings stay open-ended
         const visibleTiers = track.tiers.slice(0, Math.min(track.tiers.length, claimed + 1));
         return `
-          <article class="trophy-card">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-              <strong style="font-size:15px;">${escapeHtml(loc.name)}</strong>
-              <span style="font-size:13px; color:var(--brass); font-weight:800; flex-shrink:0;">${
+          <article class="trophy-card ${claimed > 0 ? 'has-earned' : ''}">
+            <div class="trophy-card-top">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <div class="trophy-icon-box" style="border-color:${accentColor}; color:${accentColor};">
+                  ${ICONS.trophy}
+                </div>
+                <div style="min-width:0;">
+                  <div class="trophy-title">${escapeHtml(loc.name)}</div>
+                  <div class="tabular-nums" style="font-size:11.5px; font-weight:700; color:${accentColor}; margin-top:1px;">
+                    ${
+                      isMastered
+                        ? zh
+                          ? `★ 已圆满达成 · ${escapeHtml(activeCupName)}`
+                          : `★ Mastered · ${escapeHtml(activeCupName)}`
+                        : zh
+                        ? `下一目标：${escapeHtml(activeCupName)} (+${expCells} 岩芯充能)`
+                        : `Next: ${escapeHtml(activeCupName)} (+${expCells} Core EXP)`
+                    }
+                  </div>
+                </div>
+              </div>
+              <span class="tabular-nums" style="font-size:12.5px; color:var(--brass); font-weight:700; flex-shrink:0;">${
                 isMastered
                   ? `${val.toLocaleString()} ${escapeHtml(loc.unit)} ★`
                   : `${val.toLocaleString()} / ${nextTier.goal.toLocaleString()} ${escapeHtml(loc.unit)}`
               }</span>
             </div>
-            <div style="font-size:13px; color:var(--ink-2); margin-top:4px;">${escapeHtml(loc.desc)}</div>
+            <div style="font-size:13.5px; color:var(--ink-1);">${escapeHtml(loc.desc)}</div>
             <div class="cup-pip-row">
               ${visibleTiers
                 .map(
@@ -2246,14 +2405,14 @@ function renderTrophiesView(main: HTMLElement): void {
                 <span class="cup-pip tier-${ti.grade} ${idx < claimed ? 'earned' : ''}" title="${
                     zh ? CUP_GRADE_NAMES_ZH[ti.grade] : CUP_GRADE_NAMES[ti.grade]
                   }: ${ti.goal}">
-                  ${idx < claimed ? '🏆' : '○'} ${ti.goal}
+                  ${idx < claimed ? '🏆' : '○'} ${ti.goal.toLocaleString()}
                 </span>
               `
                 )
                 .join('')}
             </div>
-            <div class="axis-bar-track" style="height:9px;">
-              <div class="axis-bar-fill" style="width:${pct}%; background:var(--brass);"></div>
+            <div class="recessed-progress">
+              <div class="recessed-progress-fill" style="width:${pct}%; background:${accentColor};"></div>
             </div>
           </article>
         `;
@@ -2273,7 +2432,7 @@ function renderSealScannerView(main: HTMLElement): void {
     locked.style.padding = '24px';
     locked.style.textAlign = 'center';
     locked.innerHTML = `
-      <h2 style="margin-top:0; color:var(--brass);">${
+      <h2 style="margin-top:0; color:var(--brass); font-family:var(--font-display);">${
         zh ? '同行学术标本印章交换（Lv.3 解锁）' : 'Academic Specimen Seal Exchange (Unlocks at Lv. 3)'
       }</h2>
       <p style="color:var(--ink-1); max-width:460px; margin:0 auto 14px;">
@@ -2291,44 +2450,133 @@ function renderSealScannerView(main: HTMLElement): void {
   }
 
   const allowance = canClaimDailyGift(state);
-  const box = document.createElement('section');
-  box.className = 'px-box';
-  box.style.width = '100%';
-  box.style.minWidth = '0';
-  box.style.padding = '18px';
 
-  box.innerHTML = `
-    <div class="section-head">
-      <span class="section-title">${zh ? '学术标本数字印章解码器' : 'Academic Specimen Seal Decoder'}</span>
-      <span style="font-size:13px; font-weight:700; color:var(--brass);">${
-        zh ? `今日剩余收录配额：${allowance.remaining} / 3` : `Daily Exchange Quota: ${allowance.remaining} / 3 remaining`
-      }</span>
-    </div>
-    <p style="font-size:13.5px; color:var(--ink-1); margin-top:0;">
-      ${
-        zh
-          ? '粘贴 25 位标本数字印章口令（<code>XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</code>），或点击上传含有 12×12 像素印章矩阵的标本分享图版 PNG：'
-          : 'Paste a 25-character Specimen Seal code (<code>XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</code>) or drop/upload a shared Specimen Plate PNG containing a 12×12 pixel seal matrix:'
+  // Pick preview specimen: latest gifted specimen if available, otherwise highest-scoring owned specimen
+  let previewRawCard: SpecimenCard | null = null;
+  let isFromGift = false;
+  if (state.giftedKeys.length > 0) {
+    previewRawCard = getCachedSpecimen(state.giftedKeys[state.giftedKeys.length - 1], state);
+    isFromGift = Boolean(previewRawCard);
+  }
+  if (!previewRawCard && state.collected.length > 0) {
+    for (const k of state.collected) {
+      const c = getCachedSpecimen(k, state);
+      if (c && (!previewRawCard || c.score > previewRawCard.score)) {
+        previewRawCard = c;
       }
-    </p>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-      <input type="text" class="px-input" data-role="seal-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1; min-width:220px; text-transform:uppercase;" />
-      <button type="button" class="px-btn primary" data-role="decode-btn">${zh ? '解析并收录标本' : 'Catalog Seal'}</button>
-    </div>
-    <label class="px-box" style="display:block; padding:22px 14px; text-align:center; background:var(--bg-2); cursor:pointer; border-style:dashed;">
-      <div style="font-weight:800; font-size:14.5px; color:var(--brass); margin-bottom:4px;">${
-        zh ? '▣ 点击上传分享图版 PNG 自动识别像素印章' : '▣ Upload or Drop Shared Specimen Plate PNG'
-      }</div>
-      <div style="font-size:12.5px; color:var(--ink-2);">${
-        zh
-          ? '图像识别算法将自动提取 125 位物种与保存等级编码'
-          : 'Matrix scanner extracts the specimen seal code automatically'
-      }</div>
-      <input type="file" accept="image/*" data-role="img-input" style="display:none;" />
-    </label>
+    }
+  }
+  const previewLoc = previewRawCard ? localizeSpecimen(previewRawCard, state.lang) : null;
+  const previewSealCode = previewRawCard ? encodeSpecimenSeal(previewRawCard.speciesId, previewRawCard.grade) : '';
+
+  const splitWrap = document.createElement('div');
+  splitWrap.className = 'seal-split-layout';
+  splitWrap.innerHTML = `
+    <section class="px-box" style="padding:20px; display:flex; flex-direction:column; gap:18px;">
+      <div class="section-head" style="margin-bottom:0;">
+        <div>
+          <div class="section-title" style="font-size:22px;">${zh ? '125 位学术标本数字印章扫描仪' : '125-Bit Specimen Seal Scanner'}</div>
+          <div style="font-size:13.5px; color:var(--ink-1); margin-top:4px; max-width:60ch;">
+            ${
+              zh
+                ? '拖入或上传嵌有 12×12 二进制光学像素印章的 600×840 标本图版 PNG，或粘贴 25 位 Base32 印章口令收录复刻标本。'
+                : 'Import shared Museum Specimen Plates by dropping a 600×840 PNG with an embedded 12×12 binary matrix seal, or paste a 25-character Base32 seal code.'
+            }
+          </div>
+        </div>
+        <span class="tabular-nums" style="font-size:12.5px; font-weight:700; color:var(--brass); padding:4px 10px; background:var(--bg-2); border:1px solid var(--brass-dim); border-radius:var(--radius-xs);">${
+          zh ? `今日配额：${allowance.remaining} / 3` : `Daily Quota: ${allowance.remaining} / 3`
+        }</span>
+      </div>
+
+      <label class="seal-dropzone" data-role="seal-dropzone">
+        <div class="seal-drop-icon">${ICONS.upload}</div>
+        <div>
+          <div style="font-family:var(--font-display); font-weight:700; font-size:17px; color:var(--ink-0);">${
+            zh ? '将标本分享图版 PNG 拖放至此' : 'Drop Specimen Plate PNG Here'
+          }</div>
+          <div style="font-size:12.5px; color:var(--ink-2); margin-top:3px;">${
+            zh
+              ? '浏览器本地光学矩阵算法自动提取 12×12 二进制物种与保存等级编码'
+              : 'Reads the 12×12 optical binary seal matrix directly in your browser'
+          }</div>
+        </div>
+        <span class="px-btn" style="pointer-events:none;">${ICONS.upload}<span>${zh ? '选择 PNG 图版文件' : 'Choose PNG File'}</span></span>
+        <input type="file" accept="image/*" data-role="img-input" style="display:none;" />
+      </label>
+
+      <div style="padding-top:14px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px;">
+        <label for="seal-code-input" class="tabular-nums" style="font-size:12.5px; font-weight:700; color:var(--ink-0);">
+          ${zh ? '或输入 25 位 Base32 标本数字印章口令' : 'Or Redeem 25-Character Base32 Seal Code'}
+        </label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="seal-code-input" type="text" class="px-input tabular-nums" data-role="seal-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="flex:1; min-width:220px; text-transform:uppercase; letter-spacing:0.06em;" />
+          <button type="button" class="px-btn primary" data-role="decode-btn">${ICONS.verified}<span>${zh ? '校验并收录印章' : 'Decode Seal'}</span></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="px-box seal-preview-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--line);">
+        <span style="font-family:var(--font-display); font-size:16.5px; font-weight:700;">${
+          isFromGift
+            ? zh
+              ? '最近扫码收录标本'
+              : 'Decoded Specimen Preview'
+            : zh
+            ? '馆藏代表印章预览'
+            : 'Archive Seal Preview'
+        }</span>
+        <span class="status-badge-ok">${zh ? '印章已校验' : 'SEAL VERIFIED'}</span>
+      </div>
+
+      ${
+        previewRawCard && previewLoc
+          ? `
+            <div class="seal-preview-canvas-wrap" style="border-color:var(--tier-${previewRawCard.tier});">
+              <canvas class="pixel-canvas" data-role="seal-preview-canvas"></canvas>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span class="tier-${previewRawCard.tier}" style="font-family:var(--font-mono); font-size:11.5px; font-weight:800; padding:1px 6px; border:1px solid currentColor; border-radius:var(--radius-xs);">${previewLoc.tierKey} · ${previewLoc.score} · G${previewLoc.grade}</span>
+                <span class="tabular-nums" style="font-size:12px; color:var(--ink-2);">${escapeHtml(zh ? formatMaZh(previewLoc.fadMa) : formatMaEn(previewLoc.fadMa))}</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:18px; font-weight:700; color:var(--ink-0); margin-top:2px;">${escapeHtml(previewLoc.commonName || previewLoc.binomial)}</div>
+              <div style="font-size:13px; color:var(--ink-1);">${previewLoc.extinct ? '† ' : '🌿 '}<em>${escapeHtml(previewLoc.binomial)}</em> · ${escapeHtml(previewLoc.lithology)}</div>
+            </div>
+            <div class="seal-code-readout">
+              <span style="color:var(--ink-2);">${zh ? '125位印章码' : '125-Bit Seal'}</span>
+              <span style="color:var(--brass); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(previewSealCode)}</span>
+            </div>
+            <button type="button" class="px-btn" data-role="share-preview-seal">
+              ${ICONS.share}<span>${zh ? '导出此标本 600×840 印章图版' : 'Share This 125-Bit Seal PNG'}</span>
+            </button>
+          `
+          : `<div style="padding:24px 12px; text-align:center; font-size:13.5px; color:var(--ink-2);">${
+              zh ? '先在露头工作台劈开结核收录标本，即可在此预览并导出 125 位数字印章。' : 'Split a nodule on the Outcrop Bench to preview and export 125-bit Specimen Seals.'
+            }</div>`
+      }
+    </aside>
   `;
 
-  main.appendChild(box);
+  main.appendChild(splitWrap);
+
+  if (previewRawCard) {
+    const pCv = splitWrap.querySelector<HTMLCanvasElement>('[data-role="seal-preview-canvas"]');
+    if (pCv) paintPixelSpecimen(pCv, previewRawCard, 2);
+    splitWrap.querySelector('[data-role="share-preview-seal"]')?.addEventListener('click', () => {
+      openShareSealModal(
+        previewRawCard!,
+        state.lang,
+        () => {
+          state.stats.sharesExported += 1;
+          checkTrophiesAndNotify();
+          saveGameState(state);
+        },
+        showToast
+      );
+    });
+  }
 
   const handleCodeRedeem = (raw: string) => {
     const decoded = decodeSpecimenSeal(raw);
@@ -2377,14 +2625,12 @@ function renderSealScannerView(main: HTMLElement): void {
     }
   };
 
-  const input = box.querySelector<HTMLInputElement>('[data-role="seal-input"]')!;
-  box.querySelector('[data-role="decode-btn"]')!.addEventListener('click', () => {
+  const input = splitWrap.querySelector<HTMLInputElement>('[data-role="seal-input"]')!;
+  splitWrap.querySelector('[data-role="decode-btn"]')!.addEventListener('click', () => {
     handleCodeRedeem(input.value);
   });
 
-  box.querySelector<HTMLInputElement>('[data-role="img-input"]')!.addEventListener('change', ev => {
-    const file = (ev.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+  const scanImageFile = (file: File) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -2402,23 +2648,114 @@ function renderSealScannerView(main: HTMLElement): void {
       handleCodeRedeem(code);
     };
     img.src = url;
+  };
+
+  splitWrap.querySelector<HTMLInputElement>('[data-role="img-input"]')!.addEventListener('change', ev => {
+    const file = (ev.target as HTMLInputElement).files?.[0];
+    if (file) scanImageFile(file);
+  });
+
+  const dropzone = splitWrap.querySelector<HTMLElement>('[data-role="seal-dropzone"]');
+  dropzone?.addEventListener('dragover', ev => {
+    ev.preventDefault();
+    dropzone.classList.add('drag-over');
+  });
+  dropzone?.addEventListener('dragleave', () => {
+    dropzone.classList.remove('drag-over');
+  });
+  dropzone?.addEventListener('drop', ev => {
+    ev.preventDefault();
+    dropzone.classList.remove('drag-over');
+    const file = ev.dataTransfer?.files?.[0];
+    if (file) scanImageFile(file);
   });
 }
 
-function renderBottomNav(): HTMLElement {
+function getNavTabDefinitions(): {
+  id: ActiveTab;
+  icon: string;
+  labelDesktop: string;
+  labelMobile: string;
+  count?: number;
+  dot?: boolean;
+}[] {
   const zh = isZh();
-  const nav = document.createElement('nav');
-  nav.className = 'bottom-nav';
   const marketReady = hasMarketReadyClaim(state);
   const queuedCount = totalQueuedNodules(state);
-
-  const tabs: { id: ActiveTab; icon: string; label: string; count?: number; dot?: boolean }[] = [
-    { id: 'bench', icon: '⛏', label: zh ? '露头台' : 'Outcrop', count: queuedCount },
-    { id: 'market', icon: '⛺', label: state.level.lv < 2 ? (zh ? '补给🔒' : 'Supply🔒') : zh ? '补给站' : 'Supply', dot: marketReady },
-    { id: 'binder', icon: '▤', label: zh ? '标本库' : 'Catalog', count: state.collected.length },
-    { id: 'trophies', icon: '🏆', label: zh ? '荣誉厅' : 'Trophies' },
-    { id: 'seal', icon: '▣', label: state.level.lv < 3 ? (zh ? '印章🔒' : 'Seal🔒') : zh ? '印章码' : 'Seal' },
+  return [
+    {
+      id: 'bench',
+      icon: ICONS.hammer,
+      labelDesktop: zh ? '露头工作台' : 'Outcrop Bench',
+      labelMobile: zh ? '露头台' : 'Bench',
+      count: queuedCount,
+    },
+    {
+      id: 'market',
+      icon: ICONS.supply,
+      labelDesktop: state.level.lv < 2 ? (zh ? '野外补给站 🔒' : 'Field Supply 🔒') : zh ? '野外补给站' : 'Field Supply',
+      labelMobile: state.level.lv < 2 ? (zh ? '补给🔒' : 'Supply🔒') : zh ? '补给站' : 'Supply',
+      dot: marketReady,
+    },
+    {
+      id: 'binder',
+      icon: ICONS.grid,
+      labelDesktop: zh ? '博物馆标本目录' : 'Museum Catalog',
+      labelMobile: zh ? '标本库' : 'Catalog',
+      count: state.collected.length,
+    },
+    {
+      id: 'trophies',
+      icon: ICONS.trophy,
+      labelDesktop: zh ? '古生物荣誉殿堂' : 'Trophy Hall',
+      labelMobile: zh ? '荣誉厅' : 'Trophy',
+    },
+    {
+      id: 'seal',
+      icon: ICONS.seal,
+      labelDesktop: state.level.lv < 3 ? (zh ? '数字印章扫描 🔒' : 'Seal Scanner 🔒') : zh ? '数字印章扫描' : 'Seal Scanner',
+      labelMobile: state.level.lv < 3 ? (zh ? '印章🔒' : 'Seal🔒') : zh ? '印章码' : 'Seal',
+    },
   ];
+}
+
+function renderDesktopNav(): HTMLElement {
+  const nav = document.createElement('nav');
+  nav.className = 'workstation-nav';
+  nav.setAttribute('aria-label', isZh() ? '工作台分区导航' : 'Workstation sections');
+  const tabs = getNavTabDefinitions();
+
+  nav.innerHTML = `
+    <div class="workstation-tablist" role="tablist">
+      ${tabs
+        .map(
+          t => `
+        <button type="button" role="tab" aria-selected="${activeTab === t.id}" class="ws-tab-btn ${activeTab === t.id ? 'active' : ''}" data-nav="${t.id}">
+          ${t.icon}
+          <span>${escapeHtml(t.labelDesktop)}</span>
+          ${typeof t.count === 'number' ? `<span class="ws-tab-badge">${t.count.toLocaleString()}</span>` : ''}
+          ${t.dot ? `<span class="ws-tab-dot" title="${isZh() ? '免费补给已就绪' : 'Free supply ready'}"></span>` : ''}
+        </button>
+      `
+        )
+        .join('')}
+    </div>
+  `;
+
+  nav.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      switchTab(btn.dataset.nav as ActiveTab);
+    });
+  });
+
+  return nav;
+}
+
+function renderBottomNav(): HTMLElement {
+  const nav = document.createElement('nav');
+  nav.className = 'bottom-nav';
+  nav.setAttribute('aria-label', isZh() ? '底部导航' : 'Mobile navigation');
+  const tabs = getNavTabDefinitions();
 
   nav.innerHTML = `
     <div class="bottom-nav-inner">
@@ -2429,8 +2766,8 @@ function renderBottomNav(): HTMLElement {
           ${t.dot ? '<span class="nav-dot"></span>' : ''}
           <span class="nav-icon">${t.icon}</span>
           <span class="nav-label-wrap">
-            <span>${escapeHtml(t.label)}</span>
-            ${typeof t.count === 'number' ? `<span class="nav-count-pill">${t.count}</span>` : ''}
+            <span>${escapeHtml(t.labelMobile)}</span>
+            ${typeof t.count === 'number' ? `<span class="nav-count-pill">${t.count.toLocaleString()}</span>` : ''}
           </span>
         </button>
       `
@@ -2455,6 +2792,7 @@ function renderApp(skipLevelCheck = false): void {
   const shell = document.createElement('div');
   shell.className = 'app-shell';
   shell.appendChild(renderTopBar());
+  shell.appendChild(renderDesktopNav());
 
   const main = document.createElement('main');
   main.style.flex = '1';
@@ -2505,29 +2843,38 @@ window.addEventListener('keydown', ev => {
   }
 });
 
-// Live 1-second ticker for Market countdowns
+// Live 1-second ticker for Market & Bench Quick-Supply countdowns
 window.setInterval(() => {
-  if (activeTab === 'market' && state.level.lv >= 2) {
-    const rotated = refreshMarketIfNeeded(state);
-    if (rotated) {
-      saveGameState(state);
-      renderApp();
-      return;
-    }
+  if (state.level.lv >= 2) {
     const now = Date.now();
     const zh = isZh();
-    const rotEl = document.querySelector<HTMLElement>('[data-role="rot-timer"]');
-    if (rotEl) {
-      const nextMs = (state.market.slotEpoch + 1) * MARKET_REFRESH_MS - now;
-      rotEl.textContent = zh
-        ? `下次轮换：${formatDurationClock(nextMs)}`
-        : `Next rotation in ${formatDurationClock(nextMs)}`;
-    }
-    const talusBtn = document.querySelector<HTMLButtonElement>('[data-role="claim-talus"]');
-    if (talusBtn && talusBtn.disabled) {
-      const rem = FREE_TALUS_COOLDOWN_MS - (now - state.market.lastTalusClaimMs);
-      if (rem <= 0) renderApp();
-      else talusBtn.textContent = zh ? `冷却中 ${formatDurationClock(rem)}` : `Ready in ${formatDurationClock(rem)}`;
+    if (activeTab === 'bench' && !revealSession) {
+      const benchTimer = document.querySelector<HTMLElement>('[data-role="bench-talus-timer"]');
+      if (benchTimer) {
+        const rem = FREE_TALUS_COOLDOWN_MS - (now - state.market.lastTalusClaimMs);
+        if (rem <= 0) renderApp();
+        else benchTimer.textContent = zh ? `补给冷却 ${formatDurationClock(rem)}` : `Talus in ${formatDurationClock(rem)}`;
+      }
+    } else if (activeTab === 'market') {
+      const rotated = refreshMarketIfNeeded(state);
+      if (rotated) {
+        saveGameState(state);
+        renderApp();
+        return;
+      }
+      const rotEl = document.querySelector<HTMLElement>('[data-role="rot-timer"]');
+      if (rotEl) {
+        const nextMs = (state.market.slotEpoch + 1) * MARKET_REFRESH_MS - now;
+        rotEl.textContent = zh
+          ? `下次轮换：${formatDurationClock(nextMs)}`
+          : `Next rotation in ${formatDurationClock(nextMs)}`;
+      }
+      const talusBtn = document.querySelector<HTMLButtonElement>('[data-role="claim-talus"]');
+      if (talusBtn && talusBtn.disabled) {
+        const rem = FREE_TALUS_COOLDOWN_MS - (now - state.market.lastTalusClaimMs);
+        if (rem <= 0) renderApp();
+        else talusBtn.textContent = zh ? `冷却中 ${formatDurationClock(rem)}` : `Ready in ${formatDurationClock(rem)}`;
+      }
     }
   }
 }, 1000);

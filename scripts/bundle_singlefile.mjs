@@ -28,8 +28,9 @@ html = html.replace(/<link[^>]+rel="icon"[^>]+href="([^"]+)"[^>]*>/g, (full, hre
   return `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${b64}" />`;
 });
 
-// Inline CSS <link rel="stylesheet" ... href="./assets/..."> inside <head>
-html = html.replace(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/g, (_, href) => {
+// Inline local CSS <link rel="stylesheet" ... href="./assets/..."> inside <head> (keep external font links intact)
+html = html.replace(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"[^>]*>/g, (full, href) => {
+  if (/^https?:\/\//i.test(href)) return full;
   const cssPath = path.join(distDir, href.replace(/^\.\//, ''));
   const css = fs.readFileSync(cssPath, 'utf8');
   return `<style>\n${css}\n</style>`;

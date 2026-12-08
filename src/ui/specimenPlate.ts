@@ -13,6 +13,7 @@ import {
 } from '../i18n/paleoZh.ts';
 import { sfx } from '../visuals/audioSynth.ts';
 import { paintPixelSpecimen, renderShareCardPng } from '../visuals/pixelSpecimen.ts';
+import { ICONS } from './icons.ts';
 
 export interface PlateRenderOptions {
   card: SpecimenCard;
@@ -144,159 +145,225 @@ export function mountSpecimenPlate(
   const primaryTitle = card.commonName || card.binomial;
   const statusDagger = card.extinct ? '† ' : zh ? '🌿 现存 · ' : '🌿 Extant · ';
   const eraDisp = zh ? (ERA_ZH[card.era] ?? card.era) : card.era;
+  const ageSpanStr = zh ? formatMaSpanZh(card.fadMa, card.ladMa) : formatMaSpanEn(card.fadMa, card.ladMa);
 
   el.innerHTML = `
-    <div class="ics-ribbon" style="background:${escapeHtml(card.icsColor)}"></div>
-    <header class="plate-top-bar">
-      <div>
-        <h2 class="plate-common-heading">${escapeHtml(primaryTitle)}</h2>
-        <div class="authority-line">${card.extinct ? '† ' : '🌿 '}<em class="binomial-sub-em">${escapeHtml(card.binomial)}</em> · ${escapeHtml(card.authority)} · ${zh ? '编号' : 'Specimen'} <code>#${card.speciesId.toLocaleString()}</code> (G${card.grade})</div>
-        <div class="breadcrumb-line">${escapeHtml(card.breadcrumb)}</div>
-      </div>
-      <div class="rarity-score-box">
-        <span class="tier-badge tier-${card.tier}">${escapeHtml(card.tierKey)}</span>
-        <div class="score-readout">
-          <div class="score-num" style="color:${tierColors[card.tier]}">${card.score}</div>
-          <div class="score-sub">${escapeHtml(pctLabel)}</div>
+    <header class="plate-context-header">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
+        ${
+          opts.primaryAction && opts.primaryAction.label.startsWith('←')
+            ? `<button type="button" class="px-btn" data-role="top-pri-btn">${escapeHtml(opts.primaryAction.label)}</button>`
+            : ''
+        }
+        <div style="display:flex; flex-direction:column; min-width:0;">
+          <span class="tabular-nums" style="font-size:11px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:0.05em;">
+            ${zh ? '博物馆标本图版' : 'SPECIMEN PLATE'} · ID #${card.speciesId.toLocaleString()} · G${card.grade}
+          </span>
+          <span style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--ink-0); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${escapeHtml(primaryTitle)}
+          </span>
         </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="rarity-score-box">
+          <span class="tier-badge tier-${card.tier}">${escapeHtml(card.tierKey)}</span>
+          <div class="score-readout">
+            <div class="score-num" style="color:${tierColors[card.tier]}">${card.score}</div>
+            <div class="score-sub">${escapeHtml(pctLabel)}</div>
+          </div>
+        </div>
+        <button type="button" class="px-btn primary" data-role="top-share-btn">
+          ${ICONS.share}<span>${zh ? '分享 125 位印章' : 'Share 125-Bit Seal'}</span>
+        </button>
       </div>
     </header>
 
-    <section class="slab-stage">
-      <div class="slab-tilt-wrap" data-role="tilt">
-        <canvas class="pixel-canvas" data-role="specimen-canvas"></canvas>
-        <div class="slab-glare" data-role="glare"></div>
-      </div>
-      <div class="slab-badges-overlay">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <span class="pill-chip" style="border-left:4px solid ${escapeHtml(card.icsColor)}">${escapeHtml(card.period)} · ${escapeHtml(zh ? formatMaSpanZh(card.fadMa, card.ladMa) : formatMaSpanEn(card.fadMa, card.ladMa))}</span>
-          <span class="pill-chip">${escapeHtml(card.gradeLabel)}</span>
-          ${opts.isNew ? `<span class="pill-chip pill-new">${zh ? '新收录图版' : 'NEW CATALOG ENTRY'}</span>` : ''}
-          ${card.isCurated ? `<span class="pill-chip pill-holotype">${zh ? 'PBDB 经典正模种' : 'PBDB ICONIC TAXON'}</span>` : ''}
-          ${card.isEponymous ? `<span class="pill-chip pill-holotype">${zh ? '模式献名新种' : 'TYPE DEDICATION'}</span>` : ''}
-          ${opts.isGifted ? `<span class="pill-chip">${zh ? '同行印章赠礼' : 'ACADEMIC SEAL GIFT'}</span>` : ''}
-        </div>
-        <span class="pill-chip">${statusDagger}${escapeHtml(card.extinctionFate.replace(/^†\s*/, ''))}</span>
-      </div>
-    </section>
+    <div class="plate-workstation-grid">
+      <section class="plate-left-card">
+        <div class="ics-ribbon" style="background:${escapeHtml(card.icsColor)}"></div>
+        <div class="plate-left-inner">
+          <div class="slab-badges-overlay">
+            <span class="pill-chip" style="border-left:4px solid ${escapeHtml(card.icsColor)}">${escapeHtml(card.period)} · ${escapeHtml(ageSpanStr)}</span>
+            <span class="pill-chip">${escapeHtml(card.gradeLabel)}</span>
+          </div>
 
-    <section class="plate-body-grid">
-      <dl class="meta-dl">
-        <dt>${zh ? '年代地层' : 'Chronology'}</dt>
-        <dd>${escapeHtml(eraDisp)} · ${escapeHtml(card.stage)}（${escapeHtml(zh ? `延续 ${formatMyrZh(card.durationMyr)}` : `${card.durationMyr} Myr span`)}）</dd>
-        <dt>${zh ? '古沉积环境' : 'Paleolocality'}</dt>
-        <dd>${escapeHtml(card.paleoLocality)}</dd>
-        <dt>${zh ? '现代出露地' : 'Modern Outcrop'}</dt>
-        <dd><strong>${escapeHtml(card.modernOutcrop)}</strong>（${escapeHtml(card.regionName)}）</dd>
-        <dt>${zh ? '围岩基质' : 'Host Matrix'}</dt>
-        <dd>${escapeHtml(card.lithology)}</dd>
-        <dt>${zh ? '骨骼矿物相' : 'Skeletal Phase'}</dt>
-        <dd>${escapeHtml(card.mineralogy)}</dd>
-        <dt>${zh ? '保存材料' : 'Material'}</dt>
-        <dd>${escapeHtml(card.specimenElement)}</dd>
-        <dt>${zh ? '成体体型' : 'Adult Size'}</dt>
-        <dd>${escapeHtml(card.physicalSize)}</dd>
-        <dt>${zh ? '生态空间' : 'Ecospace'}</dt>
-        <dd>${escapeHtml(card.ecospace.join(' · '))}</dd>
-        <dt>${zh ? '古丰度格局' : 'Abundance'}</dt>
-        <dd>${escapeHtml(card.abundanceLabel)}</dd>
-      </dl>
+          <div class="slab-mat-box">
+            <div class="slab-tilt-wrap" data-role="tilt">
+              <canvas class="pixel-canvas" data-role="specimen-canvas"></canvas>
+              <div class="slab-glare" data-role="glare"></div>
+            </div>
+          </div>
 
-      <div class="radar-panel">
-        <div class="radar-head">
-          <span class="radar-hint">${zh ? '点击任意维度展开评分详解' : 'Click any axis to expand'}</span>
-          <button type="button" class="radar-expand-btn" data-role="toggle-all-axes">${
-            zh ? '展开全部' : 'Expand All'
-          }</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:space-between;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${opts.isNew ? `<span class="pill-chip pill-new">${zh ? '新收录图版' : 'NEW TAXON DISCOVERED'}</span>` : ''}
+              ${card.isCurated ? `<span class="pill-chip pill-holotype">${zh ? 'PBDB 经典正模种' : 'PBDB ICONIC TAXON'}</span>` : ''}
+              ${card.isEponymous ? `<span class="pill-chip pill-holotype">${zh ? '模式献名新种' : 'TYPE DEDICATION'}</span>` : ''}
+              ${opts.isGifted ? `<span class="pill-chip">${zh ? '同行印章赠礼' : 'ACADEMIC SEAL GIFT'}</span>` : ''}
+            </div>
+            <span class="pill-chip">${statusDagger}${escapeHtml(card.extinctionFate.replace(/^†\s*/, ''))}</span>
+          </div>
+
+          <div class="taphonomy-tiles-grid">
+            <div class="taphonomy-tile">
+              <span class="taphonomy-tile-kicker">${zh ? '围岩基质' : 'Host Matrix'}</span>
+              <span class="taphonomy-tile-val">${escapeHtml(card.lithology)}</span>
+            </div>
+            <div class="taphonomy-tile">
+              <span class="taphonomy-tile-kicker">${zh ? '骨骼矿物相' : 'Skeletal Phase'}</span>
+              <span class="taphonomy-tile-val">${escapeHtml(card.mineralogy)}</span>
+            </div>
+            <div class="taphonomy-tile">
+              <span class="taphonomy-tile-kicker">${zh ? '保存材料' : 'Material'}</span>
+              <span class="taphonomy-tile-val">${escapeHtml(card.specimenElement)}</span>
+            </div>
+          </div>
+
+          <div class="plate-left-actions">
+            <button type="button" class="px-btn" style="flex:1;" data-role="share-btn">
+              ${ICONS.download}<span>${zh ? '导出 600×840 图版 PNG' : 'Export 600×840 PNG'}</span>
+            </button>
+            <button type="button" class="px-btn" data-role="fav-btn">
+              ${opts.isFavorite ? (zh ? '★ 已星标' : '★ Starred') : zh ? '☆ 星标' : '☆ Star'}
+            </button>
+          </div>
         </div>
-        ${buildRadarSvg(card, lang)}
-        <div class="axes-bars">
-          ${card.axes
-            .map((ax, idx) => {
-              const axTierKey = RARITY_META[ax.tier]?.key ?? 'N';
-              const explain = AXIS_EXPLANATIONS[ax.key]
-                ? zh
-                  ? AXIS_EXPLANATIONS[ax.key].zh
-                  : AXIS_EXPLANATIONS[ax.key].en
-                : '';
-              return `
-                <div class="axis-item" data-axis-item="${idx}">
-                  <button type="button" class="axis-row" data-axis-toggle="${idx}" aria-expanded="false">
-                    <span><span class="axis-chevron" data-axis-chev="${idx}">▸</span>${escapeHtml(ax.name)}</span>
-                    <strong style="color:${tierColors[ax.tier]}; text-align:right;">${ax.score}</strong>
-                    <div class="axis-bar-track">
-                      <div class="axis-bar-fill" style="width:${Math.min(100, Math.round((ax.score / 160) * 100))}%; background:${tierColors[ax.tier]}"></div>
+      </section>
+
+      <section class="plate-right-col">
+        <article class="plate-detail-card">
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <div class="breadcrumb-line">${escapeHtml(card.breadcrumb)}</div>
+            <h1 class="plate-common-heading">${escapeHtml(primaryTitle)}</h1>
+            <div class="authority-line">${card.extinct ? '† ' : '🌿 '}<em class="binomial-sub-em">${escapeHtml(card.binomial)}</em> · ${escapeHtml(card.authority)}</div>
+          </div>
+
+          <div class="plate-vignette">
+            “${escapeHtml(card.vignette)}”
+          </div>
+
+          <div class="provenance-grid">
+            <div class="prov-item">
+              <span class="prov-label">${zh ? '年代地层与延续' : 'Chronology & Span'}</span>
+              <span class="prov-val">${escapeHtml(eraDisp)} · ${escapeHtml(card.stage)}（${escapeHtml(zh ? `延续 ${formatMyrZh(card.durationMyr)}` : `${card.durationMyr} Myr span`)}）</span>
+            </div>
+            <div class="prov-item">
+              <span class="prov-label">${zh ? '现代出露地' : 'Modern Outcrop'}</span>
+              <span class="prov-val"><strong>${escapeHtml(card.modernOutcrop)}</strong>（${escapeHtml(card.regionName)}）</span>
+            </div>
+            <div class="prov-item">
+              <span class="prov-label">${zh ? '古沉积环境' : 'Paleolocality'}</span>
+              <span class="prov-val">${escapeHtml(card.paleoLocality)}</span>
+            </div>
+            <div class="prov-item">
+              <span class="prov-label">${zh ? '成体体型与古丰度' : 'Adult Size & Abundance'}</span>
+              <span class="prov-val">${escapeHtml(card.physicalSize)} · ${escapeHtml(card.abundanceLabel)}</span>
+            </div>
+            <div class="prov-item" style="grid-column: 1 / -1;">
+              <span class="prov-label">${zh ? '生态空间（栖层 · 运动 · 食性）' : 'Ecospace (Tiering · Motility · Diet)'}</span>
+              <span class="prov-val">${escapeHtml(card.ecospace.join(' · '))}</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="plate-detail-card">
+          <div class="radar-head">
+            <div>
+              <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--ink-0);">
+                ${zh ? '校准六维古生物属性档案' : 'Calibrated Paleobiological Profile'}
+              </div>
+              <div class="radar-hint">${zh ? '点击任意维度或雷达标签展开排位详解' : 'Click any axis or radar spoke to expand 5B rank details'}</div>
+            </div>
+            <button type="button" class="radar-expand-btn" data-role="toggle-all-axes">${
+              zh ? '展开全部' : 'Expand All'
+            }</button>
+          </div>
+
+          <div class="radar-split-body">
+            ${buildRadarSvg(card, lang)}
+            <div class="axes-bars">
+              ${card.axes
+                .map((ax, idx) => {
+                  const axTierKey = RARITY_META[ax.tier]?.key ?? 'N';
+                  const explain = AXIS_EXPLANATIONS[ax.key]
+                    ? zh
+                      ? AXIS_EXPLANATIONS[ax.key].zh
+                      : AXIS_EXPLANATIONS[ax.key].en
+                    : '';
+                  return `
+                    <div class="axis-item" data-axis-item="${idx}">
+                      <button type="button" class="axis-row" data-axis-toggle="${idx}" aria-expanded="false">
+                        <span><span class="axis-chevron" data-axis-chev="${idx}">▸</span>${escapeHtml(ax.name)}</span>
+                        <strong style="color:${tierColors[ax.tier]}; text-align:right;">${ax.score}</strong>
+                        <div class="axis-bar-track">
+                          <div class="axis-bar-fill" style="width:${Math.min(100, Math.round((ax.score / 160) * 100))}%; background:${tierColors[ax.tier]}"></div>
+                        </div>
+                      </button>
+                      <div class="axis-detail-drawer">
+                        <div style="margin-bottom:4px;">
+                          <span class="tier-${ax.tier}" style="font-weight:900; padding:1px 5px; border:1px solid currentColor; font-size:11.5px;">${axTierKey}</span>
+                          <strong style="color:var(--ink-0); margin-left:5px;">${escapeHtml(ax.detail)}</strong>
+                          <span style="color:var(--brass); margin-left:6px;">(${formatOddsRank(ax.rank, lang)})</span>
+                        </div>
+                        <div>${escapeHtml(explain)}</div>
+                      </div>
                     </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="radar-formula-note" data-role="formula-note">
+            ${
+              zh
+                ? `综合评分（<strong>${card.score}</strong>）由全部六维稀有排位与高阶演化词条共同折算（100=R · 120=SR · 140=SSR · 160+=UR）。`
+                : `Total Score (<strong>${card.score}</strong>) combines all 6 axis ranks plus rare adaptation traits (100=R · 120=SR · 140=SSR · 160+=UR).`
+            }
+          </div>
+        </article>
+
+        <article class="plate-detail-card">
+          <div style="font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:0.05em;">
+            ${
+              zh
+                ? `演化适应性状与埋藏印记${card.tags.length ? '（点击词条查看释义）' : ''}`
+                : `Evolutionary Adaptations & Taphonomy ${card.tags.length ? '(Tap chip for details)' : ''}`
+            }
+          </div>
+          <div class="tags-wrap" data-role="tags">
+            ${
+              card.tags.length === 0
+                ? `<span style="font-size:13.5px; color:var(--ink-2);">${
+                    zh ? '基础泛化体制构型（未检出罕见衍生特化性状）' : 'Unmodified Generalized Bauplan (No rare derived specializations)'
+                  }</span>`
+                : card.tags
+                    .map(
+                      (tg, idx) => `
+                  <button type="button" class="adapt-tag tier-${tg.tier}" data-tag-idx="${idx}">
+                    <span>[${escapeHtml(tg.tierKey)}] ${escapeHtml(tg.name)}</span>
                   </button>
-                  <div class="axis-detail-drawer">
-                    <div style="margin-bottom:4px;">
-                      <span class="tier-${ax.tier}" style="font-weight:900; padding:1px 5px; border:1px solid currentColor; font-size:11.5px;">${axTierKey}</span>
-                      <strong style="color:var(--ink-0); margin-left:5px;">${escapeHtml(ax.detail)}</strong>
-                      <span style="color:var(--brass); margin-left:6px;">(${formatOddsRank(ax.rank, lang)})</span>
-                    </div>
-                    <div>${escapeHtml(explain)}</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-        <div class="radar-formula-note" data-role="formula-note">
-          ${
-            zh
-              ? `综合评分（<strong>${card.score}</strong>）由全部六维稀有排位与高阶演化词条共同折算（100=R · 120=SR · 140=SSR · 160+=UR）。`
-              : `Total Score (<strong>${card.score}</strong>) combines all 6 axis ranks plus rare adaptation traits (100=R · 120=SR · 140=SSR · 160+=UR).`
-          }
-        </div>
-      </div>
-    </section>
+                `
+                    )
+                    .join('')
+            }
+          </div>
+          <div class="tag-tooltip-box" data-role="tag-desc" style="display:none;"></div>
+        </article>
+      </section>
+    </div>
 
-    <section class="plate-tags-section">
-      <div style="font-size:12.5px; font-weight:800; color:var(--ink-2); text-transform:uppercase; letter-spacing:0.05em;">
-        ${
-          zh
-            ? `演化适应性状与埋藏印记${card.tags.length ? '（点击词条查看释义）' : ''}`
-            : `Evolutionary Adaptations & Taphonomy ${card.tags.length ? '(Tap chip for details)' : ''}`
-        }
-      </div>
-      <div class="tags-wrap" data-role="tags">
-        ${
-          card.tags.length === 0
-            ? `<span style="font-size:13.5px; color:var(--ink-2);">${
-                zh ? '基础泛化体制构型（未检出罕见衍生特化性状）' : 'Unmodified Generalized Bauplan (No rare derived specializations)'
-              }</span>`
-            : card.tags
-                .map(
-                  (tg, idx) => `
-              <button type="button" class="adapt-tag tier-${tg.tier}" data-tag-idx="${idx}">
-                <span>[${escapeHtml(tg.tierKey)}] ${escapeHtml(tg.name)}</span>
-              </button>
-            `
-                )
-                .join('')
-        }
-      </div>
-      <div class="tag-tooltip-box" data-role="tag-desc" style="display:none;"></div>
-    </section>
-
-    <section class="plate-vignette">
-      “${escapeHtml(card.vignette)}”
-    </section>
-
-    <footer class="plate-footer">
-      <div class="plate-footer-group">
-        <button type="button" class="px-btn" data-role="fav-btn">
-          ${opts.isFavorite ? (zh ? '★ 已星标典藏' : '★ Favorited') : zh ? '☆ 设为星标' : '☆ Favorite'}
-        </button>
-        <button type="button" class="px-btn" data-role="share-btn">
-          ${zh ? '▣ 数字印章 / 图版' : '▣ Seal / PNG'}
-        </button>
-      </div>
-      <div class="plate-footer-group nav-actions">
-        ${opts.secondaryAction ? `<button type="button" class="px-btn" data-role="sec-btn">${escapeHtml(opts.secondaryAction.label)}</button>` : ''}
-        ${opts.primaryAction ? `<button type="button" class="px-btn primary" data-role="pri-btn">${escapeHtml(opts.primaryAction.label)}</button>` : ''}
-      </div>
-    </footer>
+    ${
+      opts.primaryAction || opts.secondaryAction
+        ? `<footer class="plate-footer">
+            <div class="plate-footer-group nav-actions">
+              ${opts.secondaryAction ? `<button type="button" class="px-btn" data-role="sec-btn">${escapeHtml(opts.secondaryAction.label)}</button>` : ''}
+              ${opts.primaryAction ? `<button type="button" class="px-btn primary" data-role="pri-btn">${escapeHtml(opts.primaryAction.label)}</button>` : ''}
+            </div>
+          </footer>`
+        : ''
+    }
   `;
 
   container.innerHTML = '';
@@ -390,10 +457,15 @@ export function mountSpecimenPlate(
   favBtn.addEventListener('click', () => {
     sfx.nav();
     const nowFav = opts.onToggleFavorite();
-    favBtn.textContent = nowFav ? (zh ? '★ 已星标典藏' : '★ Favorited') : zh ? '☆ 设为星标' : '☆ Favorite';
+    favBtn.textContent = nowFav ? (zh ? '★ 已星标' : '★ Starred') : zh ? '☆ 星标' : '☆ Star';
   });
 
   el.querySelector<HTMLButtonElement>('[data-role="share-btn"]')!.addEventListener('click', () => {
+    sfx.nav();
+    opts.onOpenShareModal(rawCard);
+  });
+
+  el.querySelector<HTMLButtonElement>('[data-role="top-share-btn"]')?.addEventListener('click', () => {
     sfx.nav();
     opts.onOpenShareModal(rawCard);
   });
@@ -406,6 +478,10 @@ export function mountSpecimenPlate(
   }
   if (opts.primaryAction) {
     el.querySelector<HTMLButtonElement>('[data-role="pri-btn"]')?.addEventListener('click', () => {
+      sfx.nav();
+      opts.primaryAction!.onClick();
+    });
+    el.querySelector<HTMLButtonElement>('[data-role="top-pri-btn"]')?.addEventListener('click', () => {
       sfx.nav();
       opts.primaryAction!.onClick();
     });
