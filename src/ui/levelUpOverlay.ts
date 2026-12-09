@@ -54,6 +54,8 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
   const milestoneLv = Math.floor(toLv / 10) * 10;
   const crossedSupply = fromLv < 2 && toLv >= 2;
   const crossedSeal = fromLv < 3 && toLv >= 3;
+  const crossedQuickOne = fromLv < 100 && toLv >= 100;
+  const crossedOpenAll = fromLv < 200 && toLv >= 200;
 
   // Pulse top bar immediately
   const topBar = document.querySelector('.top-bar');
@@ -117,6 +119,30 @@ export function showLevelUpCelebration(opts: LevelUpCelebrationOpts): void {
         <div style="min-width:0;">
           <div class="lv-reward-title lv-title-sky">${zh ? '解锁新设施：【标本印章交换】' : 'Unlocked: Specimen Seal Scanner!'}</div>
           <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '扫描分享图版像素矩阵或输入 25 位口令收录标本' : 'Scan shared 12×12 PNG seals or redeem 25-char codes'}</div>
+        </div>
+      </div>
+    `);
+  }
+
+  if (crossedQuickOne) {
+    rewardsHtml.push(`
+      <div class="lv-reward-row highlight lv-row-milestone" style="animation-delay:0.33s;">
+        <span style="font-size:18px;">⚡</span>
+        <div style="min-width:0;">
+          <div class="lv-reward-title lv-title-gold">${zh ? 'Lv.100 重大解锁：【一键单包秒开】' : 'Lv.100 Unlocked: Instant 1-Pack Open!'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '露头工作台现已开放【一键开 1 包】按钮与空格键秒开！' : '1-click Single-Package Open & Spacebar instant cleave unlocked on Bench!'}</div>
+        </div>
+      </div>
+    `);
+  }
+
+  if (crossedOpenAll) {
+    rewardsHtml.push(`
+      <div class="lv-reward-row highlight lv-row-milestone" style="animation-delay:0.35s;">
+        <span style="font-size:18px;">⚡</span>
+        <div style="min-width:0;">
+          <div class="lv-reward-title lv-title-rose">${zh ? 'Lv.200 终极解锁：【全托盘一键全开】' : 'Lv.200 Unlocked: Open All Queued Packages!'}</div>
+          <div style="font-size:12.5px; color:var(--ink-2);">${zh ? '现可一键批量连劈同类岩包或一次性全开整个待劈托盘！' : 'Batch-open selected packs or cleave your entire Outcrop Tray at once!'}</div>
         </div>
       </div>
     `);

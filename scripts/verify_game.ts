@@ -6,6 +6,14 @@ import { CURATED_TAXA } from '../src/data/curatedTaxa.ts';
 import { INTERVALS, TOTAL_SPECIES } from '../src/data/epochs.ts';
 import { FORMATIONS } from '../src/data/formations.ts';
 import { BANNED_REAL_GENERA, MORPHOGROUPS } from '../src/data/morphogroups.ts';
+import {
+  createBedrockProfile,
+  evaluateBedrockHit,
+  getBedrockVariationMeta,
+  getFieldToolMeta,
+  type BedrockVariationKind,
+  type FieldToolId,
+} from '../src/engine/bedrockCracking.ts';
 import { speciesIdInGiftBlock } from '../src/engine/bigintRNG.ts';
 import { computeRawSpecimen, loadSpecimenByKey, resolveSpecimen } from '../src/engine/generator.ts';
 import { bitsToSeal, decodeSpecimenSeal, encodeSpecimenSeal, sealToBits } from '../src/engine/giftCodec.ts';
@@ -22,7 +30,10 @@ import {
 } from '../src/i18n/paleoZh.ts';
 import { PACK_ZH, TROPHY_ZH } from '../src/i18n/uiZh.ts';
 import {
+  addPackToQueue,
   cellsNeededForLevel,
+  claimGiftedSpecimen,
+  crackLevelGeode,
   createInitialState,
   decodeSaveString,
   encodeSaveCode,
@@ -30,6 +41,8 @@ import {
   MARKET_REFRESH_MS,
   rebuildRuntimeSets,
   registerExcavatedCards,
+  UNLOCK_ALL_PACK_OPEN_LV,
+  UNLOCK_ONE_PACK_OPEN_LV,
 } from '../src/state/store.ts';
 import {
   classifyHostMatrix,
@@ -41,7 +54,7 @@ import {
   SKELETAL_PHASE_CATEGORIES,
 } from '../src/data/taphonomyCategories.ts';
 import { CURATED_TAXONOMY, SUBCLADES } from '../src/data/taxonomy.ts';
-import { TROPHY_TRACKS } from '../src/state/trophies.ts';
+import { evaluateAndAwardTrophies, TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { findPhylogenyLeafId } from '../src/ui/catalogPhylogeny.ts';
 import {
   ALL_CATALOG_SORT_KEYS,
@@ -715,6 +728,95 @@ assert(byDistinct[0].axes[5].rank <= byDistinct[byDistinct.length - 1].axes[5].r
 
 console.log(
   `  ✓ Verified all ${ALL_CATALOG_SORT_KEYS.length} Catalog Plate Grid sort modes, direction flips, and bilingual metric badges.`
+);
+
+// 17. Open-Only EXP Invariant, Lv.100/Lv.200 Package-Open Gates & 6-Mode Bedrock Cracking Audit
+console.log('[17/17] Auditing Open-Only EXP invariant, Lv.100/200 gates & 6 bedrock cracking variations...');
+assert.equal(UNLOCK_ONE_PACK_OPEN_LV, 100, 'Expected One-Package Open unlock at Lv.100');
+assert.equal(UNLOCK_ALL_PACK_OPEN_LV, 200, 'Expected All-Package Open unlock at Lv.200');
+
+const claimOnlyState = createInitialState();
+claimOnlyState.level.lv = 5;
+claimOnlyState.level.charge = 3;
+claimOnlyState.geodes = 6;
+rebuildRuntimeSets(claimOnlyState);
+
+// Simulate claiming 60 market/supply packages (crosses field_camp trophy thresholds 3, 15, 50!)
+for (let i = 0; i < 60; i++) {
+  claimOnlyState.stats.marketClaims += 1;
+  addPackToQueue(claimOnlyState, 'talus:1', 1);
+}
+// Simulate cracking 6 Geode Chests into unopened packages (crosses geode_cracker trophy thresholds 1, 5!)
+while (claimOnlyState.geodes > 0) {
+  crackLevelGeode(claimOnlyState);
+}
+// Simulate unlocking trophies & redeeming a UR seal gift
+const trophyAuditRes = evaluateAndAwardTrophies(claimOnlyState);
+assert(trophyAuditRes.unlockedCups.length >= 4, 'Expected supply & geode trophies to unlock');
+assert.equal(trophyAuditRes.levelsGained, 0, 'Trophies must grant 0 levels/EXP');
+const giftRes = claimGiftedSpecimen(claimOnlyState, humanTaxon.speciesId, 4);
+assert.equal(giftRes.status, 'claimed');
+assert.equal(giftRes.levelsGained, 0, 'Claiming a gifted seal must grant 0 levels/EXP');
+
+// Assert EXP and Level stayed 100% unchanged across all claiming actions!
+assert.equal(claimOnlyState.level.lv, 5, 'Level must NOT increase from claiming packages, geodes, trophies, or seals');
+assert.equal(claimOnlyState.level.charge, 3, 'EXP charge must NOT increase from claiming packages, geodes, trophies, or seals');
+
+// Now open 1 package containing an SR card (+4 EXP cells -> 3 + 4 = 7 charge)
+const srSampleCard = CURATED_TAXA.map(t => resolveSpecimen(t.speciesId)).find(c => c.tier === 2)!;
+registerExcavatedCards(claimOnlyState, [srSampleCard], PACK_KINDS.talus);
+assert.equal(claimOnlyState.level.charge, 7, 'Opening a package with a new SR specimen must add +4 EXP charge');
+
+// Audit all 6 bedrock variations & 3 field tools
+const seenVariations = new Set<BedrockVariationKind>();
+const allStyles = ['limestone', 'blackShale', 'siderite', 'sandstone', 'amber', 'chert', 'chalk', 'coal', 'asphalt', 'geode'] as const;
+for (const st of allStyles) {
+  for (let s = 1; s <= 40; s++) {
+    const prof = createBedrockProfile(s * 97 + 13, st, s % 5 === 0 ? 'gold' : 'normal');
+    seenVariations.add(prof.variation);
+    const metaZh = getBedrockVariationMeta(prof.variation, 'zh');
+    const metaEn = getBedrockVariationMeta(prof.variation, 'en');
+    assert(metaZh.badge.length >= 2 && metaEn.badge.length >= 2);
+  }
+}
+assert.equal(seenVariations.size, 6, `Expected all 6 bedrock cracking variations, got ${[...seenVariations].join(', ')}`);
+
+for (const tool of ['hammer', 'chisel', 'brush'] as FieldToolId[]) {
+  const tmZh = getFieldToolMeta(tool, 'zh');
+  const tmEn = getFieldToolMeta(tool, 'en');
+  assert(/[\u4e00-\u9fff]/.test(tmZh.name) && tmEn.name.length >= 4);
+}
+
+// Spot-check critical mechanics on vein nodes, conchoidal bullseye & concretion rind spalling
+const veinProf = createBedrockProfile(101, 'limestone');
+veinProf.variation = 'mineral_veins';
+veinProf.nodes = [{ xNorm: 0.4, yNorm: 0.4, popped: false }, { xNorm: 0.65, yNorm: 0.6, popped: false }];
+const veinHit1 = evaluateBedrockHit(veinProf, {
+  tool: 'chisel', action: 'tap', normX: 0.41, normY: 0.39, pulsePhase: 0.5, currentProgress: 0, comboStreak: 1,
+});
+assert(veinHit1.crit && veinProf.nodes[0].popped && veinHit1.delta >= 0.55, 'Expected Chisel crit on mineral vein node');
+const veinHit2 = evaluateBedrockHit(veinProf, {
+  tool: 'chisel', action: 'tap', normX: 0.65, normY: 0.6, pulsePhase: 0.5, currentProgress: veinHit1.delta, comboStreak: 1,
+});
+assert.equal(veinHit2.delta, 1.0, 'Popping all mineral vein nodes should shatter the nodule immediately');
+
+const flintProf = createBedrockProfile(202, 'chert');
+flintProf.variation = 'conchoidal_flint';
+flintProf.nodes = [{ xNorm: 0.5, yNorm: 0.45, popped: false }];
+const flintPerfect = evaluateBedrockHit(flintProf, {
+  tool: 'hammer', action: 'tap', normX: 0.5, normY: 0.45, pulsePhase: 0.85, currentProgress: 0, comboStreak: 0,
+});
+assert(flintPerfect.crit && flintPerfect.delta === 1.0, 'Perfect timing conchoidal strike should 1-hit shatter');
+
+const rindProf = createBedrockProfile(303, 'siderite');
+rindProf.variation = 'concretion_rind';
+rindProf.rindBroken = false;
+const rindHit = evaluateBedrockHit(rindProf, {
+  tool: 'hammer', action: 'tap', normX: 0.5, normY: 0.5, pulsePhase: 0.5, currentProgress: 0, comboStreak: 0,
+});
+assert(rindHit.crit && rindProf.rindBroken, 'Heavy Hammer strike should spall concretion cortex rind');
+console.log(
+  '  ✓ Verified 0 EXP on package/geode/trophy/seal claims, Lv.100 Open-1 & Lv.200 Open-All gates, and all 6 bedrock variations × 3 field tools.'
 );
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

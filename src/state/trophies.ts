@@ -1,6 +1,5 @@
 import type { RarityTier, SpecimenCard } from '../data/types.ts';
-import { LEVEL_CHARGE } from '../engine/packs.ts';
-import { addExpCharge, getAllCollectedSpecimens, type GameState } from './store.ts';
+import { getAllCollectedSpecimens, type GameState } from './store.ts';
 
 export interface TrophyTierDef {
   goal: number;
@@ -466,14 +465,13 @@ export function evaluateAndAwardTrophies(state: GameState): {
     if (earnedForTrack > prevClaimed) {
       for (let idx = prevClaimed; idx < earnedForTrack; idx++) {
         const cup = track.tiers[idx];
-        const expCells = LEVEL_CHARGE[cup.grade];
-        levelsGained += addExpCharge(state, expCells, cup.grade);
+        // Trophies award prestige Mineral Cups only; EXP increases strictly when opening packages!
         unlockedCups.push({
           trackId: track.id,
           trackName: track.name,
           tierIdx: idx + 1,
           grade: cup.grade,
-          expCells,
+          expCells: 0,
         });
       }
       state.claimedTrophies[track.id] = earnedForTrack;

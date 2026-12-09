@@ -9,6 +9,14 @@ import {
   SKELETAL_PHASE_CATEGORIES,
 } from './data/taphonomyCategories.ts';
 import type { RarityTier, SpecimenCard } from './data/types.ts';
+import {
+  createBedrockProfile,
+  evaluateBedrockHit,
+  getBedrockVariationMeta,
+  getFieldToolMeta,
+  type BedrockProfile,
+  type FieldToolId,
+} from './engine/bedrockCracking.ts';
 import { decodeSpecimenSeal, encodeSpecimenSeal, readSealFromImage } from './engine/giftCodec.ts';
 import { drawFromPackKind, getLevelWeights, LEVEL_CELLS, parsePackKey } from './engine/packs.ts';
 import { formatMaEn, formatMaZh, localizeSpecimen, RARITY_META_ZH } from './i18n/paleoZh.ts';
@@ -39,6 +47,8 @@ import {
   todayStamp,
   toggleFavoriteSpecimen,
   totalQueuedNodules,
+  UNLOCK_ALL_PACK_OPEN_LV,
+  UNLOCK_ONE_PACK_OPEN_LV,
   type GameState,
 } from './state/store.ts';
 import { buildTrophyContext, CUP_GRADE_NAMES, evaluateAndAwardTrophies, TROPHY_TRACKS } from './state/trophies.ts';
@@ -86,6 +96,15 @@ interface RockChip {
   life: number;
 }
 
+interface FloatingCallout {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+}
+
 const state: GameState = loadGameState();
 sfx.muted = state.muted;
 document.documentElement.dataset.theme = state.theme;
@@ -105,12 +124,18 @@ let binderInspectCard: SpecimenCard | null = null;
 let unmountPlateCleanup: (() => void) | null = null;
 let lastCelebratedLv = state.level.lv;
 
-// Bench fracture state
+// Bench fracture, tool & variation state
 let noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
 let crackProgress = 0;
 let previewGlowTier: RarityTier = 0;
 let isCleaving = false;
 let benchTick = 0;
+let activeTool: FieldToolId = 'hammer';
+let activeBedrockProfile: BedrockProfile | null = null;
+let cleaveComboStreak = 0;
+let lastManualCleaveMs = 0;
+let cleanupBenchHudAnim: (() => void) | null = null;
+let benchSpaceStrikeHandler: (() => void) | null = null;
 
 // Binder filter, grid-density & view-mode state
 type BinderViewMode = 'grid' | 'categories' | 'phylogeny' | 'bedrock';
@@ -213,8 +238,8 @@ function checkTrophiesAndNotify(): void {
     const cupName = zh ? CUP_GRADE_NAMES_ZH[cup.grade] : CUP_GRADE_NAMES[cup.grade];
     showToast(
       zh
-        ? `🏆 解锁【${trName}】第 ${cup.tierIdx} 阶（${cupName} · +${cup.expCells} 格岩芯充能）`
-        : `🏆 ${trName} Tier ${cup.tierIdx} (${cupName} · +${cup.expCells} Core EXP)`
+        ? `🏆 摘得【${trName}】第 ${cup.tierIdx} 阶矿物奖杯（${cupName}）！`
+        : `🏆 Unlocked ${trName} Tier ${cup.tierIdx} (${cupName})!`
     );
   }
 }
@@ -272,6 +297,11 @@ function cleanupPlateTimer(): void {
     unmountPlateCleanup();
     unmountPlateCleanup = null;
   }
+  if (cleanupBenchHudAnim) {
+    cleanupBenchHudAnim();
+    cleanupBenchHudAnim = null;
+  }
+  benchSpaceStrikeHandler = null;
 }
 
 function switchTab(tab: ActiveTab): void {
@@ -329,6 +359,7 @@ function promptEponymDedication(defaultName = 'Shen'): Promise<string | null> {
 
 async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> {
   if (isCleaving) return;
+  if (batchQty > 1 && state.level.lv < UNLOCK_ALL_PACK_OPEN_LV) return;
   const avail = state.packs[packKey] ?? 0;
   const qty = Math.min(avail, Math.max(1, batchQty));
   if (qty <= 0) return;
@@ -393,6 +424,7 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
   }
 
   noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
+  activeBedrockProfile = null;
   crackProgress = 0;
   previewGlowTier = 0;
   isCleaving = false;
@@ -421,6 +453,7 @@ const MAX_TRAY_BATCH_CARDS = 80;
 
 async function executeFullTrayBatchSplit(): Promise<void> {
   if (isCleaving) return;
+  if (state.level.lv < UNLOCK_ALL_PACK_OPEN_LV) return;
   const entries = Object.entries(state.packs).filter(([, q]) => q > 0);
   if (entries.length === 0) return;
 
@@ -506,6 +539,7 @@ async function executeFullTrayBatchSplit(): Promise<void> {
 
   isCleaving = false;
   noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
+  activeBedrockProfile = null;
   crackProgress = 0;
   previewGlowTier = 0;
 
@@ -748,20 +782,20 @@ function openScienceAndOddsModal(): void {
       </div>
 
       <div style="background:var(--bg-2); border:2px solid var(--line); padding:12px; margin-bottom:12px; font-size:13.5px; color:var(--ink-1); display:grid; gap:8px;">
-        <div>⛏ <strong>${zh ? '敲石寻宝' : 'Cleave Nodules'}：</strong>${
+        <div>⛏ <strong>${zh ? '地质破岩工具组' : 'Geological Bedrock Cracking'}：</strong>${
           zh
-            ? '点击、滑动或连劈不同岩性的沉积岩结核，发掘跨越四十亿年的远古生物标本。'
-            : 'Tap, swipe, or batch-cleave rock nodules across 4 billion years of Earth strata.'
+            ? '切换【重锤 (1) · 扁凿 (2) · 刻刷 (3)】应对 6 类岩石构造（顺层页理、晶脉弱点、同心风化壳、贝壳状燧石、琥珀开窗、紫晶晶簇），触发高倍暴击与顺手连劈！'
+            : 'Switch between Hammer (1), Chisel (2), and Scribe (3) across 6 rock structures (bedding seams, mineral veins, cortex rinds, conchoidal flint, amber windows & crystal vugs)!'
         }</div>
-        <div>◈ <strong>${zh ? '升级与晶洞' : 'Level Up & Geodes'}：</strong>${
+        <div>◈ <strong>${zh ? '开包经验与晶洞' : 'Open-Only EXP & Geodes'}：</strong>${
           zh
-            ? '收录新标本与达成荣誉奖杯可充能岩芯，每次升级获赠【晶洞宝箱】并永久提高高稀有度发现率！'
-            : 'New specimens and trophies charge your Core—leveling up grants Geode Chests and boosts rare fossil luck!'
+            ? '唯有实际劈开岩包发掘标本才会充能岩芯经验（领取补给与解锁奖杯不加经验）；每次升级获赠【晶洞宝箱】并永久提高高稀有度发现率！'
+            : 'EXP increases strictly when opening packages (never from claiming supplies); every level grants a Geode Chest and permanently boosts rare fossil luck!'
         }</div>
-        <div>⛺ <strong>${zh ? '营地与印章' : 'Basecamp & Seals'}：</strong>${
+        <div>⚡ <strong>${zh ? '勘探等级解锁里程碑' : 'Level Milestones'}：</strong>${
           zh
-            ? 'Lv.2 解锁免费定时露头补给（每满 10 级加赠正模金库），Lv.3 解锁分享图版扫码交换。'
-            : 'Unlock free rotating outcrop supplies at Lv.2 (plus a Holotype Vault every 10 levels) and PNG Seal scanning at Lv.3.'
+            ? `Lv.2 解锁露头补给站 · Lv.3 解锁印章扫码 · <strong>Lv.${UNLOCK_ONE_PACK_OPEN_LV}</strong> 解锁【一键开 1 包】 · <strong>Lv.${UNLOCK_ALL_PACK_OPEN_LV}</strong> 解锁【一键全开托盘】！`
+            : `Lv.2 Field Supply · Lv.3 Seal Scanner · <strong>Lv.${UNLOCK_ONE_PACK_OPEN_LV}</strong> 1-Click Open 1 Pack · <strong>Lv.${UNLOCK_ALL_PACK_OPEN_LV}</strong> Open All Packages!`
         }</div>
       </div>
 
@@ -984,6 +1018,18 @@ function renderBenchView(main: HTMLElement): void {
   }
 
   const { kind, count } = parsePackKey(state.selectedPackKey);
+  if (
+    !activeBedrockProfile ||
+    activeBedrockProfile.seed !== noduleSeed ||
+    activeBedrockProfile.style !== kind.noduleStyle
+  ) {
+    activeBedrockProfile = createBedrockProfile(noduleSeed, kind.noduleStyle, kind.shelf);
+  }
+  const profile = activeBedrockProfile;
+  const varMeta = getBedrockVariationMeta(profile.variation, state.lang);
+  const canOpenOne = state.level.lv >= UNLOCK_ONE_PACK_OPEN_LV;
+  const canOpenAll = state.level.lv >= UNLOCK_ALL_PACK_OPEN_LV;
+
   const pkLoc = localizePackKind(kind, state.lang);
   const selectedQty = state.packs[state.selectedPackKey] ?? 0;
   const maxSameBatch = Math.min(selectedQty, Math.max(2, Math.floor(60 / count)));
@@ -995,6 +1041,22 @@ function renderBenchView(main: HTMLElement): void {
   const talusElapsed = nowMs - state.market.lastTalusClaimMs;
   const talusReadyOnBench = state.level.lv >= 2 && talusElapsed >= FREE_TALUS_COOLDOWN_MS;
   const marketReadyOnBench = hasMarketReadyClaim(state, nowMs);
+
+  const toolButtonsHtml = (['hammer', 'chisel', 'brush'] as FieldToolId[])
+    .map(tid => {
+      const tm = getFieldToolMeta(tid, state.lang);
+      const isAct = activeTool === tid ? 'active' : '';
+      const isRec = profile.bestTool === tid;
+      const iconStr = tid === 'hammer' ? '⛏' : tid === 'chisel' ? '🗡' : '✦';
+      return `
+        <button type="button" class="tool-chip-btn ${isAct}" data-tool-id="${tid}" title="${escapeHtml(tm.desc)}">
+          <span>${iconStr} ${escapeHtml(tm.short)}</span>
+          <span class="tool-chip-key">${tm.keyHint}</span>
+          ${isRec ? `<span class="tool-rec-dot" title="${zh ? '当前岩性推荐工具' : 'Recommended for this rock'}"></span>` : ''}
+        </button>
+      `;
+    })
+    .join('');
 
   wrap.classList.add('has-tray');
   wrap.innerHTML = `
@@ -1009,10 +1071,21 @@ function renderBenchView(main: HTMLElement): void {
       </div>
 
       <div class="bench-pedestal-zone">
-        <div class="nodule-pedestal" data-role="pedestal" title="${
-          zh ? '连续点击敲击或沿层理滑动劈开结核！' : 'Strike repeatedly or drag across seam to cleave!'
-        }">
-          <canvas class="pixel-canvas nodule-canvas-main" data-role="nodule-canvas"></canvas>
+        <div class="nodule-pedestal" data-role="pedestal" title="${escapeHtml(varMeta.tip)}">
+          <span class="pedestal-variation-pill" style="border-left-color:${varMeta.accentHex};">${escapeHtml(varMeta.badge)}</span>
+          ${
+            cleaveComboStreak >= 2
+              ? `<span class="pedestal-combo-pill">🔥 ${zh ? `连劈 ×${cleaveComboStreak}` : `STREAK ×${cleaveComboStreak}`}</span>`
+              : ''
+          }
+          <div class="pedestal-canvas-stack">
+            <canvas class="pixel-canvas nodule-canvas-main" data-role="nodule-canvas"></canvas>
+            <canvas class="pedestal-hud-canvas" data-role="hud-canvas" width="196" height="196"></canvas>
+          </div>
+        </div>
+
+        <div class="tool-kit-bar" role="group" aria-label="${zh ? '破岩工具组' : 'Field Cracking Tools'}">
+          ${toolButtonsHtml}
         </div>
 
         <div class="fracture-wrap">
@@ -1026,31 +1099,53 @@ function renderBenchView(main: HTMLElement): void {
         </div>
 
         <div class="bench-hint">
-          ${
-            zh
-              ? '点击结核或沿层理面滑动劈裂<span class="desktop-key-tip"> — 或按空格键 <code>Space</code></span>'
-              : 'Click nodule or swipe across bedding plane<span class="desktop-key-tip"> — or press <code>Space</code></span>'
-          }
+          ${escapeHtml(varMeta.tip)}<span class="desktop-key-tip"> · <code>1-3</code> ${
+    zh ? '切工具' : 'Tools'
+  } · <code>Space</code> ${
+    canOpenOne ? (zh ? '一键秒开' : 'Instant Open') : zh ? '挥锤敲击' : 'Strike Rock'
+  }</span>
         </div>
       </div>
 
       <div class="bench-cta-row">
-        <button type="button" class="px-btn primary" data-role="split-one">
-          ${ICONS.hammer}<span>${zh ? `劈开 1 枚（${count} 件）` : `Cleave 1 (${count} plate${count > 1 ? 's' : ''})`}</span>
-        </button>
         ${
-          selectedQty >= 2
-            ? `<button type="button" class="px-btn accent-blue" data-role="batch-selected">
-                ${ICONS.bolt}<span>${zh ? `本类连劈（${maxSameBatch}×）` : `Batch This Pack (${maxSameBatch}×)`}</span>
+          canOpenOne
+            ? `<button type="button" class="px-btn primary" data-role="split-one">
+                ${ICONS.hammer}<span>${zh ? `一键开 1 包（${count} 件）` : `Open 1 Pack (${count} plate${count > 1 ? 's' : ''})`}</span>
               </button>`
-            : ''
+            : `<button type="button" class="px-btn is-locked-milestone" data-role="locked-open-one" title="${
+                zh
+                  ? `达到 Lv.${UNLOCK_ONE_PACK_OPEN_LV} 解锁一键开 1 包（当前 Lv.${state.level.lv}）`
+                  : `Reach Lv.${UNLOCK_ONE_PACK_OPEN_LV} to unlock 1-click Single-Package Open (Currently Lv.${state.level.lv})`
+              }">
+                <span>🔒 ${zh ? `一键开 1 包 · Lv.${UNLOCK_ONE_PACK_OPEN_LV} 解锁` : `Open 1 Pack · Unlocks Lv.${UNLOCK_ONE_PACK_OPEN_LV}`}</span>
+              </button>`
         }
         ${
-          packEntries.length >= 2 && totalQueued >= 2
-            ? `<button type="button" class="px-btn secondary-brass" data-role="batch-all-tray">
-                ${ICONS.layers}<span>${zh ? `全托盘连劈（${trayBatchQty}）` : `Cleave All Queued (${trayBatchQty})`}</span>
+          canOpenAll
+            ? `
+              ${
+                selectedQty >= 2
+                  ? `<button type="button" class="px-btn accent-blue" data-role="batch-selected">
+                      ${ICONS.bolt}<span>${zh ? `本类全开（${maxSameBatch}×）` : `Batch This Pack (${maxSameBatch}×)`}</span>
+                    </button>`
+                  : ''
+              }
+              ${
+                totalQueued >= 2
+                  ? `<button type="button" class="px-btn secondary-brass" data-role="batch-all-tray">
+                      ${ICONS.layers}<span>${zh ? `全托盘全开（${trayBatchQty}）` : `Open All Packs (${trayBatchQty})`}</span>
+                    </button>`
+                  : ''
+              }
+            `
+            : `<button type="button" class="px-btn is-locked-milestone" data-role="locked-open-all" title="${
+                zh
+                  ? `达到 Lv.${UNLOCK_ALL_PACK_OPEN_LV} 解锁一键全开全部岩包（当前 Lv.${state.level.lv}）`
+                  : `Reach Lv.${UNLOCK_ALL_PACK_OPEN_LV} to unlock Open All Packages (Currently Lv.${state.level.lv})`
+              }">
+                <span>🔒 ${zh ? `一键全开 · Lv.${UNLOCK_ALL_PACK_OPEN_LV} 解锁` : `Open All Packs · Unlocks Lv.${UNLOCK_ALL_PACK_OPEN_LV}`}</span>
               </button>`
-            : ''
         }
       </div>
     </section>
@@ -1065,9 +1160,13 @@ function renderBenchView(main: HTMLElement): void {
         </div>
         ${
           totalQueued >= 2
-            ? `<button type="button" class="px-btn" data-role="tray-open-all" style="min-height:34px; padding:5px 10px; font-size:12px;">
-                ${zh ? `全劈 (${trayBatchQty})` : `Open All (${trayBatchQty})`}
-              </button>`
+            ? canOpenAll
+              ? `<button type="button" class="px-btn" data-role="tray-open-all" style="min-height:34px; padding:5px 10px; font-size:12px;">
+                  ${zh ? `全开 (${trayBatchQty})` : `Open All (${trayBatchQty})`}
+                </button>`
+              : `<button type="button" class="px-btn is-locked-milestone" data-role="tray-locked-all" style="min-height:34px; padding:5px 9px; font-size:11.5px;">
+                  🔒 Lv.${UNLOCK_ALL_PACK_OPEN_LV}
+                </button>`
             : ''
         }
       </div>
@@ -1140,20 +1239,56 @@ function renderBenchView(main: HTMLElement): void {
 
   main.appendChild(wrap);
 
-  // Paint main nodule & tray thumbnails
+  // Paint main nodule with active geological variation & tray thumbnails
   const mainCanvas = wrap.querySelector<HTMLCanvasElement>('[data-role="nodule-canvas"]')!;
   const fractureFill = wrap.querySelector<HTMLElement>('[data-role="fracture-fill"]')!;
   const fracturePct = wrap.querySelector<HTMLElement>('[data-role="fracture-pct"]');
   const pedestal = wrap.querySelector<HTMLElement>('[data-role="pedestal"]')!;
   const stageEl = wrap.querySelector<HTMLElement>('[data-role="stage"]')!;
   const fxCanvas = wrap.querySelector<HTMLCanvasElement>('[data-role="fx-canvas"]')!;
+  const hudCanvas = wrap.querySelector<HTMLCanvasElement>('[data-role="hud-canvas"]')!;
+  const glowHintBase: RarityTier =
+    kind.shelf === 'gold' ? 3 : kind.shelf === 'purple' ? 2 : kind.shelf === 'blue' ? 1 : 0;
 
-  paintPixelNodule(mainCanvas, kind.noduleStyle, noduleSeed, crackProgress, previewGlowTier, benchTick);
+  const repaintMainNodule = () => {
+    paintPixelNodule(
+      mainCanvas,
+      kind.noduleStyle,
+      noduleSeed,
+      crackProgress,
+      previewGlowTier || glowHintBase,
+      benchTick,
+      'both',
+      {
+        variation: profile.variation,
+        seamAngleRad: profile.seamAngleRad,
+        rindBroken: profile.rindBroken,
+        xrayHint: activeTool === 'brush',
+      }
+    );
+  };
+  repaintMainNodule();
 
   wrap.querySelectorAll<HTMLCanvasElement>('[data-tray-canvas]').forEach((c, idx) => {
     const pKey = c.dataset.trayCanvas!;
     const parsed = parsePackKey(pKey);
-    paintPixelNodule(c, parsed.kind.noduleStyle, 1000 + idx * 77, 0, 0, 0);
+    const thumbProf = createBedrockProfile(1000 + idx * 77, parsed.kind.noduleStyle, parsed.kind.shelf);
+    paintPixelNodule(c, parsed.kind.noduleStyle, 1000 + idx * 77, 0, 0, 0, 'both', {
+      variation: thumbProf.variation,
+      seamAngleRad: thumbProf.seamAngleRad,
+    });
+  });
+
+  // Tool selection buttons
+  wrap.querySelectorAll<HTMLButtonElement>('[data-tool-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextTool = btn.dataset.toolId as FieldToolId;
+      if (activeTool !== nextTool) {
+        sfx.nav();
+        activeTool = nextTool;
+        renderApp();
+      }
+    });
   });
 
   // Tray selection
@@ -1165,22 +1300,198 @@ function renderBenchView(main: HTMLElement): void {
         state.selectedPackKey = k;
         crackProgress = 0;
         noduleSeed = Math.floor(Math.random() * 1_000_000) + 1;
+        activeBedrockProfile = null;
         saveGameState(state);
         renderApp();
       }
     });
   });
 
-  // Particle system for rock chips
+  // Live animated geological target HUD on pedestal (vein nodes ◈, tilted seam guide, conchoidal timing ring)
+  let hudAnimFrame = 0;
+  let hudPulsePhase = 0.5;
+  const stepHud = (ts: number) => {
+    const g = hudCanvas.getContext('2d');
+    if (!g) return;
+    const W = hudCanvas.width;
+    const H = hudCanvas.height;
+    g.clearRect(0, 0, W, H);
+    const t = ts * 0.004;
+    hudPulsePhase = 0.5 + 0.5 * Math.sin(ts * 0.0052); // 0..1 smooth oscillation
+
+    if (profile.variation === 'mineral_veins') {
+      for (const n of profile.nodes) {
+        const px = n.xNorm * W;
+        const py = n.yNorm * H;
+        if (n.popped) {
+          g.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.arc(px, py, 7, 0, Math.PI * 2);
+          g.stroke();
+        } else {
+          const r = 8 + Math.sin(t * 1.4 + px) * 2.5;
+          g.save();
+          g.translate(px, py);
+          g.rotate(Math.PI / 4);
+          g.strokeStyle = '#fde047';
+          g.fillStyle = 'rgba(245, 158, 11, 0.25)';
+          g.lineWidth = 2;
+          g.fillRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
+          g.strokeRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
+          g.fillStyle = '#ffffff';
+          g.fillRect(-2, -2, 4, 4);
+          g.restore();
+        }
+      }
+    } else if (profile.variation === 'bedding_seam') {
+      const ca = Math.cos(profile.seamAngleRad);
+      const sa = Math.sin(profile.seamAngleRad);
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      g.save();
+      g.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+      g.lineWidth = 2;
+      g.setLineDash([6, 5]);
+      g.lineDashOffset = -ts * 0.03;
+      g.beginPath();
+      g.moveTo(cx - ca * 78, cy - sa * 78);
+      g.lineTo(cx + ca * 78, cy + sa * 78);
+      g.stroke();
+      g.restore();
+    } else if (profile.variation === 'conchoidal_flint') {
+      const target = profile.nodes[0];
+      if (target && !target.popped) {
+        const px = target.xNorm * W;
+        const py = target.yNorm * H;
+        const outerR = 8 + (1 - hudPulsePhase) * 22;
+        const inSweet = hudPulsePhase >= 0.70;
+        g.strokeStyle = inSweet ? '#fde047' : 'rgba(34, 211, 238, 0.75)';
+        g.lineWidth = inSweet ? 2.6 : 1.8;
+        g.beginPath();
+        g.arc(px, py, outerR, 0, Math.PI * 2);
+        g.stroke();
+
+        g.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.arc(px, py, 9, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = inSweet ? '#fde047' : '#22d3ee';
+        g.fillRect(px - 2, py - 2, 4, 4);
+      }
+    } else if (profile.variation === 'concretion_rind') {
+      if (!profile.rindBroken) {
+        g.save();
+        g.strokeStyle = 'rgba(251, 146, 60, 0.58)';
+        g.lineWidth = 1.8;
+        g.setLineDash([5, 6]);
+        g.beginPath();
+        g.arc(W * 0.5, H * 0.5, 72 + Math.sin(t) * 2, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      } else if (profile.nodes[0] && !profile.nodes[0].popped) {
+        const px = profile.nodes[0].xNorm * W;
+        const py = profile.nodes[0].yNorm * H;
+        const r = 9 + Math.sin(t * 1.6) * 2.5;
+        g.strokeStyle = '#fb923c';
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.arc(px, py, r, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = '#fde047';
+        g.fillRect(px - 2.5, py - 2.5, 5, 5);
+      }
+    } else if (profile.variation === 'amber_window') {
+      const winR = 14 + crackProgress * 54;
+      g.save();
+      g.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      g.lineWidth = 1.6;
+      g.setLineDash([4, 4]);
+      g.lineDashOffset = ts * 0.025;
+      g.beginPath();
+      g.arc(W * 0.5, H * 0.5, winR, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    } else if (profile.variation === 'crystal_vug') {
+      const r = 10 + Math.sin(t * 1.5) * 2.5;
+      g.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.arc(W * 0.5, H * 0.5, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+
+    hudAnimFrame = requestAnimationFrame(stepHud);
+  };
+  hudAnimFrame = requestAnimationFrame(stepHud);
+  cleanupBenchHudAnim = () => {
+    if (hudAnimFrame) cancelAnimationFrame(hudAnimFrame);
+    hudAnimFrame = 0;
+  };
+
+  // Particle system for rock chips & floating critical callouts
   const chips: RockChip[] = [];
+  const callouts: FloatingCallout[] = [];
   let rafId = 0;
-  const spawnChips = (clientX: number, clientY: number, countChips = 10) => {
+
+  const ensureFxLoop = () => {
+    if (rafId) return;
+    const stepFx = () => {
+      const g = fxCanvas.getContext('2d');
+      if (!g) return;
+      g.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = chips.length - 1; i >= 0; i--) {
+        const p = chips[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.life -= 0.045;
+        if (p.life <= 0) {
+          chips.splice(i, 1);
+          continue;
+        }
+        g.globalAlpha = Math.max(0, p.life);
+        g.fillStyle = p.color;
+        g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      }
+      for (let i = callouts.length - 1; i >= 0; i--) {
+        const c = callouts[i];
+        c.y += c.vy;
+        c.life -= 0.028;
+        if (c.life <= 0) {
+          callouts.splice(i, 1);
+          continue;
+        }
+        g.save();
+        g.globalAlpha = Math.max(0, Math.min(1, c.life * 1.3));
+        g.font = '800 13px "JetBrains Mono", monospace';
+        g.textAlign = 'center';
+        g.fillStyle = '#090d14';
+        g.fillText(c.text, Math.round(c.x) + 1, Math.round(c.y) + 1);
+        g.fillStyle = c.color;
+        g.fillText(c.text, Math.round(c.x), Math.round(c.y));
+        g.restore();
+      }
+      g.globalAlpha = 1;
+      if (chips.length > 0 || callouts.length > 0) {
+        rafId = requestAnimationFrame(stepFx);
+      } else {
+        rafId = 0;
+      }
+    };
+    rafId = requestAnimationFrame(stepFx);
+  };
+
+  const spawnChips = (clientX: number, clientY: number, countChips = 10, isCrit = false) => {
     const rect = stageEl.getBoundingClientRect();
     fxCanvas.width = rect.width;
     fxCanvas.height = rect.height;
     const ox = clientX - rect.left;
     const oy = clientY - rect.top;
-    const colors = kind.noduleStyle === 'amber'
+    const colors = isCrit
+      ? ['#fde047', '#f59e0b', '#38bdf8', '#ffffff']
+      : kind.noduleStyle === 'amber'
       ? ['#f59e0b', '#fde047', '#b45309']
       : kind.noduleStyle === 'geode'
       ? ['#c084fc', '#fde047', '#f472b6']
@@ -1188,67 +1499,109 @@ function renderBenchView(main: HTMLElement): void {
 
     for (let i = 0; i < countChips; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 1.6 + Math.random() * 4.5;
+      const spd = (isCrit ? 2.4 : 1.6) + Math.random() * (isCrit ? 5.6 : 4.5);
       chips.push({
         x: ox,
         y: oy,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 2.2,
-        size: 4 + Math.floor(Math.random() * 5),
+        vy: Math.sin(ang) * spd - 2.3,
+        size: 4 + Math.floor(Math.random() * (isCrit ? 6 : 5)),
         color: colors[i % colors.length],
         life: 1.0,
       });
     }
-    if (!rafId) {
-      const stepFx = () => {
-        const g = fxCanvas.getContext('2d');
-        if (!g) return;
-        g.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-        for (let i = chips.length - 1; i >= 0; i--) {
-          const p = chips[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.28;
-          p.life -= 0.045;
-          if (p.life <= 0) {
-            chips.splice(i, 1);
-            continue;
-          }
-          g.globalAlpha = Math.max(0, p.life);
-          g.fillStyle = p.color;
-          g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
-        }
-        g.globalAlpha = 1;
-        if (chips.length > 0) {
-          rafId = requestAnimationFrame(stepFx);
-        } else {
-          rafId = 0;
-        }
-      };
-      rafId = requestAnimationFrame(stepFx);
-    }
+    ensureFxLoop();
   };
 
-  const advanceFracture = (delta: number, cx: number, cy: number) => {
+  const spawnCallout = (clientX: number, clientY: number, text: string, color = '#fde047') => {
+    if (!text) return;
+    const rect = stageEl.getBoundingClientRect();
+    fxCanvas.width = rect.width;
+    fxCanvas.height = rect.height;
+    callouts.push({
+      x: Math.max(70, Math.min(rect.width - 70, clientX - rect.left)),
+      y: Math.max(36, clientY - rect.top - 14),
+      vy: -0.95,
+      text,
+      color,
+      life: 1.05,
+    });
+    ensureFxLoop();
+  };
+
+  const playHitSfx = (sfxKind: ReturnType<typeof evaluateBedrockHit>['sfxKind'], vugStep: number) => {
+    if (sfxKind === 'chiselCrit') sfx.chiselCrit();
+    else if (sfxKind === 'rindSpall') sfx.rindSpall();
+    else if (sfxKind === 'flintPing') sfx.flintPing();
+    else if (sfxKind === 'brushScrub') sfx.brushScrub();
+    else if (sfxKind === 'vugChime') sfx.vugChime(vugStep);
+    else sfx.hammerTap(kind.noduleStyle);
+  };
+
+  const applyInteractiveHit = (
+    action: 'tap' | 'drag' | 'key',
+    clientX: number,
+    clientY: number,
+    dragDx = 0,
+    dragDy = 0
+  ) => {
     if (isCleaving) return;
-    crackProgress = Math.min(1, crackProgress + delta);
+    const cvRect = mainCanvas.getBoundingClientRect();
+    const normX = cvRect.width > 0 ? Math.max(0, Math.min(1, (clientX - cvRect.left) / cvRect.width)) : 0.5;
+    const normY = cvRect.height > 0 ? Math.max(0, Math.min(1, (clientY - cvRect.top) / cvRect.height)) : 0.5;
+
+    const nowHitMs = Date.now();
+    if (nowHitMs - lastManualCleaveMs > 16_000) {
+      cleaveComboStreak = 0;
+    }
+
+    const res = evaluateBedrockHit(profile, {
+      tool: activeTool,
+      action,
+      normX,
+      normY,
+      dragDx,
+      dragDy,
+      pulsePhase: hudPulsePhase,
+      currentProgress: crackProgress,
+      comboStreak: cleaveComboStreak,
+    });
+
+    crackProgress = Math.min(1, crackProgress + res.delta);
     const pctVal = Math.round(crackProgress * 100);
     fractureFill.style.width = `${pctVal}%`;
     if (fracturePct) fracturePct.textContent = `${pctVal}%`;
     benchTick += 1;
-    const glowHint: RarityTier = kind.shelf === 'gold' ? 3 : kind.shelf === 'purple' ? 2 : kind.shelf === 'blue' ? 1 : 0;
-    paintPixelNodule(mainCanvas, kind.noduleStyle, noduleSeed, crackProgress, glowHint, benchTick);
+    repaintMainNodule();
 
     mainCanvas.classList.remove('nodule-shake');
     void mainCanvas.offsetWidth;
     mainCanvas.classList.add('nodule-shake');
-    spawnChips(cx, cy, crackProgress >= 1 ? 22 : 9);
+
+    const calloutTxt = zh ? res.calloutZh : res.calloutEn;
+    if (calloutTxt) {
+      spawnCallout(clientX, clientY, calloutTxt, res.crit ? '#fde047' : '#94a3b8');
+    }
+    spawnChips(clientX, clientY, crackProgress >= 1 ? 24 : res.crit ? 16 : 9, res.crit);
 
     if (crackProgress >= 1) {
+      cleaveComboStreak = nowHitMs - lastManualCleaveMs <= 16_000 ? cleaveComboStreak + 1 : 1;
+      lastManualCleaveMs = nowHitMs;
       void executeNoduleSplit(state.selectedPackKey, 1);
     } else {
-      sfx.hammerTap(kind.noduleStyle);
+      playHitSfx(res.sfxKind, res.vugStep);
     }
+  };
+
+  benchSpaceStrikeHandler = () => {
+    const cvRect = mainCanvas.getBoundingClientRect();
+    // Aim at first unpopped weak-point node if using Chisel, otherwise center of rock
+    const unpopped = profile.nodes.find(n => !n.popped);
+    const tx = unpopped && activeTool === 'chisel' ? unpopped.xNorm : 0.5;
+    const ty = unpopped && activeTool === 'chisel' ? unpopped.yNorm : 0.5;
+    const cx = cvRect.left + cvRect.width * tx;
+    const cy = cvRect.top + cvRect.height * ty;
+    applyInteractiveHit('key', cx, cy);
   };
 
   let dragging = false;
@@ -1260,16 +1613,19 @@ function renderBenchView(main: HTMLElement): void {
     lastDragX = ev.clientX;
     lastDragY = ev.clientY;
     pedestal.setPointerCapture(ev.pointerId);
-    advanceFracture(0.35, ev.clientX, ev.clientY);
+    applyInteractiveHit('tap', ev.clientX, ev.clientY);
   });
 
   pedestal.addEventListener('pointermove', ev => {
     if (!dragging || isCleaving) return;
-    const dist = Math.hypot(ev.clientX - lastDragX, ev.clientY - lastDragY);
-    if (dist >= 26) {
+    const dx = ev.clientX - lastDragX;
+    const dy = ev.clientY - lastDragY;
+    const dist = Math.hypot(dx, dy);
+    const stepThreshold = activeTool === 'brush' ? 18 : 26;
+    if (dist >= stepThreshold) {
       lastDragX = ev.clientX;
       lastDragY = ev.clientY;
-      advanceFracture(0.28, ev.clientX, ev.clientY);
+      applyInteractiveHit('drag', ev.clientX, ev.clientY, dx, dy);
     }
   });
 
@@ -1277,24 +1633,46 @@ function renderBenchView(main: HTMLElement): void {
     dragging = false;
   });
 
-  wrap.querySelector('[data-role="split-one"]')!.addEventListener('click', ev => {
+  wrap.querySelector('[data-role="split-one"]')?.addEventListener('click', ev => {
+    if (!canOpenOne) return;
     const me = ev as MouseEvent;
-    spawnChips(me.clientX || window.innerWidth / 2, me.clientY || 260, 18);
+    spawnChips(me.clientX || window.innerWidth / 2, me.clientY || 260, 18, true);
     void executeNoduleSplit(state.selectedPackKey, 1);
   });
 
+  wrap.querySelector('[data-role="locked-open-one"]')?.addEventListener('click', () => {
+    sfx.nav();
+    showToast(
+      zh
+        ? `🔒 达到 Lv.${UNLOCK_ONE_PACK_OPEN_LV} 解锁【一键开 1 包】（当前 Lv.${state.level.lv}）——请敲击或滑动上方岩块破壁！`
+        : `🔒 Reach Lv.${UNLOCK_ONE_PACK_OPEN_LV} to unlock 1-click Open 1 Pack (now Lv.${state.level.lv}) — strike or swipe the rock above!`
+    );
+  });
+
+  const notifyLockedOpenAll = () => {
+    sfx.nav();
+    showToast(
+      zh
+        ? `🔒 达到 Lv.${UNLOCK_ALL_PACK_OPEN_LV} 解锁【一键全开】（当前 Lv.${state.level.lv}）！`
+        : `🔒 Reach Lv.${UNLOCK_ALL_PACK_OPEN_LV} to unlock Open All Packages (now Lv.${state.level.lv})!`
+    );
+  };
+
+  wrap.querySelector('[data-role="locked-open-all"]')?.addEventListener('click', notifyLockedOpenAll);
+  wrap.querySelector('[data-role="tray-locked-all"]')?.addEventListener('click', notifyLockedOpenAll);
+
   wrap.querySelector('[data-role="batch-selected"]')?.addEventListener('click', () => {
-    if (maxSameBatch >= 2) {
+    if (canOpenAll && maxSameBatch >= 2) {
       void executeNoduleSplit(state.selectedPackKey, maxSameBatch);
     }
   });
 
   wrap.querySelector('[data-role="batch-all-tray"]')?.addEventListener('click', () => {
-    void executeFullTrayBatchSplit();
+    if (canOpenAll) void executeFullTrayBatchSplit();
   });
 
   wrap.querySelector('[data-role="tray-open-all"]')?.addEventListener('click', () => {
-    void executeFullTrayBatchSplit();
+    if (canOpenAll) void executeFullTrayBatchSplit();
   });
 
   wrap.querySelector('[data-role="bench-quick-talus"]')?.addEventListener('click', () => {
@@ -2325,7 +2703,6 @@ function renderTrophiesView(main: HTMLElement): void {
     earnedTotal += state.claimedTrophies[tr.id] ?? 0;
   }
 
-  const cupChargeValues = [1, 2, 4, 8, 16];
   const tierHexVar = ['var(--tier-0)', 'var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)', 'var(--tier-4)'];
 
   const wrap = document.createElement('div');
@@ -2336,16 +2713,16 @@ function renderTrophiesView(main: HTMLElement): void {
           <div class="section-title" style="font-size:22px;">${zh ? '古生物地层荣誉殿堂' : 'Stratigraphic Trophy Hall'}</div>
           <div style="font-size:13.5px; color:var(--ink-1); margin-top:3px;">${
             zh
-              ? '每解锁一枚矿物奖杯即可为地层岩芯注入对应充能格数，集满即获紫晶晶洞宝箱；后续更高阶目标将随探索逐步揭晓。'
-              : 'Milestone mineral cups award Stratigraphic Core EXP cells toward your next Amethyst Geode Chest; higher goals reveal themselves as you advance.'
+              ? '记录跨越四十亿年地层勘探与馆藏里程碑的五阶矿物荣誉奖杯；后续更高阶目标将随探索逐步揭晓。'
+              : 'Five-tier mineral prestige cups commemorating your deep-time paleobiology milestones; higher goals reveal themselves as you advance.'
           }</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px; font-weight:700;">
-          <span class="tier-0" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '石英 +1' : 'Quartz +1'}</span>
-          <span class="tier-1" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '蓝铜 +2' : 'Azurite +2'}</span>
-          <span class="tier-2" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '紫晶 +4' : 'Amethyst +4'}</span>
-          <span class="tier-3" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '琥珀 +8' : 'Amber +8'}</span>
-          <span class="tier-4" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '斑彩 +16' : 'Ammolite +16'}</span>
+          <span class="tier-0" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '石英杯' : 'Quartz Cup'}</span>
+          <span class="tier-1" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '蓝铜杯' : 'Azurite Cup'}</span>
+          <span class="tier-2" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '紫晶杯' : 'Amethyst Cup'}</span>
+          <span class="tier-3" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '琥珀杯' : 'Amber Cup'}</span>
+          <span class="tier-4" style="padding:2px 8px; border-radius:var(--radius-xs); border:1px solid currentColor;">${zh ? '斑彩杯' : 'Ammolite Cup'}</span>
         </div>
       </div>
 
@@ -2364,7 +2741,6 @@ function renderTrophiesView(main: HTMLElement): void {
         const nextTier = track.tiers[claimed] ?? track.tiers[track.tiers.length - 1];
         const activeGrade = isMastered ? track.tiers[track.tiers.length - 1].grade : nextTier.grade;
         const activeCupName = zh ? CUP_GRADE_NAMES_ZH[activeGrade] : CUP_GRADE_NAMES[activeGrade];
-        const expCells = cupChargeValues[activeGrade] ?? 1;
         const accentColor = tierHexVar[activeGrade] ?? 'var(--brass)';
         const pct = isMastered ? 100 : Math.min(100, Math.round((val / nextTier.goal) * 100));
         // Only display earned cups + the single immediate next target so total ceilings stay open-ended
@@ -2385,8 +2761,8 @@ function renderTrophiesView(main: HTMLElement): void {
                           ? `★ 已圆满达成 · ${escapeHtml(activeCupName)}`
                           : `★ Mastered · ${escapeHtml(activeCupName)}`
                         : zh
-                        ? `下一目标：${escapeHtml(activeCupName)} (+${expCells} 岩芯充能)`
-                        : `Next: ${escapeHtml(activeCupName)} (+${expCells} Core EXP)`
+                        ? `下一目标：${escapeHtml(activeCupName)}`
+                        : `Next: ${escapeHtml(activeCupName)}`
                     }
                   </div>
                 </div>
@@ -2821,10 +3197,21 @@ function renderApp(skipLevelCheck = false): void {
   }
 }
 
-// Keyboard shortcut: Spacebar cleaves active nodule or advances reveal session!
+// Keyboard shortcuts: 1/2/3 switches field tools; Spacebar strikes rock (< Lv.100), instant-opens 1 pack (>= Lv.100), or advances reveal!
 window.addEventListener('keydown', ev => {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement || ev.target instanceof HTMLTextAreaElement) return;
   if (document.querySelector('.modal-backdrop') || document.querySelector('.levelup-backdrop') || document.querySelector('.rare-crack-backdrop')) return;
+  if (activeTab === 'bench' && !revealSession) {
+    if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
+      const nextTool: FieldToolId = ev.key === '1' ? 'hammer' : ev.key === '2' ? 'chisel' : 'brush';
+      if (activeTool !== nextTool) {
+        sfx.nav();
+        activeTool = nextTool;
+        renderApp();
+      }
+      return;
+    }
+  }
   if (ev.code === 'Space' && activeTab === 'bench') {
     ev.preventDefault();
     if (revealSession) {
@@ -2838,7 +3225,11 @@ window.addEventListener('keydown', ev => {
         renderApp();
       }
     } else if (totalQueuedNodules(state) > 0) {
-      void executeNoduleSplit(state.selectedPackKey, 1);
+      if (state.level.lv >= UNLOCK_ONE_PACK_OPEN_LV) {
+        void executeNoduleSplit(state.selectedPackKey, 1);
+      } else if (benchSpaceStrikeHandler) {
+        benchSpaceStrikeHandler();
+      }
     }
   }
 });

@@ -72,6 +72,41 @@ class SoundEngine {
     }
   }
 
+  public chiselCrit(): void {
+    // Crisp metallic chisel ping + micro-fracture snap
+    this.tone(1760, 0.09, 'triangle', 0.12, 0, 2349.3);
+    this.tone(880, 0.08, 'sine', 0.09, 0.02, 1174.7);
+    this.noiseBurst(0.05, 2600, 0.11);
+  }
+
+  public rindSpall(): void {
+    // Heavy hollow crust-spalling thud + falling gravel crackle
+    this.tone(165, 0.13, 'square', 0.12, 0, 72);
+    this.noiseBurst(0.11, 780, 0.17);
+    this.noiseBurst(0.07, 1950, 0.10, 0.04);
+  }
+
+  public flintPing(): void {
+    // Glassy high-Q silica conchoidal ring
+    this.tone(2093, 0.12, 'sine', 0.12, 0, 1568);
+    this.tone(3136, 0.09, 'triangle', 0.08, 0.015);
+    this.noiseBurst(0.045, 3400, 0.10);
+  }
+
+  public brushScrub(): void {
+    // Soft rapid abrasive resin/shale scrub swish
+    this.noiseBurst(0.055, 2400, 0.07);
+    this.tone(740, 0.045, 'sine', 0.04, 0, 920);
+  }
+
+  public vugChime(step = 1): void {
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    const f = notes[Math.max(0, Math.min(notes.length - 1, step - 1))];
+    this.tone(f, 0.14, 'triangle', 0.12, 0, f * 1.02);
+    this.tone(f * 2, 0.11, 'sine', 0.07, 0.02);
+    this.noiseBurst(0.05, 2100, 0.08);
+  }
+
   public splitRock(tier: RarityTier, lith: LithStyle | 'geode' = 'limestone'): void {
     this.noiseBurst(0.16, lith === 'amber' ? 2600 : 850, 0.18);
     this.tone(180, 0.15, 'triangle', 0.14, 0, 65);

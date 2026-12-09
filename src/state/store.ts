@@ -7,6 +7,8 @@ export const SAVE_STORAGE_KEY = 'strata_save_v1';
 export const MARKET_REFRESH_MS = 5 * 60 * 1000; // 5 minutes
 export const FREE_TALUS_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
 export const DAILY_GIFT_LIMIT = 3;
+export const UNLOCK_ONE_PACK_OPEN_LV = 100;
+export const UNLOCK_ALL_PACK_OPEN_LV = 200;
 
 export interface MarketSlot {
   packKey: string;
@@ -481,8 +483,8 @@ export function claimGiftedSpecimen(
   state.collected.push(key);
   if (!state.giftedKeys.includes(key)) state.giftedKeys.push(key);
   cardCache.set(key, card);
-  const levelsGained = addExpCharge(state, LEVEL_CHARGE[card.tier] ?? 1, card.tier);
-  return { status: 'claimed', card, levelsGained };
+  // EXP increases strictly when opening rock packages, never when claiming gifts/packages
+  return { status: 'claimed', card, levelsGained: 0 };
 }
 
 // UTF-8 safe portable Save Code (`STRATA1:<base64>`) + raw JSON parser for Export / Import

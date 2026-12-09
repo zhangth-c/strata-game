@@ -696,6 +696,127 @@ label {
   filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.34));
 }
 
+.pedestal-canvas-stack {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  display: grid;
+  place-items: center;
+}
+
+.pedestal-hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 196px;
+  height: 196px;
+  pointer-events: none;
+}
+
+.pedestal-variation-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  background: rgba(11, 14, 20, 0.82);
+  border: 1px solid var(--line-hi);
+  border-left-width: 3px;
+  border-radius: var(--radius-xs);
+  color: var(--ink-0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-theme="light"] .pedestal-variation-pill {
+  background: rgba(248, 245, 238, 0.90);
+}
+
+.pedestal-combo-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  background: rgba(224, 166, 70, 0.18);
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-xs);
+  color: var(--brass);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tool-kit-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.tool-chip-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  min-height: 36px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-1);
+  background: var(--bg-2);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: border-color 100ms ease, background 100ms ease, color 100ms ease;
+}
+
+.tool-chip-btn:hover {
+  border-color: var(--line-hi);
+  color: var(--ink-0);
+}
+
+.tool-chip-btn.active {
+  background: rgba(224, 166, 70, 0.16);
+  border-color: var(--brass);
+  color: var(--ink-0);
+}
+
+.tool-chip-key {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--bg-0-low);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+
+.tool-rec-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+  flex-shrink: 0;
+}
+
+.px-btn.is-locked-milestone {
+  opacity: 0.68;
+  border-style: dashed;
+  color: var(--ink-2);
+  background: var(--bg-1);
+}
+
+.px-btn.is-locked-milestone:hover {
+  opacity: 0.88;
+  border-color: var(--brass-dim);
+}
+
 .nodule-pedestal:hover .nodule-canvas-main {
   transform: scale(1.04);
 }
