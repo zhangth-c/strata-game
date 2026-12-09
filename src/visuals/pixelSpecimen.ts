@@ -253,7 +253,7 @@ export function renderPixelSpecimenBuffer(card: SpecimenCard, animTick = 0): Ima
 }
 
 function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteArchetype, main: RGB, shade: RGB, hi: RGB, rng: () => number): void {
-  if (['shark', 'theropod', 'ichthyosaur', 'plesiosaur', 'placoderm', 'fish', 'synapsid', 'tiktaalik', 'helicoprion', 'amphibian', 'croc', 'ceratopsian', 'megatherium'].includes(art)) {
+  if (['shark', 'theropod', 'ichthyosaur', 'plesiosaur', 'placoderm', 'fish', 'synapsid', 'tiktaalik', 'helicoprion', 'amphibian', 'croc', 'ceratopsian', 'megatherium', 'pterosaur', 'squamate', 'ornithischian', 'proboscidean', 'carnivoran', 'bat', 'raptor', 'penguin', 'hominin', 'cetacean'].includes(art)) {
     // Pixelated Serrated Tooth / Molar Crown + Root
     S.line(cx - 8, cy + 7, cx + 8, cy + 7, shade, 3);
     for (let y = -10; y <= 5; y++) {
@@ -279,7 +279,7 @@ function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteA
     S.line(cx, cy + 4, cx - 6, cy - 6, hi, 2);
     S.line(cx, cy + 4, cx, cy - 8, hi, 2);
     S.line(cx, cy + 4, cx + 6, cy - 6, hi, 2);
-  } else if (['crinoid', 'echinoid'].includes(art)) {
+  } else if (['crinoid', 'echinoid', 'starfish'].includes(art)) {
     // Pentagonal Star Columnal Ossicle
     S.disc(cx, cy, 8, shade);
     S.disc(cx, cy, 7, main);
@@ -288,7 +288,7 @@ function drawGrade0Element(S: PixelSurface, cx: number, cy: number, art: SpriteA
       S.line(cx, cy, cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, shade);
     }
     S.set(cx, cy, shade);
-  } else if (['trilobite', 'anomalocaris', 'opabinia', 'eurypterid', 'insect', 'graptolite'].includes(art)) {
+  } else if (['trilobite', 'anomalocaris', 'opabinia', 'eurypterid', 'insect', 'graptolite', 'crustacean', 'arachnid', 'coleoid', 'worm'].includes(art)) {
     // Genal Spine / Serrated Appendage / Graptolite Sicula
     S.line(cx - 10, cy - 6, cx + 4, cy - 2, main, 3);
     S.line(cx + 4, cy - 2, cx + 12, cy + 9, hi, 2);
@@ -945,6 +945,512 @@ function drawCladeSprite(
       S.line(cx - 20, cy - 1, cx - 34, cy, main, 4);
       S.line(cx - 33, cy, cx - 41, cy - 10, hi, 3);
       S.line(cx - 33, cy, cx - 41, cy + 10, hi, 3);
+      break;
+    }
+
+    case 'pterosaur': {
+      // Winged Pterosaur with hypertrophied 4th-digit wing spar, patagium membrane & cranial crest
+      const longTail = rng() < 0.38;
+      if (grade >= 3) {
+        // Actinofibril-striated patagium wing membranes
+        for (let s = 0; s <= 12; s++) {
+          const t = s / 12;
+          S.line(cx - 4, cy + 2, cx - 36 + t * 24, cy - 19 + t * 14, shade, 1.4);
+          S.line(cx + 3, cy + 2, cx + 10 + t * 28, cy - 17 + t * 15, shade, 1.4);
+        }
+      }
+      // Compact pneumatic torso + long cervical vertebrae
+      S.ellipse(cx - 1, cy + 2, 7.5, 4.5, main, hi);
+      S.line(cx + 4, cy, cx + 14, cy - 9, hi, 2.5);
+      // Elongated lance-like rostrum + swept occipital crest
+      S.line(cx + 14, cy - 9, cx + 32, cy - 8, hi, 2.2);
+      S.line(cx + 14, cy - 8, cx + 29, cy - 6, main, 1.5);
+      S.line(cx + 14, cy - 10, cx + 4, cy - 18, accent, 2.2);
+      S.set(cx + 16, cy - 9, shade);
+      // Left & right wing spars (humerus + radius/ulna + giant 4th wing phalanx)
+      S.line(cx - 4, cy, cx - 16, cy - 9, hi, 2.2);
+      S.line(cx - 16, cy - 9, cx - 38, cy - 18, hi, 1.8);
+      S.line(cx + 3, cy + 1, cx + 16, cy - 4, hi, 2.2);
+      S.line(cx + 16, cy - 4, cx + 38, cy - 15, hi, 1.8);
+      // Three small clawed wing fingers at wrist + hindlimbs
+      for (const d of [-2, 0, 2]) S.line(cx - 16, cy - 9, cx - 18 + d, cy - 13, hi);
+      S.line(cx - 5, cy + 5, cx - 11, cy + 16, main, 1.8);
+      S.line(cx - 1, cy + 5, cx - 4, cy + 17, main, 1.8);
+      if (longTail) {
+        S.line(cx - 8, cy + 3, cx - 32, cy + 16, hi, 1.5);
+        S.ellipse(cx - 33, cy + 16, 3.5, 2.2, accent, hi);
+      }
+      break;
+    }
+
+    case 'squamate': {
+      // Serpentine snake / mosasaur / varanid squamate with kinetic skull & S-curved vertebral column
+      const hasLimbs = rng() < 0.48;
+      let prevX = cx - 36, prevY = cy + 6;
+      for (let i = 1; i <= 26; i++) {
+        const t = i / 26;
+        const x = cx - 36 + t * 64;
+        const y = cy + Math.sin(t * Math.PI * 2.35) * 11;
+        const w = Math.max(1.4, Math.sin(Math.pow(t, 0.7) * Math.PI) * 5.2 + 1.2);
+        S.line(prevX, prevY, x, y, main, w + 1.2);
+        S.line(prevX, prevY - 0.8, x, y - 0.8, hi, Math.max(1, w * 0.55));
+        if (i % 2 === 0 && grade <= 3) {
+          S.line(x, y, x - 1, y + w + 2.5, hi); // curved ribs!
+        }
+        prevX = x; prevY = y;
+      }
+      // Triangular kinetic skull + wide gape & forked tongue / recurved teeth
+      const hx = prevX + 4, hy = prevY - 1;
+      S.ellipse(hx, hy - 1, 6.5, 3.6, hi, main);
+      S.line(hx - 2, hy + 1, hx + 7, hy + 4, main, 2);
+      S.set(hx + 2, hy - 2, shade);
+      if (grade >= 3) {
+        S.line(hx + 7, hy, hx + 12, hy - 2, accent);
+        S.line(hx + 7, hy, hx + 12, hy + 2, accent);
+      }
+      if (hasLimbs) {
+        // Sprawling lizard claws or mosasaur hydrofoil paddles
+        S.line(cx + 8, cy - 6, cx + 14, cy + 5, hi, 2.4);
+        S.line(cx - 14, cy + 7, cx - 20, cy + 17, hi, 2.4);
+      }
+      break;
+    }
+
+    case 'crustacean': {
+      // Brachyuran crab / decapod lobster with calcified carapace, stalked eyes & cheliped pincers
+      const isCrab = rng() < 0.55;
+      if (isCrab) {
+        // Broad hexagonal serrated crab carapace
+        S.ellipse(cx, cy + 2, 16, 11, main, hi);
+        for (let sx = -12; sx <= 12; sx += 4) S.set(cx + sx, cy - 9, hi);
+        // Stalked compound eyes
+        S.disc(cx - 5, cy - 10, 1.8, accent);
+        S.disc(cx + 5, cy - 10, 1.8, accent);
+        // Symmetrical crushing chelipeds curving forward
+        for (const sgn of [-1, 1]) {
+          S.line(cx + sgn * 13, cy - 3, cx + sgn * 24, cy - 12, main, 3);
+          S.ellipse(cx + sgn * 23, cy - 15, 5.5, 3.2, hi, main);
+          S.line(cx + sgn * 20, cy - 17, cx + sgn * 15, cy - 14, hi, 1.6);
+          // 4 pairs of jointed pereiopod walking legs
+          for (let leg = 0; leg < 4; leg++) {
+            const ly = cy - 1 + leg * 3.8;
+            S.line(cx + sgn * 15, ly, cx + sgn * (28 - leg * 1.5), ly + 3, main, 2);
+            S.line(cx + sgn * (28 - leg * 1.5), ly + 3, cx + sgn * (34 - leg * 2), ly + 10, hi, 1.4);
+          }
+        }
+      } else {
+        // Macruran lobster/shrimp with segmented pleon, tail fan & long antennae
+        S.ellipse(cx + 8, cy - 2, 13, 6.5, main, hi);
+        for (let seg = 0; seg < 6; seg++) {
+          S.ellipse(cx - 6 - seg * 4.2, cy - 1 + seg * 1.1, 3.4, 5.2 - seg * 0.45, main, hi);
+        }
+        // Uropod tail fan
+        S.line(cx - 29, cy + 5, cx - 37, cy + 1, hi, 2.5);
+        S.line(cx - 29, cy + 5, cx - 36, cy + 10, hi, 2.5);
+        // Forward chelae + long sweeping antennae
+        S.line(cx + 18, cy - 1, cx + 31, cy - 7, hi, 2.8);
+        S.ellipse(cx + 33, cy - 8, 5, 2.6, hi, main);
+        S.line(cx + 20, cy - 5, cx + 40, cy - 16, accent);
+        S.line(cx + 20, cy - 4, cx + 41, cy - 11, hi);
+        for (let k = -2; k <= 12; k += 4) S.line(cx + k, cy + 4, cx + k - 3, cy + 14, hi, 1.5);
+      }
+      break;
+    }
+
+    case 'arachnid': {
+      // Spider or scorpion with prosoma, opisthosoma, 8 jointed legs & chelicerae / metasomal stinger
+      const isScorpion = rng() < 0.46;
+      if (grade >= 3 && !isScorpion) {
+        // Delicate radiating silk strands in amber / shale
+        for (let a = 0; a < 6; a++) {
+          const ang = (a * Math.PI) / 3 + 0.2;
+          S.line(cx, cy, cx + Math.cos(ang) * 36, cy + Math.sin(ang) * 21, shade);
+        }
+      }
+      // Prosoma + opisthosoma
+      S.ellipse(cx + 7, cy + 1, 6.5, 5.2, hi, main);
+      S.ellipse(cx - 7, cy + 2, isScorpion ? 9 : 10.5, isScorpion ? 5.5 : 8, main, hi);
+      // 4 pairs of 2-segment arched arachnid legs
+      for (let leg = 0; leg < 4; leg++) {
+        const kx = cx + 10 - leg * 3.2;
+        const spread = -11 + leg * 7.5;
+        S.line(kx, cy - 3, kx + spread * 0.6, cy - 15, main, 1.8);
+        S.line(kx + spread * 0.6, cy - 15, kx + spread * 1.25, cy - 20 + Math.abs(leg - 1.5) * 2, hi, 1.3);
+        S.line(kx, cy + 4, kx + spread * 0.6, cy + 16, main, 1.8);
+        S.line(kx + spread * 0.6, cy + 16, kx + spread * 1.25, cy + 21 - Math.abs(leg - 1.5) * 2, hi, 1.3);
+      }
+      if (isScorpion) {
+        // Pedipalp pincers + segmented curved tail ending in venomous aculeus stinger!
+        S.line(cx + 13, cy - 3, cx + 25, cy - 9, hi, 2.2);
+        S.ellipse(cx + 27, cy - 10, 4.2, 2.2, hi, main);
+        S.line(cx + 13, cy + 4, cx + 25, cy + 10, hi, 2.2);
+        S.ellipse(cx + 27, cy + 11, 4.2, 2.2, hi, main);
+        let tx = cx - 16, ty = cy + 1;
+        for (let s = 1; s <= 5; s++) {
+          const nx = cx - 16 - Math.sin(s * 0.42) * 14;
+          const ny = cy + 1 - s * 3.4;
+          S.line(tx, ty, nx, ny, hi, 2.4);
+          tx = nx; ty = ny;
+        }
+        S.disc(tx + 2, ty, 2.4, accent);
+        S.line(tx + 3, ty, tx + 8, ty + 2, hi, 1.4);
+      } else {
+        // Fanged chelicerae + pedipalps & eye cluster
+        S.line(cx + 13, cy - 2, cx + 19, cy - 5, hi, 2);
+        S.line(cx + 13, cy + 3, cx + 19, cy + 6, hi, 2);
+        S.set(cx + 11, cy - 1, accent);
+        S.set(cx + 11, cy + 2, accent);
+      }
+      break;
+    }
+
+    case 'coleoid': {
+      // Octopus, squid, vampire squid or soft-tissue belemnite with mantle fins, camera eye & sucker arms
+      const isOctopus = rng() < 0.45;
+      if (isOctopus) {
+        S.ellipse(cx - 12, cy - 4, 13, 10, main, hi);
+        S.disc(cx - 2, cy - 3, 3.2, hi);
+        S.disc(cx - 2, cy - 3, 1.6, shade);
+        for (let a = 0; a < 8; a++) {
+          const baseAng = -0.85 + (a / 7) * 1.75;
+          let ax = cx - 1, ay = cy - 1 + (a - 3.5) * 1.8;
+          for (let seg = 1; seg <= 6; seg++) {
+            const nx = ax + Math.cos(baseAng + Math.sin(seg * 0.8 + a) * 0.28) * 5.2;
+            const ny = ay + Math.sin(baseAng + Math.cos(seg * 0.7 + a) * 0.25) * 3.6;
+            S.line(ax, ay, nx, ny, a % 2 === 0 ? hi : main, Math.max(1.2, 3.2 - seg * 0.35));
+            if (grade >= 3 && seg % 2 === 0) S.set(nx, ny + 1, accent);
+            ax = nx; ay = ny;
+          }
+        }
+      } else {
+        // Torpedo squid / belemnite mantle with rhomboidal lateral fins & 8 arms + 2 tentacles
+        S.line(cx - 34, cy, cx - 22, cy - 9, hi, 2.5);
+        S.line(cx - 34, cy, cx - 22, cy + 9, hi, 2.5);
+        S.ellipse(cx - 11, cy, 18, 6.8, main, hi);
+        if (grade <= 3) S.line(cx - 28, cy, cx + 3, cy, hi, 1.4); // internal gladius / guard
+        S.disc(cx + 5, cy - 2, 2.8, hi);
+        S.set(cx + 5, cy - 2, shade);
+        for (let a = -3; a <= 3; a++) {
+          S.line(cx + 8, cy + a * 0.9, cx + 25, cy + a * 2.4, a % 2 === 0 ? hi : main, 1.6);
+        }
+        // Two long feeding tentacles with clubs
+        S.line(cx + 8, cy - 1, cx + 37, cy - 7, hi, 1.4);
+        S.ellipse(cx + 38, cy - 7, 3, 1.6, accent, hi);
+        S.line(cx + 8, cy + 2, cx + 37, cy + 8, hi, 1.4);
+        S.ellipse(cx + 38, cy + 8, 3, 1.6, accent, hi);
+      }
+      break;
+    }
+
+    case 'jellyfish': {
+      // Translucent medusa bell with radial gastrovascular canals, frilled oral arms & trailing tentacles
+      S.ellipse(cx, cy - 7, 19, 11, shade, hi);
+      S.ellipse(cx, cy - 8, 15, 8, main, null);
+      // Scalloped bell margin & radial canals
+      S.line(cx - 19, cy - 3, cx + 19, cy - 3, hi, 2);
+      for (let k = -14; k <= 14; k += 7) {
+        S.line(cx, cy - 16, cx + k, cy - 3, hi);
+      }
+      // Four central oral arms + fine trailing nematocyst tentacles
+      for (let arm = -1.5; arm <= 1.5; arm += 1) {
+        let ox = cx + arm * 3.5, oy = cy - 2;
+        for (let s = 1; s <= 5; s++) {
+          const nx = ox + Math.sin(s * 1.1 + arm) * 2.4;
+          const ny = oy + 4.2;
+          S.line(ox, oy, nx, ny, hi, 2);
+          ox = nx; oy = ny;
+        }
+      }
+      for (let t = -16; t <= 16; t += 4) {
+        S.line(cx + t, cy - 2, cx + t + Math.sin(t) * 3, cy + 19, grade >= 3 ? accent : shade);
+      }
+      break;
+    }
+
+    case 'angiosperm': {
+      // Broad-leaved flowering angiosperm branch with netted-vein leaf & radial 5-petal blossom
+      S.line(cx - 32, cy + 15, cx + 8, cy - 3, main, 2.5);
+      // Netted-vein dicot leaf on left
+      S.ellipse(cx - 13, cy - 4, 13, 7, main, hi);
+      S.line(cx - 25, cy - 4, cx - 1, cy - 4, hi, 1.4);
+      for (let vx = -20; vx <= -6; vx += 4) {
+        S.line(cx + vx, cy - 4, cx + vx + 3, cy - 9, shade);
+        S.line(cx + vx, cy - 4, cx + vx + 3, cy + 1, shade);
+      }
+      // Radial 5-petaled flower blossom on right with stamen corona!
+      const fx = cx + 17, fy = cy - 4;
+      for (let p = 0; p < 5; p++) {
+        const ang = -Math.PI / 2 + (p * Math.PI * 2) / 5;
+        const px = fx + Math.cos(ang) * 8.5;
+        const py = fy + Math.sin(ang) * 8.5;
+        S.ellipse(px, py, 5.2, 4.4, hi, main);
+      }
+      S.disc(fx, fy, 4.2, grade >= 3 ? accent : shade);
+      for (let s = 0; s < 6; s++) {
+        const ang = (s * Math.PI) / 3;
+        S.set(fx + Math.cos(ang) * 3, fy + Math.sin(ang) * 3, hi);
+      }
+      break;
+    }
+
+    case 'conifer': {
+      // Gymnosperm conifer cone + needle shoot OR bilobed Ginkgo fan-leaf with dichotomous venation
+      const isGinkgo = rng() < 0.42;
+      if (isGinkgo) {
+        S.line(cx - 22, cy + 17, cx - 4, cy + 5, main, 2.4);
+        // Bilobed fan-shaped Ginkgo lamina
+        for (let r = 2; r <= 24; r++) {
+          for (let a = -0.95; a <= 0.65; a += 0.04) {
+            if (Math.abs(a + 0.15) < 0.11 && r > 13) continue; // median notch!
+            const x = cx - 4 + Math.cos(a - 0.35) * r * 1.25;
+            const y = cy + 5 + Math.sin(a - 0.35) * r;
+            const isRim = r >= 22;
+            const isVein = Math.abs(((a * 18) % 1)) < 0.16;
+            S.set(x, y, isRim ? hi : isVein ? shade : main);
+          }
+        }
+      } else {
+        // Needle-laden conifer bough + overlapping ovuliferous woody seed cone
+        S.line(cx - 34, cy - 8, cx + 26, cy - 2, main, 2.6);
+        for (let nx = -30; nx <= 22; nx += 4) {
+          S.line(cx + nx, cy - 5, cx + nx + 3, cy - 15, hi);
+          S.line(cx + nx, cy - 4, cx + nx + 2, cy + 5, main);
+        }
+        // Woody ovulate cone hanging on right
+        const kx = cx + 10, ky = cy + 7;
+        S.ellipse(kx, ky, 9.5, 12.5, main, hi);
+        for (let row = -8; row <= 8; row += 4) {
+          for (let col = -5; col <= 5; col += 5) {
+            S.ellipse(kx + col, ky + row, 3.2, 2.2, hi, shade);
+          }
+        }
+      }
+      break;
+    }
+
+    case 'ornithischian': {
+      // Armored Stegosaur / Ankylosaur / Crested Hadrosaur with dorsal plates & tail weaponry
+      const hasClub = rng() < 0.5;
+      // Arched quadrupedal trunk, heavy hindlimb & shorter forelimb
+      S.ellipse(cx + 1, cy + 2, 16, 8.5, main, hi);
+      S.line(cx - 7, cy + 8, cx - 9, cy + 21, hi, 3.5);
+      S.line(cx + 10, cy + 9, cx + 11, cy + 21, hi, 3);
+      // Small low-browsing beak & head (+ optional hadrosaur crest)
+      S.line(cx + 15, cy + 1, cx + 26, cy + 4, main, 3.5);
+      S.ellipse(cx + 28, cy + 4, 5.5, 3.2, hi, main);
+      // Alternating diamond dorsal stegosaur plates / osteoderm scutes!
+      for (let px = -14; px <= 12; px += 6) {
+        const ph = 8 - Math.abs(px + 1) * 0.25;
+        S.line(cx + px - 2, cy - 6, cx + px, cy - 6 - ph, accent, 3);
+        S.line(cx + px + 2, cy - 6, cx + px, cy - 6 - ph, hi, 2);
+      }
+      // Muscular tail ending in either 4-spiked thagomizer or fused ankylosaur tail club!
+      S.line(cx - 14, cy + 1, cx - 35, cy + 3, hi, 3.4);
+      if (hasClub) {
+        S.ellipse(cx - 37, cy + 3, 5, 3.8, accent, hi);
+      } else {
+        S.line(cx - 33, cy + 2, cx - 39, cy - 6, hi, 1.8);
+        S.line(cx - 35, cy + 3, cx - 41, cy - 3, hi, 1.8);
+      }
+      break;
+    }
+
+    case 'proboscidean': {
+      // Mammoth, Mastodon or Elephant with high-domed skull, sweeping spiral tusks & prehensile trunk
+      S.ellipse(cx - 4, cy + 1, 17, 11, main, hi);
+      // High-domed cranium
+      S.ellipse(cx + 14, cy - 6, 7.5, 8.5, hi, main);
+      S.set(cx + 17, cy - 7, shade);
+      // Four gravigrade pillar limbs
+      for (const lx of [-15, -8, 6, 12]) {
+        S.line(cx + lx, cy + 10, cx + lx, cy + 22, lx % 2 === 0 ? hi : main, 3.4);
+      }
+      S.line(cx - 20, cy - 2, cx - 26, cy + 8, main, 2); // short tail
+      // Prehensile muscular trunk (preserved in permafrost / extant / outline)
+      if (grade >= 2) {
+        S.line(cx + 20, cy - 3, cx + 25, cy + 10, main, 3.2);
+        S.line(cx + 25, cy + 10, cx + 21, cy + 18, main, 2.5);
+      }
+      // Magnificent upward-spiraling ivory tusks!
+      let tx = cx + 19, ty = cy - 1;
+      for (let s = 1; s <= 8; s++) {
+        const ang = 0.45 - s * 0.19;
+        const nx = tx + Math.cos(ang) * 3.1;
+        const ny = ty + Math.sin(ang) * 3.1;
+        S.line(tx, ty, nx, ny, grade >= 3 ? accent : hi, 2.4);
+        tx = nx; ty = ny;
+      }
+      break;
+    }
+
+    case 'carnivoran': {
+      // Saber-toothed felid / dire wolf / bear with lithe cursorial skeleton & hypertrophied canines
+      const isSaber = rng() < 0.55;
+      S.ellipse(cx - 1, cy - 1, 15, 6.8, main, hi);
+      // Ribcage bars
+      for (let rx = -6; rx <= 8; rx += 3) S.line(cx + rx, cy - 6, cx + rx - 1, cy + 4, shade);
+      // Powerful neck & predatory skull with sagittal crest
+      S.line(cx + 11, cy - 3, cx + 20, cy - 9, hi, 4);
+      S.ellipse(cx + 24, cy - 10, 6.8, 4.6, hi, main);
+      S.line(cx + 21, cy - 6, cx + 29, cy - 4, main, 2.2); // lower jaw
+      S.set(cx + 26, cy - 11, shade);
+      if (isSaber) {
+        // Twin curved dirk-tooth saber canines!
+        S.line(cx + 29, cy - 8, cx + 28, cy + 1, accent, 2.2);
+        S.line(cx + 27, cy - 8, cx + 26, cy, hi, 1.5);
+      }
+      // Striding digitigrade fore- and hindlimbs with retractile claws
+      S.line(cx + 10, cy + 4, cx + 16, cy + 20, hi, 2.8);
+      S.line(cx + 6, cy + 5, cx + 9, cy + 20, main, 2.4);
+      S.line(cx - 12, cy + 3, cx - 18, cy + 13, hi, 3);
+      S.line(cx - 18, cy + 13, cx - 14, cy + 21, hi, 2.4);
+      S.line(cx - 15, cy - 2, cx - 32, cy - 6 + (isSaber ? 8 : 0), hi, 2.2);
+      break;
+    }
+
+    case 'bat': {
+      // Chiropteran bat with spread 5-digit dactylopatagium wing membranes, large ears & biosonar arcs
+      if (grade >= 3) {
+        // Ultrasonic echolocation arcs radiating forward!
+        for (let r = 6; r <= 14; r += 4) {
+          for (let a = -0.6; a <= 0.6; a += 0.15) {
+            S.set(cx + Math.cos(a - Math.PI / 2) * r, cy - 13 + Math.sin(a - Math.PI / 2) * r, accent);
+          }
+        }
+      }
+      // Webbed wing membranes stretched between elongated metacarpals
+      for (const sgn of [-1, 1]) {
+        const wx = cx + sgn * 15, wy = cy - 9;
+        S.line(cx + sgn * 4, cy - 3, wx, wy, hi, 2.2); // forearm
+        S.line(wx, wy, wx + sgn * 2, wy - 5, accent, 1.5); // clawed thumb
+        const tips = [
+          [cx + sgn * 39, cy - 12],
+          [cx + sgn * 35, cy + 2],
+          [cx + sgn * 24, cy + 9],
+          [cx + sgn * 13, cy + 11],
+        ] as const;
+        for (let f = 0; f < tips.length; f++) {
+          const [tx, ty] = tips[f];
+          // Fill subtle membrane between fingers
+          for (let m = 1; m <= 5; m++) {
+            const u = m / 6;
+            S.line(wx, wy, cx + sgn * 5 + (tx - cx - sgn * 5) * u, cy + 6 + (ty - cy - 6) * u, shade);
+          }
+          S.line(wx, wy, tx, ty, hi, 1.4);
+        }
+      }
+      // Compact furry torso, large pinnae ears & hindfeet + uropatagium
+      S.ellipse(cx, cy, 5.2, 7.5, main, hi);
+      S.disc(cx, cy - 9, 4, hi);
+      S.line(cx - 3, cy - 11, cx - 6, cy - 17, hi, 2);
+      S.line(cx + 3, cy - 11, cx + 6, cy - 17, hi, 2);
+      S.line(cx - 3, cy + 7, cx - 6, cy + 16, hi, 1.6);
+      S.line(cx + 3, cy + 7, cx + 6, cy + 16, hi, 1.6);
+      break;
+    }
+
+    case 'raptor': {
+      // Soaring/striking Eagle, Owl, Falcon or Terror Bird with hooked raptor beak, keen eye & talons
+      // Swept primary-feathered wings
+      for (const sgn of [-1, 1]) {
+        S.line(cx + sgn * 4, cy - 2, cx + sgn * 24, cy - 13, hi, 3.2);
+        S.line(cx + sgn * 24, cy - 13, cx + sgn * 38, cy - 7, hi, 2.4);
+        for (let f = 0; f < 6; f++) {
+          const fx = cx + sgn * (12 + f * 4.5);
+          S.line(fx, cy - 8, fx + sgn * 3, cy + 3 - f * 0.6, f % 2 === 0 ? main : hi, 2);
+        }
+      }
+      // Torso, fanned tail rectrices, raptor head & hooked tomial beak
+      S.ellipse(cx, cy + 1, 7, 9, main, hi);
+      for (let t = -3; t <= 3; t++) {
+        S.line(cx + t, cy + 9, cx + t * 2.2, cy + 20, t % 2 === 0 ? hi : main, 1.8);
+      }
+      S.disc(cx + 2, cy - 10, 4.8, hi);
+      S.line(cx + 6, cy - 11, cx + 13, cy - 9, accent, 2.4);
+      S.line(cx + 13, cy - 9, cx + 12, cy - 5, accent, 1.8); // sharp hook!
+      S.set(cx + 4, cy - 11, shade);
+      // Forward-striking zygodactyl/anisodactyl talons
+      S.line(cx - 4, cy + 8, cx - 9, cy + 16, hi, 2);
+      S.line(cx + 4, cy + 8, cx + 9, cy + 16, hi, 2);
+      S.line(cx + 9, cy + 16, cx + 13, cy + 18, accent, 1.4);
+      S.line(cx - 9, cy + 16, cx - 13, cy + 18, accent, 1.4);
+      break;
+    }
+
+    case 'penguin': {
+      // Upright Giant Eocene / Modern Penguin with countershaded torpedo torso & hydrofoil flippers
+      S.ellipse(cx, cy + 2, 10, 17, shade, hi);
+      S.ellipse(cx + 2.5, cy + 4, 6.5, 13, hi, null); // bright countershaded belly!
+      // Streamlined head, eye & stout spear-like bill
+      S.disc(cx + 1, cy - 15, 5.8, shade);
+      S.disc(cx + 3, cy - 15, 2.2, accent);
+      S.set(cx + 3, cy - 15, shade);
+      S.line(cx + 6, cy - 15, cx + 17, cy - 14, hi, 2.4);
+      S.line(cx + 6, cy - 13, cx + 15, cy - 13, main, 1.6);
+      // Stiffened hydrofoil flipper-wings
+      S.line(cx - 8, cy - 7, cx - 18, cy + 8, hi, 3.2);
+      S.line(cx + 9, cy - 6, cx + 19, cy + 8, main, 2.8);
+      // Webbed feet & short stiff tail prop
+      S.line(cx - 4, cy + 19, cx - 8, cy + 22, accent, 2.4);
+      S.line(cx + 4, cy + 19, cx + 9, cy + 22, accent, 2.4);
+      S.line(cx - 8, cy + 16, cx - 15, cy + 20, shade, 2.2);
+      break;
+    }
+
+    case 'starfish': {
+      // Pentaradial Asterozoan Sea Star or Ophiuroid Brittle Star with ambulacral grooves & ossicles
+      const isBrittle = rng() < 0.38;
+      S.disc(cx, cy, isBrittle ? 6.5 : 8.5, main);
+      for (let i = 0; i < 5; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI * 2) / 5 + 0.12;
+        const len = isBrittle ? 24 : 21;
+        let ax = cx, ay = cy;
+        for (let s = 1; s <= 7; s++) {
+          const t = s / 7;
+          const bend = isBrittle ? Math.sin(s * 0.7 + i) * 0.22 : 0.04;
+          const nx = cx + Math.cos(ang + bend) * (len * t) * 1.15;
+          const ny = cy + Math.sin(ang + bend) * (len * t);
+          const w = isBrittle ? Math.max(1.3, 3.2 - t * 1.6) : Math.max(1.8, (1 - t * 0.72) * 7.5);
+          S.line(ax, ay, nx, ny, main, w + 1);
+          S.line(ax, ay, nx, ny, hi, Math.max(1, w * 0.45));
+          if (s % 2 === 0) {
+            const px = -Math.sin(ang) * (w * 0.7 + 1.5);
+            const py = Math.cos(ang) * (w * 0.7 + 1.5);
+            S.set(nx + px, ny + py, grade >= 3 ? accent : hi);
+            S.set(nx - px, ny - py, grade >= 3 ? accent : hi);
+          }
+          ax = nx; ay = ny;
+        }
+      }
+      S.disc(cx, cy, 2.5, shade);
+      break;
+    }
+
+    case 'worm': {
+      // Annulated Polychaete Bristle Worm, Priapulid or Spined Lobopodian (Hallucigenia)
+      const isLobopod = rng() < 0.35;
+      let wx = cx - 34, wy = cy + 2;
+      for (let i = 1; i <= 20; i++) {
+        const t = i / 20;
+        const nx = cx - 34 + t * 68;
+        const ny = cy + Math.sin(t * Math.PI * 2.1) * (isLobopod ? 4 : 9);
+        S.line(wx, wy, nx, ny, main, isLobopod ? 4.2 : 5.4);
+        S.set(nx, ny - 1, hi);
+        if (isLobopod && i >= 3 && i <= 17 && i % 2 === 1) {
+          // Paired dorsal defensive spines + ventral lobopod legs!
+          S.line(nx, ny - 2, nx - 2, ny - 14, accent, 1.5);
+          S.line(nx, ny + 2, nx - 1, ny + 12, hi, 1.5);
+        } else if (!isLobopod) {
+          // Biramous parapodial bristle bundles (chaetae)
+          S.line(nx, ny - 3, nx - 2, ny - 8, hi);
+          S.line(nx, ny + 3, nx - 2, ny + 8, hi);
+        }
+        wx = nx; wy = ny;
+      }
+      // Eversible pharynx / head prostomium tentacles
+      S.disc(wx + 2, wy, 3.5, hi);
+      S.line(wx + 4, wy - 1, wx + 9, wy - 4, accent);
+      S.line(wx + 4, wy + 1, wx + 9, wy + 4, accent);
       break;
     }
   }

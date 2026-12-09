@@ -8,15 +8,15 @@ Players cleave sedimentary **Rock Nodules & Cores** (limestone, pyritic black sh
 
 ## Scientific & Paleobiological Grounding
 
-1. **5-Billion-Species Deep-Time Pool + 2,369 Curated Real Taxa**
+1. **5-Billion-Species Deep-Time Pool + 5,401 Curated Real Taxa**
    - Partitions `5,000,000,000` extinct and extant lineages across **14 chronostratigraphic intervals** (`Archean` through `Cenozoic` + `Holocene–Modern`) with International Commission on Stratigraphy (ICS) color standards.
-   - Pairs procedural deep-time lineages with **2,369 curated real Paleobiology Database (PBDB) & extant iconic species**—including *Anomalocaris canadensis*, *Opabinia regalis*, *Tiktaalik roseae*, *Helicoprion bessonowi*, *Archaeopteryx lithographica*, *Spinosaurus aegyptiacus*, *Tyrannosaurus rex*, *Latimeria chalumnae*, *Ginkgo biloba*, *Balaenoptera musculus*, and *Homo sapiens*.
+   - Pairs procedural deep-time lineages with **5,401 curated real Paleobiology Database (PBDB) & extant iconic species** (`3,763` fossil taxa + `1,638` extant living species)—including *Anomalocaris canadensis*, *Opabinia regalis*, *Tiktaalik roseae*, *Helicoprion bessonowi*, *Archaeopteryx lithographica*, *Spinosaurus aegyptiacus*, *Tyrannosaurus rex*, *Latimeria chalumnae*, *Ginkgo biloba*, *Balaenoptera musculus*, and *Homo sapiens*.
 2. **Foote & Sepkoski Taphonomic Filter**
    - Distinguishes the *true biological species pool* from *general sedimentary outcrop recovery* via clade-specific preservation probabilities (`pPres`), while dedicated **Fossiliferous Amber** and **Konservat-Lagerstätte** nodules unlock unmineralized diversity.
 3. **Physiological, Ecological & Empirical Order-Statistic Invariants**
    - **Atmospheric Oxygen & Clade Biomechanical Ceilings:** Enforces Payne et al. (2009) two-step $p\text{O}_2$ maximum biovolume ceilings across the Great Oxidation Event and Neoproterozoic Oxygenation Event, clade biomechanical ceilings, and Phanerozoic Cope's Rule drift.
    - **Empirical 360k-Sample Order-Statistic Ranking:** Calibrates all 6 paleobiological axes (*Biovolume*, *Persistence*, *Preservation*, *Abundance*, *Ecospace*, *Distinctiveness*) with strict physical monotonicity across the `[1 .. 5,000,000,000]` rank spectrum.
-   - **Salinity & Lithology Matching:** Stenohaline marine clades strictly inhabit marine formations across **123 global formations**, while amber inclusions enforce strict adult biovolume caps ($\log_{10} V \le 3.5\text{ mm}^3$).
+   - **Salinity & Lithology Matching:** Stenohaline marine clades strictly inhabit marine formations across **133 global formations**, while amber inclusions enforce strict adult biovolume caps ($\log_{10} V \le 3.5\text{ mm}^3$).
    - **Clade-Normalized Evolutionary Adaptations:** **78** phylogenetically and temporally gated functional/ecological adaptations with mutual-exclusion groups (`exclGroup`).
 
 ---
@@ -24,12 +24,12 @@ Players cleave sedimentary **Rock Nodules & Cores** (limestone, pyritic black sh
 ## Gameplay Features
 
 - **Tactile Rock-Cleaving Bench:** Strike with a rock hammer or swipe across bedding planes to fracture nodules with lithology-tuned WebAudio synthesis and pixel rock-chip bursts, or batch-cleave queued Field Talus cobbles (`Space` shortcut supported).
-- **True-Grid Procedural Pixel Art (`112×68` & `80×80`):** Bayer-dithered rock slabs across 9 lithologies, **46** clade & holotype pixel sprite archetypes, and dynamic `Grade 0–4` taphonomic clipping, pyrite glints, and soft-tissue carbon halos.
-- **65 Geological Nodule & Pack Types:** World Lagerstätten (*Burgess*, *Chengjiang*, *Fezouata*, *Rhynie Chert*, *Hunsrück Slate*, *Mazon Creek*, *Posidonia*, *Solnhofen*, *Jehol*, *Hell Creek*, *Messel*, *Amber*), clade & guild slabs, era cores, 10 regional bedrock packs, 4 Modern Biosphere packs, *Holotype Vault Slabs*, and *Type-Species Dedications* (`sp. nov.` named after you).
+- **True-Grid Procedural Pixel Art (`112×68` & `80×80`):** Bayer-dithered rock slabs across 9 lithologies, **62** clade & holotype pixel sprite archetypes, and dynamic `Grade 0–4` taphonomic clipping, pyrite glints, and soft-tissue carbon halos.
+- **69 Geological Nodule & Pack Types:** World Lagerstätten (*Burgess*, *Chengjiang*, *Fezouata*, *Rhynie Chert*, *Hunsrück Slate*, *Mazon Creek*, *Posidonia*, *Solnhofen*, *Jehol*, *Hell Creek*, *Messel*, *Amber*), clade & guild slabs, era cores, 10 regional bedrock packs, Modern Biosphere & clade spotlight packs, *Holotype Vault Slabs*, and *Type-Species Dedications* (`sp. nov.` named after you).
 - **4 Interactive Museum Catalog Views:**
   - **Plate Grid (`图版网格`):** `Large / Medium / Small` grid density + **19** bilingual sorting modes, quick-sort chips, and active metric badges.
   - **Categorize (`属性分类`):** Host Matrix (`9` rock facies), Skeletal Phase (`7` biominerals), and Material (`7` preservation types).
-  - **Phylogeny (`系统发育树`):** Collapsible monophyletic cladogram across **102** subclades.
+  - **Phylogeny (`系统发育树`):** Collapsible monophyletic cladogram across **161** subclades.
   - **Bedrock (`岩床剖面`):** Chronostratigraphic column ordered by stratum depth.
 - **100% Bilingual (`简体中文 / EN`):** Instant `EN / 简体` switcher translating every taxon, common name, formation, adaptation, pack, trophy track, geological age, and shareable PNG plate.
 - **125-Bit Specimen Seal & PNG Scanner:** Export `600×840` Museum Specimen Plates embedded with a `12×12` binary pixel matrix seal (or 25-char Base32 code) and scan shared PNGs directly in the browser.

@@ -67,7 +67,23 @@ export type SpriteArchetype =
   | 'egg_clutch'
   | 'coprolite'
   | 'hominin'
-  | 'cetacean';
+  | 'cetacean'
+  | 'pterosaur'
+  | 'squamate'
+  | 'crustacean'
+  | 'arachnid'
+  | 'coleoid'
+  | 'jellyfish'
+  | 'angiosperm'
+  | 'conifer'
+  | 'ornithischian'
+  | 'proboscidean'
+  | 'carnivoran'
+  | 'bat'
+  | 'raptor'
+  | 'penguin'
+  | 'starfish'
+  | 'worm';
 
 export interface IntervalDef {
   id: string;

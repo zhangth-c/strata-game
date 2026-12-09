@@ -53,9 +53,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
           children: [
             {
               id: 'phy_chloro',
-              nameEn: 'Chlorophyta & Rhodophyta (Proterozoic Macroalgae)',
-              nameZh: '绿藻门与红藻门（元古宙卷曲藻与红藻）',
-              matchTokens: ['Chlorophyta', 'Rhodophyta'],
+              nameEn: 'Chlorophyta, Rhodophyta & Bryophyta (Algae & Mosses)',
+              nameZh: '绿藻门、红藻门与苔藓植物（元古宙宏体藻类与苔藓）',
+              matchTokens: ['Chlorophyta', 'Rhodophyta', 'Bryophyta', 'Marchantiophyta', 'Charophyta'],
             },
             {
               id: 'clade_tracheophyta',
@@ -145,25 +145,25 @@ export const PHYLO_TREE: PhyloNodeDef = {
           children: [
             {
               id: 'phy_radio',
-              nameEn: 'Polycystinea (Siliceous Radiolarians)',
-              nameZh: '多囊虫纲（硅质放射虫）',
-              matchTokens: ['Polycystinea'],
+              nameEn: 'Polycystinea & Siliceous Microplankton (Radiolarians & Diatoms)',
+              nameZh: '多囊虫纲与硅质微体浮游（硅质放射虫与硅藻）',
+              matchTokens: ['Polycystinea', 'Radiozoa', 'Bacillariophyceae', 'Ochrophyta'],
             },
             {
               id: 'phy_foram',
-              nameEn: 'Foraminifera (Fusulinids, Rotaliids & Globigerinids)',
-              nameZh: '有孔虫总纲（纺锤虫/货币虫/浮游抱球虫）',
-              matchTokens: ['Tubothalamea', 'Globothalamea'],
+              nameEn: 'Foraminifera & Calcareous Microplankton (Fusulinids, Rotaliids & Coccoliths)',
+              nameZh: '有孔虫总纲与钙质微体浮游（纺锤虫/货币虫/抱球虫/颗石藻）',
+              matchTokens: ['Tubothalamea', 'Globothalamea', 'Foraminifera', 'Haptophyta', 'Dinoflagellata'],
             },
           ],
         },
         {
           id: 'phy_fungi',
-          nameEn: 'Fungi (Giant Prototaxites, Paleomycelia & Amber Mushrooms)',
-          nameZh: '真菌界（泥盆纪巨柱原杉菌、古菌丝与琥珀伞菌）',
+          nameEn: 'Fungi & Lichens (Giant Prototaxites, Paleomycelia & Mushrooms)',
+          nameZh: '真菌界与地衣（泥盆纪巨柱原杉菌、古菌丝、地衣与伞菌）',
           synapomorphyEn: 'Chitin-Glucan Hyphal Cell Walls & Absorptive Saprotrophy',
           synapomorphyZh: '几丁质–葡聚糖菌丝细胞壁与吸收式腐生营养',
-          matchTokens: ['Fungi'],
+          matchTokens: ['Fungi', 'Ascomycota', 'Basidiomycota', 'Agaricomycetes', 'Lecanoromycetes'],
         },
         {
           id: 'clade_metazoa',
@@ -193,9 +193,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
               children: [
                 {
                   id: 'phy_cnidaria',
-                  nameEn: 'Cnidaria · Anthozoa (Tabulate, Rugose & Stony Corals)',
-                  nameZh: '刺胞动物门 · 珊瑚纲（床板/四射/六射石珊瑚）',
-                  matchTokens: ['Cnidaria', 'Cloudinidae'],
+                  nameEn: 'Cnidaria & Ctenophora (Corals, Jellyfish, Sea Pens & Comb Jellies)',
+                  nameZh: '刺胞动物门与栉水母门（珊瑚/水母/海鳃/栉水母）',
+                  matchTokens: ['Cnidaria', 'Anthozoa', 'Scyphozoa', 'Cubozoa', 'Hydrozoa', 'Medusozoa', 'Ctenophora', 'Cloudinidae'],
                 },
                 {
                   id: 'clade_bilateria',
@@ -249,15 +249,15 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                 },
                                 {
                                   id: 'phy_gastro',
-                                  nameEn: 'Gastropoda & Stem-Mollusca (Kimberella & Coiled Snails)',
-                                  nameZh: '基干软体类与腹足纲（金伯拉虫与螺旋腹足类）',
-                                  matchTokens: ['Gastropoda', 'Kimberellomorpha'],
+                                  nameEn: 'Gastropoda, Polyplacophora & Stem-Mollusca (Snails, Chitons & Kimberella)',
+                                  nameZh: '腹足纲、多板纲与基干软体类（海螺/石鳖/金伯拉虫）',
+                                  matchTokens: ['Gastropoda', 'Polyplacophora', 'Monoplacophora', 'Scaphopoda', 'Kimberellomorpha'],
                                 },
                                 {
                                   id: 'phy_ceph',
-                                  nameEn: 'Cephalopoda (Nautiloids, Belemnites & Ammonoids)',
-                                  nameZh: '头足纲（直角石/箭石/棱菊石/齿菊石/真菊石）',
-                                  matchTokens: ['Cephalopoda'],
+                                  nameEn: 'Cephalopoda (Nautiloids, Ammonoids, Belemnites, Octopuses & Squids)',
+                                  nameZh: '头足纲（直角石/菊石/箭石/章鱼/乌贼与枪乌贼）',
+                                  matchTokens: ['Cephalopoda', 'Coleoidea', 'Octopoda', 'Ammonoidea', 'Nautiloidea'],
                                 },
                               ],
                             },
@@ -272,21 +272,21 @@ export const PHYLO_TREE: PhyloNodeDef = {
                           children: [
                             {
                               id: 'phy_dinocarid',
-                              nameEn: 'Dinocaridida & Xenusia (Radiodonts & Lobopodians)',
-                              nameZh: '恐虾纲与叶足动物（奇虾/欧巴宾海蝎/幻躯虫）',
-                              matchTokens: ['Dinocaridida', 'Xenusia'],
+                              nameEn: 'Dinocaridida, Lobopodia & Scalidophora (Radiodonts, Velvet Worms & Priapulids)',
+                              nameZh: '恐虾纲、叶足动物与鳃曳动物（奇虾/欧巴宾海蝎/幻躯虫/鳃曳虫）',
+                              matchTokens: ['Dinocaridida', 'Xenusia', 'Onychophora', 'Tardigrada', 'Priapulida', 'Kinorhyncha', 'Nematoda'],
                             },
                             {
                               id: 'phy_trilobita',
-                              nameEn: 'Trilobita & Marrellomorpha (Lace-Crabs & Trilobites)',
-                              nameZh: '马尔拉虫纲与三叶虫纲（蕾丝蟹与寒武–二叠纪三叶虫）',
-                              matchTokens: ['Trilobita', 'Marrellomorpha'],
+                              nameEn: 'Trilobita & Artiopoda (Lace-Crabs, Agnostids & Trilobites)',
+                              nameZh: '三叶虫纲与类肢纲（蕾丝蟹/球接子与寒武–二叠纪三叶虫）',
+                              matchTokens: ['Trilobita', 'Marrellomorpha', 'Artiopoda', 'Nektaspida'],
                             },
                             {
                               id: 'phy_chelic_myria',
-                              nameEn: 'Chelicerata & Myriapoda (Eurypterids & Giant Millipedes)',
-                              nameZh: '螯肢亚门与多足亚门（板足鲎海蝎与节胸蜈蚣）',
-                              matchTokens: ['Merostomata', 'Diplopoda'],
+                              nameEn: 'Chelicerata & Myriapoda (Spiders, Scorpions, Eurypterids, Horseshoe Crabs & Millipedes)',
+                              nameZh: '螯肢亚门与多足亚门（蜘蛛/蝎子/板足鲎/剑尾鲎与多足类）',
+                              matchTokens: ['Merostomata', 'Arachnida', 'Xiphosura', 'Pycnogonida', 'Diplopoda', 'Chilopoda', 'Eurypterida'],
                             },
                             {
                               id: 'clade_pancrustacea',
@@ -295,15 +295,15 @@ export const PHYLO_TREE: PhyloNodeDef = {
                               children: [
                                 {
                                   id: 'phy_crust',
-                                  nameEn: 'Malacostraca (Decapod Shrimps & Lobsters)',
-                                  nameZh: '软甲纲（十足目虾蟹类）',
-                                  matchTokens: ['Malacostraca'],
+                                  nameEn: 'Crustacea · Malacostraca (Crabs, Lobsters, Mantis Shrimps, Barnacles & Ostracods)',
+                                  nameZh: '甲壳亚门（十足目虾蟹/口足目螳螂虾/藤壶/介形虫）',
+                                  matchTokens: ['Malacostraca', 'Crustacea', 'Ostracoda', 'Branchiopoda', 'Thecostraca', 'Hexanauplia', 'Thylacocephala'],
                                 },
                                 {
                                   id: 'phy_insect',
-                                  nameEn: 'Insecta (Odonates, Beetles & Hymenopterans)',
-                                  nameZh: '昆虫纲（蜻蜓/鞘翅甲虫/膜翅蜂蚁）',
-                                  matchTokens: ['Insecta'],
+                                  nameEn: 'Insecta & Hexapoda (Dragonflies, Beetles, Butterflies, Ants & Flies)',
+                                  nameZh: '昆虫纲与六足亚门（蜻蜓/甲虫/蝶蛾/蜂蚁/双翅蝇蚊）',
+                                  matchTokens: ['Insecta', 'Entognatha'],
                                 },
                               ],
                             },
@@ -325,15 +325,15 @@ export const PHYLO_TREE: PhyloNodeDef = {
                           children: [
                             {
                               id: 'phy_crinoid',
-                              nameEn: 'Crinoidea (Camerate & Articulate Sea-Lilies)',
-                              nameZh: '海百合纲（双环与关节海百合）',
-                              matchTokens: ['Crinoidea'],
+                              nameEn: 'Crinoidea & Blastozoa (Sea-Lilies, Feather Stars & Blastoids)',
+                              nameZh: '海百合纲与海蕾亚门（有柄海百合/羽星/海蕾/海林檎）',
+                              matchTokens: ['Crinoidea', 'Blastoidea', 'Rhombifera', 'Cystoidea', 'Edrioasteroidea'],
                             },
                             {
                               id: 'phy_echinoid',
-                              nameEn: 'Echinoidea (Cidaroid & Spatangoid Sea-Urchins)',
-                              nameZh: '海胆纲（头帕目与心形海胆目）',
-                              matchTokens: ['Echinoidea'],
+                              nameEn: 'Echinoidea, Asterozoa & Holothuroidea (Sea-Urchins, Sea Stars, Brittle Stars & Sea Cucumbers)',
+                              nameZh: '海胆纲、海星亚门与海参纲（海胆/海星/蛇尾/海参）',
+                              matchTokens: ['Echinoidea', 'Asteroidea', 'Ophiuroidea', 'Holothuroidea', 'Somasteroidea'],
                             },
                           ],
                         },
@@ -354,11 +354,11 @@ export const PHYLO_TREE: PhyloNodeDef = {
                           children: [
                             {
                               id: 'phy_agnatha_cono',
-                              nameEn: 'Basal Chordates, Conodonta & Jawless Ostracoderms',
-                              nameZh: '基干脊索类、牙形石纲与无颌甲胄鱼类（皮卡虫/海口鱼/萨卡班巴鱼/头甲鱼）',
+                              nameEn: 'Basal Chordates, Conodonta & Jawless Vertebrates (Agnathans, Lampreys & Hagfish)',
+                              nameZh: '基干脊索类、牙形石纲与无颌脊椎动物（皮卡虫/海口鱼/甲胄鱼/七鳃鳗）',
                               synapomorphyEn: 'Fluorapatite Conodont Denticles & Aspidin Cephalic Shields',
                               synapomorphyZh: '氟磷灰石牙形石齿器与无细胞骨质甲胄头盾',
-                              matchTokens: ['Cephalochordata', 'Myllokunmingiida', 'Conodonta', 'Pteraspidomorphi', 'Osteostraci'],
+                              matchTokens: ['Cephalochordata', 'Myllokunmingiida', 'Conodonta', 'Pteraspidomorphi', 'Osteostraci', 'Thelodonti', 'Galeaspida', 'Anaspida', 'Petromyzontida', 'Myxini', 'Tunicata'],
                             },
                             {
                               id: 'clade_vertebrata',
@@ -369,9 +369,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
                               children: [
                                 {
                                   id: 'phy_placoderm',
-                                  nameEn: 'Placodermi (Arthrodires & Antiarchs)',
-                                  nameZh: '盾皮鱼纲（节甲鱼目邓氏鱼与胴甲鱼目）',
-                                  matchTokens: ['Placodermi'],
+                                  nameEn: 'Placodermi & Acanthodii (Arthrodires, Antiarchs & Spiny Sharks)',
+                                  nameZh: '盾皮鱼纲与棘鱼纲（邓氏鱼/沟鳞鱼与古生代棘鱼）',
+                                  matchTokens: ['Placodermi', 'Acanthodii'],
                                 },
                                 {
                                   id: 'phy_chondri',
@@ -435,9 +435,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                 },
                                                 {
                                                   id: 'phy_marine_squam',
-                                                  nameEn: 'Ichthyosauria, Plesiosauria & Squamata (Marine Reptiles & Snakes)',
-                                                  nameZh: '鱼龙目、蛇颈龙目与有鳞目（秀尼鱼龙/薄板龙/沧龙/泰坦巨蟒）',
-                                                  matchTokens: ['Ichthyosauria', 'Plesiosauria', 'Squamata'],
+                                                  nameEn: 'Ichthyosauria, Sauropterygia & Lepidosauria (Marine Reptiles, Snakes, Lizards & Tuataras)',
+                                                  nameZh: '鱼龙类、鳍龙超目与鳞龙次亚纲（鱼龙/蛇颈龙/沧龙/蛇蜥/喙头蜥）',
+                                                  matchTokens: ['Ichthyosauria', 'Plesiosauria', 'Sauropterygia', 'Placodontia', 'Nothosauria', 'Thalattosauria', 'Squamata', 'Rhynchocephalia', 'Choristodera', 'Mesosauria'],
                                                 },
                                                 {
                                                   id: 'clade_archosauria',
@@ -448,9 +448,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                   children: [
                                                     {
                                                       id: 'phy_croc',
-                                                      nameEn: 'Crocodylomorpha (Armored Crocodylians & Giant Alligatoroids)',
-                                                      nameZh: '鳄形超目（恐鳄与中新生代披甲鳄类）',
-                                                      matchTokens: ['Crocodylomorpha'],
+                                                      nameEn: 'Pseudosuchia & Crocodylomorpha (Rauisuchians, Phytosaurs & Crocodylians)',
+                                                      nameZh: '伪鳄类与鳄形超目（植龙/劳氏鳄/海鳄与现生鳄目）',
+                                                      matchTokens: ['Crocodylomorpha', 'Crocodylia', 'Pseudosuchia', 'Phytosauria', 'Aetosauria'],
                                                     },
                                                     {
                                                       id: 'phy_ptero',
@@ -460,15 +460,15 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                     },
                                                     {
                                                       id: 'phy_ceratops_thyreo',
-                                                      nameEn: 'Thyreophora & Ceratopsia (Stegosaurs, Ankylosaurs & Horned Dinosaurs)',
-                                                      nameZh: '装甲类与角龙类恐龙（剑龙/北方盾龙/甲龙/三角龙）',
-                                                      matchTokens: ['Ceratopsidae', 'Stegosauridae', 'Ankylosauridae', 'Nodosauridae'],
+                                                      nameEn: 'Thyreophora & Marginocephalia (Stegosaurs, Ankylosaurs, Dome-Heads & Ceratopsians)',
+                                                      nameZh: '装甲类与饰头龙类恐龙（剑龙/甲龙/厚头龙/角龙科）',
+                                                      matchTokens: ['Ceratopsidae', 'Protoceratopsidae', 'Psittacosauridae', 'Pachycephalosauridae', 'Stegosauridae', 'Ankylosauridae', 'Nodosauridae', 'Ceratopsia', 'Thyreophora'],
                                                     },
                                                     {
                                                       id: 'phy_ornith_sauro',
-                                                      nameEn: 'Ornithopoda & Sauropodomorpha (Hadrosaurs & Giant Sauropods)',
-                                                      nameZh: '鸟脚类与蜥脚形类（副栉龙/梁龙/阿根廷龙）',
-                                                      matchTokens: ['Hadrosauridae', 'Ornithischia', 'Titanosauridae', 'Diplodocidae', 'Sauropoda'],
+                                                      nameEn: 'Ornithopoda & Sauropodomorpha (Iguanodonts, Hadrosaurs & Giant Sauropods)',
+                                                      nameZh: '鸟脚类与蜥脚形类（禽龙/鸭嘴龙/原蜥脚类/蜥脚类巨龙）',
+                                                      matchTokens: ['Hadrosauridae', 'Iguanodontidae', 'Hypsilophodontidae', 'Ornithopoda', 'Ornithischia', 'Titanosauridae', 'Diplodocidae', 'Brachiosauridae', 'Camarasauridae', 'Mamenchisauridae', 'Plateosauridae', 'Sauropoda', 'Sauropodomorpha'],
                                                     },
                                                     {
                                                       id: 'clade_theropoda_aves',
@@ -481,7 +481,7 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                           id: 'phy_theropod',
                                                           nameEn: 'Non-Avian Theropoda (Carnivorous & Maniraptoran Dinosaurs)',
                                                           nameZh: '非鸟兽脚类恐龙（腔骨龙/异特龙/棘龙/镰刀龙/窃蛋龙/驰龙/暴龙科）',
-                                                          matchTokens: ['Megalosauridae', 'Theropoda'],
+                                                          matchTokens: ['Megalosauridae', 'Theropoda', 'Tyrannosauridae', 'Dromaeosauridae', 'Troodontidae', 'Oviraptoridae', 'Therizinosauridae', 'Ornithomimidae', 'Spinosauridae', 'Allosauridae', 'Carcharodontosauridae', 'Abelisauridae', 'Ceratosauridae', 'Coelophysidae', 'Compsognathidae'],
                                                         },
                                                         {
                                                           id: 'phy_aves',
@@ -535,9 +535,9 @@ export const PHYLO_TREE: PhyloNodeDef = {
                                                     },
                                                     {
                                                       id: 'phy_mammalia',
-                                                      nameEn: 'Placentalia & Marsupialia (Whales, Carnivorans, Ungulates & Proboscideans)',
-                                                      nameZh: '有胎盘类与有袋类主体（鲸类 / 食肉目 / 奇蹄偶蹄 / 长鼻目）',
-                                                      matchTokens: ['Mammalia'],
+                                                      nameEn: 'Placentalia, Marsupialia & Monotremata (Whales, Bats, Carnivorans, Ungulates, Rodents & Marsupials)',
+                                                      nameZh: '有胎盘类、有袋类与单孔类（鲸类/翼手目/食肉目/有蹄类/啮齿目/长鼻目/有袋类）',
+                                                      matchTokens: ['Mammalia', 'Marsupialia', 'Monotremata', 'Placentalia', 'Eutheria', 'Metatheria', 'Chiroptera', 'Proboscidea', 'Rodentia', 'Lagomorpha', 'Carnivora', 'Perissodactyla', 'Artiodactyla', 'Cetartiodactyla', 'Cetacea', 'Sirenia', 'Diprotodontia', 'Dasyuromorphia', 'Eulipotyphla', 'Pholidota', 'Afrotheria'],
                                                     },
                                                   ],
                                                 },

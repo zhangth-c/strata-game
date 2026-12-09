@@ -205,6 +205,16 @@ export const FORMATION_ZH: Record<string, { paleoEnv: string; modernOutcrop: str
   holarctic_taiga_peat:{ paleoEnv: '全北界冰后期泰加针叶林、泥炭沼泽与洞穴', modernOutcrop: '欧亚与北美北方泥炭地及喀斯特洞穴群', lithology: '泥炭藓腐殖层与冻土黄土' },
   sundaland_mangrove: { paleoEnv: '印澳河口红树林、火山岛弧与巨藻陆棚', modernOutcrop: '巽他–萨胡尔大陆架与加拉帕戈斯–大洋洲岛群', lithology: '河口红树林暗色淤泥与火山砂' },
   quaternary_copal:   { paleoEnv: '第四纪滨海孪叶豆热带雨林冠层', modernOutcrop: '马达加斯加与东非海岸亚化石柯巴树脂林', lithology: '透明第四纪孪叶豆柯巴树脂' },
+  qingjiang:          { paleoEnv: '扬子外陆棚缺氧深水泥裙', modernOutcrop: '中国湖北长阳丹水河畔（清江生物群）', lithology: '新鲜未风化纹层钙质黑色泥页岩' },
+  crato:              { paleoEnv: '阿拉里皮高盐度分层碳酸盐古湖', modernOutcrop: '巴西东北部塞阿拉州新奥林达（克拉图组）', lithology: '微晶纹层石印板状灰岩' },
+  flaming_cliffs:     { paleoEnv: '戈壁风成沙丘群与丘间绿洲', modernOutcrop: '蒙古国南戈壁省巴彦扎格火焰崖（贾多赫塔组）', lithology: '风成交错层理橙红色砂岩' },
+  jehol_jiufotang:    { paleoEnv: '早白垩世火山破火山口森林深湖', modernOutcrop: '中国辽西朝阳与建昌盆地（九佛堂组）', lithology: '凝灰质纹层状湖相油页岩' },
+  cerrejon:           { paleoEnv: '古新世赤道极热热带雨林沼泽河系', modernOutcrop: '哥伦比亚北部瓜希拉省塞雷洪含煤盆地', lithology: '富碳煤系暗色黏土岩' },
+  monte_bolca:        { paleoEnv: '始新世西特提斯缺氧珊瑚礁后潟湖洼地', modernOutcrop: '意大利北部维罗纳蒙特波尔卡鱼化石坑', lithology: '极细纹层礁相石印板状灰岩' },
+  madagascar_subfossil:{ paleoEnv: '全新世刺林、喀斯特落水洞与河岸廊道林', modernOutcrop: '马达加斯加安基利特洛溶洞与马苏阿拉雨林', lithology: '亚化石洞穴钙华与沼泽泥灰岩' },
+  new_zealand_holocene:{ paleoEnv: '全新世温带罗汉松雨林与喀斯特沼泽', modernOutcrop: '新西兰南岛金字塔谷、怀托摩溶洞与峡湾区', lithology: '富钙沼泽腐殖泥与溶洞方解石' },
+  galapagos_pacific:  { paleoEnv: '东热带太平洋火山群岛与冷上升流陆棚', modernOutcrop: '东太平洋加拉帕戈斯群岛与科科斯海岭', lithology: '玄武岩熔岩管火山灰与生物碎屑砂' },
+  abyssal_hydrothermal:{ paleoEnv: '大洋中脊黑烟囱热液喷口与超深渊海沟底', modernOutcrop: '东太平洋海隆与马里亚纳–克马德克超深渊', lithology: '多金属硫化物烟囱体与深海硅质软泥' },
 };
 
 const OUTCROP_TO_FM_ID = new Map<string, string>();

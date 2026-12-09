@@ -148,8 +148,12 @@ export const PACK_KINDS: Record<string, PackKindDef> = {
   // 4 Modern & Near-Modern Biosphere Expansion Packs
   modernBio:         { id:'modernBio', name:'Living Biosphere Core', subtitle:'Extant wildlife, giant flora & Holocene survivors', shelf:'blue', noduleStyle:'limestone', intervalFilter:['modern'], defaultCards:3 },
   anthropocene:      { id:'anthropocene', name:'Human Origins & Anthropocene Slab', subtitle:'Homo sapiens, hominins, primates & hearth fauna', shelf:'purple', noduleStyle:'sandstone', intervalFilter:['modern','cenozoic'], morphFilter:['synapsid','avialae','ichnofossil','plant'], defaultCards:2 },
-  modernOcean:       { id:'modernOcean', name:'Living Abyss & Coral Reef Core', subtitle:'Blue whales, great whites, giant squids & reefs', shelf:'blue', noduleStyle:'chalk', intervalFilter:['modern'], morphFilter:['synapsid','chondrichthyes','osteichthyes','coral_modern','nautiloid','bivalve','gastropod','turtle_croc','chelicerate','bryozoa_ssfs'], defaultCards:3 },
+  modernOcean:       { id:'modernOcean', name:'Living Abyss & Coral Reef Core', subtitle:'Blue whales, great whites, giant squids & reefs', shelf:'blue', noduleStyle:'chalk', intervalFilter:['modern'], morphFilter:['synapsid','chondrichthyes','osteichthyes','coral_modern','nautiloid','bivalve','gastropod','turtle_croc','chelicerate','bryozoa_ssfs','echinoid','sponge'], defaultCards:3 },
   holoceneSubfossil: { id:'holoceneSubfossil', name:'Holocene Peat & Cave Subfossil', subtitle:'Near-modern island, cave & peatland subfossils', shelf:'normal', noduleStyle:'coal', intervalFilter:['modern'], defaultCards:3 },
+  wingedSkies:       { id:'wingedSkies', name:'Winged Skies: Pterosaur, Bird & Bat Slab', subtitle:'Azhdarchid pterosaurs, raptors, songbirds & bats', shelf:'blue', noduleStyle:'chalk', morphFilter:['avialae','dinosaur','synapsid','insect'], defaultCards:3 },
+  squamateScaled:    { id:'squamateScaled', name:'Serpentine & Scaled Reptile Core', subtitle:'Giant snakes, mosasaurs, lizards, tuataras & crocs', shelf:'normal', noduleStyle:'limestone', morphFilter:['marine_reptile','turtle_croc'], defaultCards:3 },
+  arthropodMatrix:   { id:'arthropodMatrix', name:'Arachnid, Crab & Insect Matrix', subtitle:'Spiders, scorpions, decapod crabs, butterflies & beetles', shelf:'normal', noduleStyle:'siderite', morphFilter:['chelicerate','insect'], defaultCards:3 },
+  botanicalGarden:   { id:'botanicalGarden', name:'Deep-Time Botanical & Fungal Slab', subtitle:'Flowering blossoms, giant redwoods, ginkgos & fungi', shelf:'normal', noduleStyle:'coal', morphFilter:['plant','fungi_lichen'], defaultCards:3 },
 };
 
 // Add 10 Regional Bedrock Packs dynamically
@@ -196,7 +200,7 @@ export function drawFromPackKind(
     if (Number.isFinite(sid) && sid > 0) ownedSpecies.add(sid);
   }
 
-  // 1. Curated-only pack OR elevated natural chance of hitting one of the 2,369 real PBDB species on R+ draws!
+  // 1. Curated-only pack OR elevated natural chance of hitting one of the 5,401 real PBDB & extant species on R+ draws!
   const curatedChance = kind.eponymous
     ? 0
     : kind.curatedOnly

@@ -84,6 +84,10 @@ export const PACK_ZH: Record<string, { name: string; subtitle: string }> = {
   anthropocene:      { name: '人类起源与人类世岩板', subtitle: '现代智人、古人类演化支系与伴生群落' },
   modernOcean:       { name: '现代深海与珊瑚礁岩芯', subtitle: '蓝鲸、大白鲨、大王乌贼与印太活体珊瑚礁' },
   holoceneSubfossil: { name: '全新世泥炭与洞穴亚化石包', subtitle: '近现代海岛、溶洞与泥炭沼泽亚化石记录' },
+  wingedSkies:       { name: '苍穹之翼：翼龙·飞鸟·翼手包', subtitle: '神龙翼龙、猛禽海鸟、鸣禽与回声定位蝙蝠' },
+  squamateScaled:    { name: '鳞甲与巨蟒：蛇蜥·沧龙岩芯', subtitle: '泰坦巨蟒、沧龙、巨蜥、喙头蜥与鳄形类' },
+  arthropodMatrix:   { name: '蛛形·虾蟹与昆虫微界包', subtitle: '蜘蛛、蝎子、十足目虾蟹、蝶蛾与甲虫' },
+  botanicalGarden:   { name: '远古植物园：繁花·红杉·真菌板', subtitle: '显花被子植物、巨杉银杏、苏铁与古真菌' },
 };
 
 // Add 10 Regional Bedrock Packs dynamically

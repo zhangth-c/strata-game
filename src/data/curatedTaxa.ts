@@ -68,7 +68,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 263_719_405, binomial: 'Hallucigenia sparsa', authority: '(Walcott, 1911)', commonName: 'Armored Cambrian Lobopodian',
-    extinct: true, meritTier: 3, morphogroup: 'trilobite_camb', intervalId: 'cambrian', fadMa: 518.0, ladMa: 505.0,
+    extinct: true, meritTier: 3, morphogroup: 'trilobite_camb', artOverride: 'worm', intervalId: 'cambrian', fadMa: 518.0, ladMa: 505.0,
     paleoLocality: 'Laurentian & Yangtze Offshore Muds · 11°S (Hothouse)', modernOutcrop: 'Burgess Shale & Chengjiang', regionIndex: 1,
     lithology: 'Aluminosilicate Black Shale', lithStyle: 'blackShale', mineralogy: 'Soft Cuticle + Phosphatic Spines', preferredGrades: [4],
     lengthDesc: '3.5 cm', massDesc: '0.9 g', logV: 2.95, ecospace: ['Epifaunal Sponge-Dweller', 'Clawed Lobopod Walker', 'Suction-Pharynx Microvore'],
@@ -338,7 +338,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 4_890_114_209, binomial: 'Smilodon fatalis', authority: '(Leidy, 1868)', commonName: 'Saber-Toothed Machairodont',
-    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'synapsid', intervalId: 'cenozoic', fadMa: 1.6, ladMa: 0.01,
+    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'carnivoran', intervalId: 'cenozoic', fadMa: 1.6, ladMa: 0.01,
     paleoLocality: 'Pleistocene Coastal Sage & Tar Seep · 34°N (Icehouse)', modernOutcrop: 'Rancho La Brea, California', regionIndex: 0,
     lithology: 'Bituminous Asphalt-Impregnated Sand', lithStyle: 'asphalt', mineralogy: 'Asphalt-Stained Bone & 28-cm Canines', preferredGrades: [3, 4],
     lengthDesc: '2.10 m', massDesc: '240 kg', logV: 8.38, ecospace: ['Woodland-Edge Ambush', 'Forelimb-Grappling Stalker', 'Precision-Shear Megacarnivore'],
@@ -418,7 +418,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_795_812_404, binomial: 'Quetzalcoatlus northropi', authority: 'Lawson, 1975', commonName: 'Giraffe-Tall Azhdarchid Pterosaur',
-    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'bird', intervalId: 'cretaceous', fadMa: 68.0, ladMa: 66.0,
+    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'pterosaur', intervalId: 'cretaceous', fadMa: 68.0, ladMa: 66.0,
     paleoLocality: 'Inland Semi-Arid Alkaline Floodplain · 30°N (Hothouse)', modernOutcrop: 'Javelina Fm., Big Bend, Texas', regionIndex: 0,
     lithology: 'Caliche Overbank Mudstone', lithStyle: 'sandstone', mineralogy: '1-mm-Wall Trabecular Strutted Bone', preferredGrades: [2, 3],
     lengthDesc: '10.5 m wingspan', massDesc: '220 kg', logV: 8.34, ecospace: ['Continental Soaring & Terrestrial Stalking', 'Quadrupedal Vaulting Launch', 'Stork-Like Terrestrial Carnivore'],
@@ -428,7 +428,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 3_110_552_908, binomial: 'Titanoboa cerrejonensis', authority: 'Head et al., 2009', commonName: 'Paleocene Greenhouse Giant Boid',
-    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'ichthyosaur', intervalId: 'cenozoic', fadMa: 60.0, ladMa: 58.0,
+    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'squamate', intervalId: 'cenozoic', fadMa: 60.0, ladMa: 58.0,
     paleoLocality: 'Neotropical Coastal Coal-Swamp River · 5°N (Icehouse→PETM)', modernOutcrop: 'Cerrejón Coal Mine, La Guajira, Colombia', regionIndex: 3,
     lithology: 'Carbonaceous Claystone', lithStyle: 'coal', mineralogy: 'Massive Procoelous Vertebrae', preferredGrades: [2, 3],
     lengthDesc: '13.0 m', massDesc: '1.13 t', logV: 9.05, ecospace: ['Equatorial Swamp Rivers', 'Aquatic-Aided Undulatory', 'Crocodylian-Constricting Piscivore'],
@@ -438,7 +438,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 4_940_228_615, binomial: 'Mammuthus primigenius', authority: '(Blumenbach, 1799)', commonName: 'Woolly Mammoth',
-    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'sauropod', intervalId: 'cenozoic', fadMa: 0.40, ladMa: 0.004,
+    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'proboscidean', intervalId: 'cenozoic', fadMa: 0.40, ladMa: 0.004,
     paleoLocality: 'Mammoth-Steppe Periglacial Tundra · 68°N (Icehouse)', modernOutcrop: 'Yakutia Permafrost & Wrangel Island', regionIndex: 4,
     lithology: 'Frozen Yedoma Loess & Ice Wedge', lithStyle: 'asphalt', mineralogy: 'Schreger-Line Ivory, Bone & Frozen Hair', preferredGrades: [3, 4],
     lengthDesc: '3.20 m shoulder', massDesc: '6.0 t', logV: 9.78, ecospace: ['Dry Cold Steppe-Tundra', 'Herd Migratory Grazer', 'Lamellar-Molar Graminivore'],
@@ -448,7 +448,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 4_995_102_884, binomial: 'Ginkgo adiantoides', authority: '(Unger, 1845) Shaparenko (Lineage >200 Myr)', commonName: 'Maidenhair Living-Fossil Tree',
-    extinct: false, meritTier: 3, morphogroup: 'plant', artOverride: 'fern', intervalId: 'cenozoic', fadMa: 66.0, ladMa: 0.0,
+    extinct: false, meritTier: 3, morphogroup: 'plant', artOverride: 'conifer', intervalId: 'cenozoic', fadMa: 66.0, ladMa: 0.0,
     paleoLocality: 'Temperate Floodplain Alluvial Levees · 48°N (Icehouse)', modernOutcrop: 'Sentinel Butte, N. Dakota & Zhejiang Refugia', regionIndex: 1,
     lithology: 'Paleocene Silty Shale', lithStyle: 'limestone', mineralogy: 'Thick Waxy Cuticle & Stomatal Papillae', preferredGrades: [3, 4],
     lengthDesc: '28.0 m', massDesc: '8.5 t', logV: 9.93, ecospace: ['Disturbed Streamside Canopy', 'Clonal Lignotuber Rooted', 'Fan-Leaved Dioecious Gymnosperm'],
@@ -680,7 +680,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 1_188_415_907, binomial: 'Inostrancevia alexandri', authority: 'Amalitzky, 1922', commonName: 'Saber-Toothed Giant Gorgonopsian',
-    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'synapsid', intervalId: 'permian', fadMa: 259.0, ladMa: 252.0,
+    extinct: true, meritTier: 3, morphogroup: 'synapsid', artOverride: 'carnivoran', intervalId: 'permian', fadMa: 259.0, ladMa: 252.0,
     paleoLocality: 'High-Latitude Pangaean Riverbank · 42°N (Greenhouse)', modernOutcrop: 'Sokolki, North Dvina River, Arkhangelsk & Karoo', regionIndex: 4,
     lithology: 'Fluvial Sand Lens Concretion', lithStyle: 'sandstone', mineralogy: 'Dense Therapsid Bone & 15-cm Serrated Sabers', preferredGrades: [2, 3],
     lengthDesc: '3.50 m', massDesc: '300 kg', logV: 8.48, ecospace: ['Terrestrial Floodplain', 'Semi-Erect Bounding', 'Pareiasaur-Hunting Apex Sabercat Analogue'],
@@ -760,7 +760,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 1_754_819_203, binomial: 'Stegosaurus stenops', authority: 'Marsh, 1887', commonName: 'Roofed Plate-Backed Thagomizer',
-    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'ceratopsian', intervalId: 'jurassic', fadMa: 155.0, ladMa: 145.0,
+    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'ornithischian', intervalId: 'jurassic', fadMa: 155.0, ladMa: 145.0,
     paleoLocality: 'Morrison Cycad-Fern Gallery Woodland · 35°N (Greenhouse)', modernOutcrop: 'Garden Park & Como Bluff, Colorado–Wyoming', regionIndex: 0,
     lithology: 'Fluvial Overbank Mudstone & Sandstone', lithStyle: 'sandstone', mineralogy: 'Vascularized Dorsal Osteoderm Plates & Spikes', preferredGrades: [3],
     lengthDesc: '8.50 m', massDesc: '5.30 t', logV: 9.72, ecospace: ['Low-Browsing Floodplain', 'Quadrupedal Graviportal', 'Four-Spike Tail-Armed Cycad Browser'],
@@ -780,7 +780,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 1_845_610_329, binomial: 'Rhamphorhynchus muensteri', authority: '(Goldfuss, 1831)', commonName: 'Diamond-Vane Lagoonal Pterosaur',
-    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'bird', intervalId: 'jurassic', fadMa: 151.0, ladMa: 148.0,
+    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'pterosaur', intervalId: 'jurassic', fadMa: 151.0, ladMa: 148.0,
     paleoLocality: 'Solnhofen Back-Reef Archipelago · 28°N (Greenhouse)', modernOutcrop: 'Eichstätt & Solnhofen, Bavaria, Germany', regionIndex: 2,
     lithology: 'Lithographic Plattenkalk Limestone', lithStyle: 'chalk', mineralogy: 'Hollow Wing Bone & Aktinofibril Wing Membrane', preferredGrades: [3, 4],
     lengthDesc: '1.80 m wingspan', massDesc: '2.0 kg', logV: 6.3, ecospace: ['Coastal Lagoon Aerial', 'Narrow-Wing Dynamic Soarer', 'Forward-Toothed Skim-Piscivore'],
@@ -820,7 +820,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_184_709_312, binomial: 'Archaefructus liaoningensis', authority: 'Sun et al., 1998', commonName: 'Aquatic Basal Flowering Angiosperm',
-    extinct: true, meritTier: 3, morphogroup: 'plant', artOverride: 'fern', intervalId: 'cretaceous', fadMa: 125.0, ladMa: 124.0,
+    extinct: true, meritTier: 3, morphogroup: 'plant', artOverride: 'angiosperm', intervalId: 'cretaceous', fadMa: 125.0, ladMa: 124.0,
     paleoLocality: 'Shallow Freshwater Caldera Lake · 41°N (Hothouse)', modernOutcrop: 'Yixian Formation, Beipiao, Liaoning', regionIndex: 1,
     lithology: 'Fine Cream Lacustrine Siltstone', lithStyle: 'limestone', mineralogy: 'Carbonaceous Carpels, Stamens & Seeds', preferredGrades: [3, 4],
     lengthDesc: '52.0 cm', massDesc: '28 g', logV: 4.45, ecospace: ['Submerged–Emergent Shallows', 'Herbaceous Aquatic', 'Petal-Free Early Flowering Plant'],
@@ -830,7 +830,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_219_504_816, binomial: 'Borealopelta markmitchelli', authority: 'Brown et al., 2017', commonName: 'Countershaded 3D Nodosaur Mummy',
-    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'ceratopsian', intervalId: 'cretaceous', fadMa: 112.0, ladMa: 110.0,
+    extinct: true, meritTier: 4, morphogroup: 'dinosaur', artOverride: 'ornithischian', intervalId: 'cretaceous', fadMa: 112.0, ladMa: 110.0,
     paleoLocality: 'Western Interior Offshore Glauconitic Sea · 55°N (Hothouse)', modernOutcrop: 'Clearwater Formation, Fort McMurray, Alberta', regionIndex: 0,
     lithology: '3D Siderite-Glauconite Marine Concretion', lithStyle: 'siderite', mineralogy: '3D Osteoderms, Keratin Sheaths & Benzothiazole Pigment', preferredGrades: [4],
     lengthDesc: '5.50 m', massDesc: '1.30 t', logV: 9.11, ecospace: ['Coastal Fern Forest (Swept to Sea)', 'Low-Slung Armored Tank', 'Selective Fern-Frond Browser'],
@@ -880,7 +880,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_584_211_709, binomial: 'Parasaurolophus walkeri', authority: 'Parks, 1922', commonName: 'Trombone-Crested Resonating Hadrosaur',
-    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'sauropod', intervalId: 'cretaceous', fadMa: 76.5, ladMa: 73.0,
+    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'ornithischian', intervalId: 'cretaceous', fadMa: 76.5, ladMa: 73.0,
     paleoLocality: 'Coastal Cypress-Conifer Alluvial Plain · 52°N (Hothouse)', modernOutcrop: 'Dinosaur Park Fm., Red Deer River, Alberta', regionIndex: 0,
     lithology: 'Cross-Bedded Fluvial Channel Sandstone', lithStyle: 'sandstone', mineralogy: 'Hollow Looping Nasal Crest & 1,000-Tooth Battery', preferredGrades: [2, 3],
     lengthDesc: '9.50 m', massDesc: '3.50 t', logV: 9.54, ecospace: ['Alluvial Herd Browser', 'Facultative Bipedal-Quadrupedal', 'Low-Frequency Acoustic Megaherbivore'],
@@ -910,7 +910,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_724_508_316, binomial: 'Mosasaurus hoffmannii', authority: 'Mantell, 1829', commonName: 'Grand Beast of Maastricht Apex Mosasaur',
-    extinct: true, meritTier: 4, morphogroup: 'marine_reptile', artOverride: 'ichthyosaur', intervalId: 'cretaceous', fadMa: 70.0, ladMa: 66.0,
+    extinct: true, meritTier: 4, morphogroup: 'marine_reptile', artOverride: 'squamate', intervalId: 'cretaceous', fadMa: 70.0, ladMa: 66.0,
     paleoLocality: 'Warm Shallow Chalk Archipelago · 38°N (Hothouse)', modernOutcrop: 'St. Pietersberg Chalk Mines, Maastricht, Netherlands', regionIndex: 2,
     lithology: 'Soft Bioclastic Tuffaceous Chalk', lithStyle: 'chalk', mineralogy: 'Faceted Enamel, Pterygoid Teeth & Cranial Skull', preferredGrades: [2, 3],
     lengthDesc: '14.0 m', massDesc: '10.0 t', logV: 10.0, ecospace: ['Neritic–Pelagic Chalk Sea', 'Hypocercal Tail-Fluke Sprinter', 'Pterygoid-Ratcheting Marine Superpredator'],
@@ -930,7 +930,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 2_771_408_219, binomial: 'Ankylosaurus magniventris', authority: 'Brown, 1908', commonName: 'Club-Tailed Maastrichtian Tank Dinosaur',
-    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'ceratopsian', intervalId: 'cretaceous', fadMa: 68.0, ladMa: 66.0,
+    extinct: true, meritTier: 3, morphogroup: 'dinosaur', artOverride: 'ornithischian', intervalId: 'cretaceous', fadMa: 68.0, ladMa: 66.0,
     paleoLocality: 'Laramidian Well-Drained Upland Margin · 48°N (Hothouse)', modernOutcrop: 'Hell Creek & Scollard Fms., Montana–Alberta', regionIndex: 0,
     lithology: 'Fluvial Channel Sandstone', lithStyle: 'sandstone', mineralogy: 'Plywood-Fiber Osteoderms & Ossified Tendon Club', preferredGrades: [2, 3],
     lengthDesc: '8.00 m', massDesc: '6.50 t', logV: 9.81, ecospace: ['Upland-Floodplain Understory', 'Wide-Bodied Armored Quadruped', 'Convoluted-Nasal Low Browser'],
@@ -950,7 +950,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 3_518_402_709, binomial: 'Basilosaurus cetoides', authority: '(Owen, 1839)', commonName: 'Serpentine Vestigial-Legged Eocene Whale',
-    extinct: true, meritTier: 4, morphogroup: 'synapsid', artOverride: 'ichthyosaur', intervalId: 'cenozoic', fadMa: 40.0, ladMa: 34.0,
+    extinct: true, meritTier: 4, morphogroup: 'synapsid', artOverride: 'cetacean', intervalId: 'cenozoic', fadMa: 40.0, ladMa: 34.0,
     paleoLocality: 'Warm Tethys & Gulf Coast Shallow Shelf · 24°N (Icehouse)', modernOutcrop: 'Wadi Al-Hitan, Egypt & Yazoo Clay, Alabama', regionIndex: 5,
     lithology: 'Glauconitic Nummulitic Sandstone & Marl', lithStyle: 'sandstone', mineralogy: 'Elongate Centrum Vertebrae & Tiny Hind Legs', preferredGrades: [3],
     lengthDesc: '18.0 m', massDesc: '15.0 t', logV: 10.18, ecospace: ['Coastal Epipelagic', 'Anguilliform Dorso-Ventral Swimmer', 'Crenulate-Cheek-Tooth Whale Hunter'],
@@ -970,7 +970,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 4_285_604_811, binomial: 'Kelenken guillermoi', authority: 'Bertelli, Chiappe & Tambussi, 2007', commonName: 'Largest-Skulled Patagonian Terror Bird',
-    extinct: true, meritTier: 4, morphogroup: 'avialae', artOverride: 'theropod', intervalId: 'cenozoic', fadMa: 15.5, ladMa: 14.5,
+    extinct: true, meritTier: 4, morphogroup: 'avialae', artOverride: 'raptor', intervalId: 'cenozoic', fadMa: 15.5, ladMa: 14.5,
     paleoLocality: 'Isolated Patagonian Volcanic Ash Steppe · 41°S (Icehouse)', modernOutcrop: 'Collón Curá Fm., Comallo, Río Negro, Argentina', regionIndex: 3,
     lithology: 'Tuffaceous Fluvial Siltstone', lithStyle: 'sandstone', mineralogy: '71.6-cm Rigid Akinetic Skull & Hooked Rostrum', preferredGrades: [2, 3],
     lengthDesc: '3.05 m tall (71.6cm skull!)', massDesc: '220 kg', logV: 8.34, ecospace: ['Open Steppe Savanna', '50-km/h Cursorial Bipedal', 'Hatchet-Strike Apex Avian Predator'],
@@ -1010,7 +1010,7 @@ export const CURATED_TAXA: CuratedTaxonDef[] = [
   },
   {
     speciesId: 4_993_804_117, binomial: 'Metasequoia glyptostroboides', authority: 'Hu & Cheng, 1948 (Clade >95 Myr)', commonName: 'Dawn Redwood Lazarus Conifer',
-    extinct: false, meritTier: 3, morphogroup: 'plant', artOverride: 'fern', intervalId: 'cenozoic', fadMa: 66.0, ladMa: 0.0,
+    extinct: false, meritTier: 3, morphogroup: 'plant', artOverride: 'conifer', intervalId: 'cenozoic', fadMa: 66.0, ladMa: 0.0,
     paleoLocality: 'Warm Polar Greenhouse Swamp Forest · 78°N (Icehouse→PETM)', modernOutcrop: 'Axel Heiberg Arctic Wood → Lichuan Valley, Hubei', regionIndex: 1,
     lithology: 'Mummified Arctic Lignite & Lacustrine Shale', lithStyle: 'coal', mineralogy: 'Opposite-Needled Deciduous Shoots & Unmineralized Wood', preferredGrades: [3, 4],
     lengthDesc: '45.0 m', massDesc: '18.0 t', logV: 10.25, ecospace: ['Montane Riparian Canopy', 'Deciduous Buttressed Conifer', 'Polar-Night Adapted Gymnosperm'],

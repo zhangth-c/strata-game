@@ -69,8 +69,8 @@ if (typeof globalThis.ImageData === 'undefined') {
 console.log('=== STRATA: 1 IN 5 BILLION — VERIFICATION & INVARIANT SUITE ===');
 
 // 1. Curated PBDB Taxa Audit
-console.log(`[1/11] Auditing ${CURATED_TAXA.length} curated PBDB holotype/iconic taxa...`);
-assert(CURATED_TAXA.length >= 2000, `Expected >= 2,000 curated PBDB taxa, got ${CURATED_TAXA.length}`);
+console.log(`[1/16] Auditing ${CURATED_TAXA.length} curated PBDB & extant species...`);
+assert(CURATED_TAXA.length >= 5300, `Expected >= 5,300 curated real species, got ${CURATED_TAXA.length}`);
 const seenCuratedIds = new Set<number>();
 const seenCuratedBinomials = new Set<string>();
 for (const ct of CURATED_TAXA) {
@@ -471,7 +471,30 @@ assert(humanZh.commonName?.includes('现代智人'), `Expected 现代智人 on H
 assert(!humanZh.axes[1].detail.includes('百万年'), `Unexpected 百万年 in axis detail: ${humanZh.axes[1].detail}`);
 
 const extantCuratedCount = CURATED_TAXA.filter(t => !t.extinct).length;
-assert(extantCuratedCount >= 150, `Expected >= 150 extant curated species, got ${extantCuratedCount}`);
+assert(extantCuratedCount >= 1600, `Expected >= 1,600 extant curated species, got ${extantCuratedCount}`);
+
+// Verify all 62 SpriteArchetypes render >400 non-background pixels cleanly across Grades 0..4
+const ALL_SPRITE_ARCHETYPES = [
+  'stromatolite','radiolarian','foram','frond','sponge','coral','brachiopod','bivalve','gastropod',
+  'ammonite','nautiloid','trilobite','eurypterid','crinoid','echinoid','insect','placoderm','shark',
+  'fish','ichthyosaur','theropod','sauropod','synapsid','bird','fern','anomalocaris','tullimonstrum',
+  'opabinia','tiktaalik','helicoprion','graptolite','conodont','agnathan','bryozoan','fungus',
+  'amphibian','turtle','croc','ceratopsian','plesiosaur','megatherium','trackway','egg_clutch','coprolite',
+  'hominin','cetacean','pterosaur','squamate','crustacean','arachnid','coleoid','jellyfish',
+  'angiosperm','conifer','ornithischian','proboscidean','carnivoran','bat','raptor','penguin',
+  'starfish','worm',
+] as const;
+const baseTestCard = resolveSpecimen(humanTaxon.speciesId);
+for (const art of ALL_SPRITE_ARCHETYPES) {
+  for (const gr of [0, 2, 4]) {
+    const img = renderPixelSpecimenBuffer({ ...baseTestCard, art, grade: gr }, 1);
+    let nonBg = 0;
+    for (let p = 0; p < PX_W * PX_H; p++) {
+      if (img.data[p * 4] !== 15 || img.data[p * 4 + 1] !== 17) nonBg++;
+    }
+    assert(nonBg > 400, `SpriteArchetype "${art}" at Grade ${gr} rendered too few pixels (${nonBg})`);
+  }
+}
 
 for (let i = 0; i < 100; i++) {
   const sid = Math.floor(((i + 0.19) / 100) * TOTAL_SPECIES) + 1;
