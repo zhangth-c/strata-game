@@ -2855,8 +2855,8 @@ function renderSealScannerView(main: HTMLElement): void {
           <div style="font-size:13.5px; color:var(--ink-1); margin-top:4px; max-width:60ch;">
             ${
               zh
-                ? '拖入或上传嵌有 12×12 二进制光学像素印章的 600×840 标本图版 PNG，或粘贴 25 位 Base32 印章口令收录复刻标本。'
-                : 'Import shared Museum Specimen Plates by dropping a 600×840 PNG with an embedded 12×12 binary matrix seal, or paste a 25-character Base32 seal code.'
+                ? '拖入或上传嵌有 12×12 二进制光学像素印章的 640×1000 标本图版 PNG（兼容旧版图版），或粘贴 25 位 Base32 印章口令收录复刻标本。'
+                : 'Import shared Museum Specimen Plates by dropping a 640×1000 PNG (or legacy plate) with an embedded 12×12 binary matrix seal, or paste a 25-character Base32 seal code.'
             }
           </div>
         </div>
@@ -2925,7 +2925,7 @@ function renderSealScannerView(main: HTMLElement): void {
               <span style="color:var(--brass); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(previewSealCode)}</span>
             </div>
             <button type="button" class="px-btn" data-role="share-preview-seal">
-              ${ICONS.share}<span>${zh ? '导出此标本 600×840 印章图版' : 'Share This 125-Bit Seal PNG'}</span>
+              ${ICONS.share}<span>${zh ? '导出此标本 640×1000 印章图版' : 'Share This 125-Bit Seal PNG'}</span>
             </button>
           `
           : `<div style="padding:24px 12px; text-align:center; font-size:13.5px; color:var(--ink-2);">${

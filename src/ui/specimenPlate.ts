@@ -222,7 +222,7 @@ export function mountSpecimenPlate(
 
           <div class="plate-left-actions">
             <button type="button" class="px-btn" style="flex:1;" data-role="share-btn">
-              ${ICONS.download}<span>${zh ? '导出 600×840 图版 PNG' : 'Export 600×840 PNG'}</span>
+              ${ICONS.download}<span>${zh ? '导出 640×1000 图版 PNG' : 'Export 640×1000 PNG'}</span>
             </button>
             <button type="button" class="px-btn" data-role="fav-btn">
               ${opts.isFavorite ? (zh ? '★ 已星标' : '★ Starred') : zh ? '☆ 星标' : '☆ Star'}
@@ -516,7 +516,7 @@ export function openShareSealModal(
         }
       </p>
       <div style="display:flex; justify-content:center; margin:10px 0;">
-        <img data-role="preview" alt="Specimen Share Card" style="max-width:260px; width:100%; border:2px solid var(--line-hi);" />
+        <img data-role="preview" alt="Specimen Share Card" style="max-width:272px; max-height:54vh; width:auto; height:auto; border:2px solid var(--line-hi);" />
       </div>
       <div style="background:var(--bg-0); border:2px solid var(--line-hi); padding:10px; text-align:center; font-weight:800; letter-spacing:0.05em; font-size:13.5px; word-break:break-all; margin-bottom:12px;">
         ${code}

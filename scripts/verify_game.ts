@@ -57,6 +57,12 @@ import { CURATED_TAXONOMY, SUBCLADES } from '../src/data/taxonomy.ts';
 import { evaluateAndAwardTrophies, TROPHY_TRACKS } from '../src/state/trophies.ts';
 import { findPhylogenyLeafId } from '../src/ui/catalogPhylogeny.ts';
 import {
+  SHARE_CARD_H,
+  SHARE_CARD_W,
+  SHARE_SEAL_GEOMETRY,
+  wrapShareCardText,
+} from '../src/visuals/pixelSpecimen.ts';
+import {
   ALL_CATALOG_SORT_KEYS,
   CATALOG_SORT_GROUPS,
   formatActiveSortBadge,
@@ -817,6 +823,166 @@ const rindHit = evaluateBedrockHit(rindProf, {
 assert(rindHit.crit && rindProf.rindBroken, 'Heavy Hammer strike should spall concretion cortex rind');
 console.log(
   '  ✓ Verified 0 EXP on package/geode/trophy/seal claims, Lv.100 Open-1 & Lv.200 Open-All gates, and all 6 bedrock variations × 3 field tools.'
+);
+
+// 18. 640x1000 Share Card Layout, Bilingual Vignette Wrapping, Radar Axis Values & 12x12 Optical Seal Round-Trip Audit
+console.log('[18/18] Auditing 640x1000 Share PNG vignette wrapping, 6-axis radar values & 12x12 optical seal scanner...');
+assert.equal(SHARE_CARD_W, 640, 'Expected Share PNG width 640');
+assert.equal(SHARE_CARD_H, 1000, 'Expected Share PNG height 1000');
+
+const { cell: sCell, n: sN, quietX, quietY, quietSize, matrixX, matrixY, matrixSize } = SHARE_SEAL_GEOMETRY;
+assert.equal(sCell * sN, matrixSize, 'Seal matrixSize must equal cell * n');
+const frameX = matrixX - sCell;
+const frameY = matrixY - sCell;
+const frameSize = matrixSize + sCell * 2;
+assert(frameX - quietX >= sCell && quietX + quietSize - (frameX + frameSize) >= sCell, 'White quiet zone X margin must exceed 1 cell');
+assert(frameY - quietY >= sCell && quietY + quietSize - (frameY + frameSize) >= sCell, 'White quiet zone Y margin must exceed 1 cell');
+assert(quietX >= 0 && quietY >= 0 && quietX + quietSize <= SHARE_CARD_W && quietY + quietSize <= SHARE_CARD_H, 'Seal quiet zone must fit inside canvas');
+
+// Audit bilingual vignette wrapping & 6-axis radar scores across curated + procedural specimens
+const estMeasure = (px: number) => (s: string) =>
+  [...s].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 255 ? px : px * 0.53), 0);
+
+const shareSampleIds = [
+  ...CURATED_TAXA.slice(0, 120).map(t => t.speciesId),
+  ...Array.from({ length: 80 }, (_, i) => i * 51234567 + 98765),
+];
+for (const spId of shareSampleIds) {
+  const raw = resolveSpecimen(spId, spId % 5);
+  for (const lang of ['en', 'zh'] as const) {
+    const loc = localizeSpecimen(raw, lang);
+    assert(loc.vignette.trim().length >= 12, `Missing take-home vignette for species ${spId} (${lang})`);
+    assert.equal(loc.axes.length, 6, `Expected 6 radar axes for species ${spId} (${lang})`);
+    for (const ax of loc.axes) {
+      assert(Number.isFinite(ax.score) && ax.score >= 0, `Invalid radar score on ${ax.key}`);
+      assert(ax.name.trim().length >= 2, `Missing localized radar axis name on ${ax.key}`);
+    }
+    const wrapped = wrapShareCardText(`“${loc.vignette}”`, estMeasure(13), 550, 5);
+    assert(wrapped.lines.length >= 1 && wrapped.lines.length <= 5, 'Wrapped vignette must be 1..5 lines');
+    for (let li = 1; li < wrapped.lines.length; li++) {
+      assert(
+        !/^[，。、；：！？）》」』”’,.;:!?\])]/.test(wrapped.lines[li]),
+        `Wrapped line ${li} started with forbidden punctuation: ${wrapped.lines[li]}`
+      );
+    }
+  }
+}
+
+// Simulate dark card background + radar panel + 12x12 binary seal on a 640x1000 luminance buffer and run readSealFromImage flood-fill decoder
+function simulateOpticalSealScan(speciesId: number, grade: number, downscaleLimit: number): string | null {
+  const expectedCode = encodeSpecimenSeal(speciesId, grade);
+  const bits = sealToBits(expectedCode);
+  const w0 = SHARE_CARD_W;
+  const h0 = SHARE_CARD_H;
+  const lum0 = new Uint8Array(w0 * h0);
+  lum0.fill(24); // dark museum background & radar/vignette panels (lum < 75!)
+
+  // Paint pure white quiet zone
+  for (let y = quietY; y < quietY + quietSize; y++) {
+    for (let x = quietX; x < quietX + quietSize; x++) {
+      lum0[y * w0 + x] = 255;
+    }
+  }
+  // Paint 1-cell black outer border ring
+  for (let y = frameY; y < frameY + frameSize; y++) {
+    for (let x = frameX; x < frameX + frameSize; x++) {
+      const inMatrix = x >= matrixX && x < matrixX + matrixSize && y >= matrixY && y < matrixY + matrixSize;
+      lum0[y * w0 + x] = inMatrix ? 255 : 0;
+    }
+  }
+  // Paint 12x12 data bits + checkerboard tail
+  for (let i = 0; i < sN * sN; i++) {
+    const bit = i < 125 ? bits[i] : i % 2;
+    if (bit) {
+      const cx0 = matrixX + (i % sN) * sCell;
+      const cy0 = matrixY + Math.floor(i / sN) * sCell;
+      for (let y = cy0; y < cy0 + sCell; y++) {
+        for (let x = cx0; x < cx0 + sCell; x++) {
+          lum0[y * w0 + x] = 0;
+        }
+      }
+    }
+  }
+
+  // Resample to downscaleLimit (exact readSealFromImage pipeline: 1200, 800, 500)
+  const scale = Math.min(1, downscaleLimit / Math.max(w0, h0));
+  const w = Math.round(w0 * scale);
+  const h = Math.round(h0 * scale);
+  const lum = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(h0 - 1, Math.floor(y / scale));
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(w0 - 1, Math.floor(x / scale));
+      lum[y * w + x] = lum0[sy * w0 + sx];
+    }
+  }
+
+  const seen = new Uint8Array(w * h);
+  const stack = new Int32Array(w * h);
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || lum[start] >= 75) continue;
+    let top = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, count = 0;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top > 0) {
+      const p = stack[--top];
+      const x = p % w;
+      const y = (p - x) / w;
+      count++;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (x > 0 && !seen[p - 1] && lum[p - 1] < 75) { seen[p - 1] = 1; stack[top++] = p - 1; }
+      if (x < w - 1 && !seen[p + 1] && lum[p + 1] < 75) { seen[p + 1] = 1; stack[top++] = p + 1; }
+      if (y > 0 && !seen[p - w] && lum[p - w] < 75) { seen[p - w] = 1; stack[top++] = p - w; }
+      if (y < h - 1 && !seen[p + w] && lum[p + w] < 75) { seen[p + w] = 1; stack[top++] = p + w; }
+    }
+    const bw = x1 - x0 + 1;
+    const bh = y1 - y0 + 1;
+    if (bw < 48 || Math.abs(bw - bh) > bw * 0.08 || count < bw * bh * 0.18) continue;
+
+    const cw = bw / 14;
+    const ch = bh / 14;
+    const sampleAt = (cx: number, cy: number) => {
+      let s = 0, cnt = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const X = Math.round(cx + dx * cw * 0.18);
+          const Y = Math.round(cy + dy * ch * 0.18);
+          if (X >= 0 && X < w && Y >= 0 && Y < h) { s += lum[Y * w + X]; cnt++; }
+        }
+      }
+      return cnt ? s / cnt : 255;
+    };
+    let ring = 0;
+    for (let i = 0; i < 14; i++) {
+      if (sampleAt(x0 + (i + 0.5) * cw, y0 + ch / 2) < 115) ring++;
+      if (sampleAt(x0 + (i + 0.5) * cw, y1 + 1 - ch / 2) < 115) ring++;
+      if (sampleAt(x0 + cw / 2, y0 + (i + 0.5) * ch) < 115) ring++;
+      if (sampleAt(x1 + 1 - cw / 2, y0 + (i + 0.5) * ch) < 115) ring++;
+    }
+    if (ring < 50) continue;
+
+    const bitList: number[] = [];
+    for (let i = 0; i < 125; i++) {
+      bitList.push(sampleAt(x0 + (1.5 + (i % 12)) * cw, y0 + (1.5 + Math.floor(i / 12)) * ch) < 128 ? 1 : 0);
+    }
+    const candidate = bitsToSeal(bitList);
+    if (decodeSpecimenSeal(candidate)) return candidate;
+  }
+  return null;
+}
+
+for (const limit of [1200, 800, 500]) {
+  for (const [spId, gr] of [[humanTaxon.speciesId, 4], [0, 0], [4_999_999_999, 3], [1_234_567_890, 2]] as const) {
+    const expected = encodeSpecimenSeal(spId, gr);
+    const decoded = simulateOpticalSealScan(spId, gr, limit);
+    assert.equal(decoded, expected, `Optical seal scan failed at limit=${limit} for species ${spId} G${gr}`);
+  }
+}
+console.log(
+  '  ✓ Verified 640x1000 Share PNG bilingual vignette wrapping, 6-axis radar values, and 100% 12x12 optical seal decode across 1200px/800px/500px scales.'
 );
 
 console.log('\nALL PALEOBIOLOGY, BILINGUAL, ZERO-DUPLICATE & ENGINE VERIFICATION CHECKS PASSED!');

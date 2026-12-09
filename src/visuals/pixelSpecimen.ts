@@ -1,7 +1,8 @@
+import { RARITY_META } from '../data/epochs.ts';
 import type { LithStyle, SpecimenCard, SpriteArchetype } from '../data/types.ts';
 import { randomFor } from '../engine/bigintRNG.ts';
 import { encodeSpecimenSeal, sealToBits } from '../engine/giftCodec.ts';
-import { formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
+import { AXIS_NAMES_ZH, formatMaEn, formatMaZh, localizeSpecimen, type Lang } from '../i18n/paleoZh.ts';
 
 export const PX_W = 112;
 export const PX_H = 68;
@@ -1465,103 +1466,424 @@ export function paintPixelSpecimen(canvas: HTMLCanvasElement, card: SpecimenCard
   ctx.putImageData(renderPixelSpecimenBuffer(card, tick), 0, 0);
 }
 
-// Export a shareable 600x840 Museum Specimen Card PNG containing the 12x12 binary pixel seal
+export const SHARE_CARD_W = 640;
+export const SHARE_CARD_H = 1000;
+
+export const SHARE_SEAL_GEOMETRY = {
+  cell: 11,
+  n: 12,
+  quietX: 414,
+  quietY: 658,
+  quietSize: 192,
+  matrixX: 444,
+  matrixY: 688,
+  matrixSize: 132,
+} as const;
+
+const SHARE_TEXT_TOKEN_RE =
+  /[“‘（《「『(\[]?[A-Za-z0-9À-ÖØ-öø-ÿ'’%+°]+(?:,[0-9]{3}|\.[0-9]+)*(?:-(?=[A-Za-z0-9])|[”’）》」』)\],.;:!?—，。、；：！？]+)?|[“‘（《「『(\[]?[\u3400-\u9fff\uf900-\ufaff][”’）》」』)\],.;:!?—，。、；：！？]*|\s+|./gu;
+
+export function wrapShareCardText(
+  text: string,
+  measureWidth: (s: string) => number,
+  maxWidth: number,
+  maxLines: number
+): { lines: string[]; truncated: boolean } {
+  const clean = text.trim();
+  if (!clean) return { lines: [], truncated: false };
+  const tokens = clean.match(SHARE_TEXT_TOKEN_RE) ?? [clean];
+  const lines: string[] = [];
+  let cur = '';
+
+  for (const tok of tokens) {
+    if (!cur && /^\s+$/.test(tok)) continue;
+    const next = cur + tok;
+    if (cur && measureWidth(next.trimEnd()) > maxWidth) {
+      lines.push(cur.trimEnd());
+      cur = /^\s+$/.test(tok) ? '' : tok;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur.trim()) lines.push(cur.trimEnd());
+
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1].replace(/[.,;:!?，。、；：！？\s]+$/u, '');
+    while (last.length > 1 && measureWidth(`${last}…`) > maxWidth) {
+      last = last.slice(0, -1).trimEnd();
+    }
+    kept[maxLines - 1] = `${last}…`;
+    return { lines: kept, truncated: true };
+  }
+  return { lines, truncated: false };
+}
+
+function drawRoundedPanel(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+  stroke: string
+): void {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = stroke;
+  g.lineWidth = 1;
+  g.stroke();
+}
+
+// Export a shareable 640x1000 Museum Specimen Card PNG with 6-axis radar values, take-home vignette & 12x12 binary pixel seal
 export function renderShareCardPng(card: SpecimenCard, lang: Lang = 'en'): { canvas: HTMLCanvasElement; code: string } {
   const disp = localizeSpecimen(card, lang);
+  const zh = lang === 'zh';
   const code = encodeSpecimenSeal(card.speciesId, card.grade);
-  const W = 600, H = 840;
+  const W = SHARE_CARD_W;
+  const H = SHARE_CARD_H;
   const c = document.createElement('canvas');
-  c.width = W; c.height = H;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d')!;
 
   const tierBg: Record<number, [string, string]> = {
-    0: ['#272a35', '#171922'],
-    1: ['#1d4ed8', '#0f235c'],
-    2: ['#6d28d9', '#2e1065'],
-    3: ['#d97706', '#5c2804'],
-    4: ['#be185d', '#311042'],
+    0: ['#272b38', '#141720'],
+    1: ['#1e40af', '#0d1d4a'],
+    2: ['#6b21a8', '#250e4d'],
+    3: ['#b45309', '#451d04'],
+    4: ['#9d174d', '#2b0d3a'],
   };
-  const [cTop, cBot] = tierBg[card.tier];
+  const [cTop, cBot] = tierBg[card.tier] ?? tierBg[0];
   const grad = g.createLinearGradient(0, 0, W * 0.5, H);
   grad.addColorStop(0, cTop);
   grad.addColorStop(1, cBot);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
 
-  // ICS Stratigraphic Top Bar
-  g.fillStyle = card.icsColor;
-  g.fillRect(0, 0, W, 16);
-  g.fillRect(0, H - 16, W, 16);
+  // Subtle museum monograph inner frame hairline
+  g.strokeStyle = 'rgba(248, 250, 252, 0.14)';
+  g.lineWidth = 1;
+  g.strokeRect(14.5, 22.5, W - 29, H - 45);
 
-  // Pixel Specimen Art scaled 4.5x crisp
+  // ICS Stratigraphic Top & Bottom Ribbons
+  g.fillStyle = card.icsColor;
+  g.fillRect(0, 0, W, 14);
+  g.fillRect(0, H - 14, W, 14);
+
+  // Pixel Specimen Art scaled 4.5x crisp (112x68 -> 504x306)
   const pxCanvas = document.createElement('canvas');
   paintPixelSpecimen(pxCanvas, card, 2);
-  g.fillStyle = '#0f1117';
-  g.fillRect(42, 42, 516, 316);
+  g.fillStyle = '#0b0e15';
+  g.fillRect(62, 28, 516, 318);
   g.imageSmoothingEnabled = false;
-  g.drawImage(pxCanvas, 48, 48, 504, 304);
+  g.drawImage(pxCanvas, 68, 34, 504, 306);
   g.strokeStyle = card.icsColor;
-  g.lineWidth = 4;
-  g.strokeRect(44, 44, 512, 312);
+  g.lineWidth = 3.5;
+  g.strokeRect(64, 30, 512, 314);
 
-  // Labels: Readable Common Name as Title + Italic Latin Binomial as Subtitle!
+  // Identity & Stratigraphic Header
   const titleText = disp.commonName || disp.binomial;
-  const subBinomial = `${disp.extinct ? '† ' : '🌿 '}${disp.binomial}`;
+  const subBinomial = `${disp.extinct ? '† ' : '🌿 '}${disp.binomial} · ${disp.authority}`;
   g.textAlign = 'center';
   g.fillStyle = '#ffffff';
-  g.font = 'bold 27px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-  g.fillText(titleText, W / 2, 394, 524);
+  g.font = 'bold 26px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  g.fillText(titleText, W / 2, 378, 580);
 
-  g.font = 'italic 20px Georgia, "Times New Roman", serif';
+  g.font = 'italic 17px Georgia, "Times New Roman", serif';
   g.fillStyle = '#e2e8f0';
-  g.fillText(subBinomial, W / 2, 424, 524);
+  g.fillText(subBinomial, W / 2, 407, 580);
 
-  const ageLabel = lang === 'zh' ? formatMaZh(disp.fadMa) : formatMaEn(disp.fadMa);
-  g.font = 'bold 20px ui-monospace, "Noto Sans SC", Menlo, monospace';
+  const ageLabel = zh ? formatMaZh(disp.fadMa) : formatMaEn(disp.fadMa);
+  g.font = 'bold 17.5px ui-monospace, "Noto Sans SC", Menlo, monospace';
   g.fillStyle = '#fde68a';
   g.fillText(
-    lang === 'zh'
-      ? `${disp.tierKey} · ${disp.score}  |  ${disp.period}（${ageLabel}）`
-      : `${disp.tierKey} · ${disp.score}  |  ${disp.period} (${ageLabel})`,
+    zh
+      ? `${disp.tierKey} · 评分 ${disp.score} · G${disp.grade}  |  ${disp.period}（${ageLabel}）`
+      : `${disp.tierKey} · SCORE ${disp.score} · G${disp.grade}  |  ${disp.period} (${ageLabel})`,
     W / 2,
-    456,
-    524
+    436,
+    580
   );
-  g.font = '500 16px "Noto Sans SC", system-ui, sans-serif';
+  g.font = '500 14.5px "Noto Sans SC", system-ui, sans-serif';
   g.fillStyle = '#cbd5e1';
-  g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 486, 524);
+  g.fillText(`${disp.specimenElement} · ${disp.modernOutcrop}`, W / 2, 461, 580);
 
-  // 12x12 Binary Seal Matrix (with 1-cell black frame + 2-cell white quiet zone for readSealFromImage!)
-  const cell = 16, n = 12, size = cell * n;
-  const mx = Math.round((W - size) / 2);
-  const my = 540;
+  // Take-Home Paleobiological Sentence Panel (disp.vignette)
+  const vigX = 28;
+  const vigY = 478;
+  const vigW = 584;
+  const vigH = 128;
+  drawRoundedPanel(g, vigX, vigY, vigW, vigH, 6, 'rgba(10, 13, 21, 0.76)', 'rgba(226, 232, 240, 0.22)');
+  g.fillStyle = card.icsColor;
+  g.fillRect(vigX, vigY + 2, 4, vigH - 4);
+
+  g.textAlign = 'left';
+  g.font = 'bold 11.5px ui-monospace, "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#fbbf24';
+  g.fillText(zh ? '演化与埋藏志要 · TAKE-HOME' : 'PALEOBIOLOGICAL TAKE-HOME', vigX + 18, vigY + 21);
+
+  g.textAlign = 'right';
+  g.font = '600 11.5px ui-monospace, "Noto Sans SC", Menlo, monospace';
+  g.fillStyle = '#94a3b8';
+  g.fillText(disp.physicalSize, vigX + vigW - 16, vigY + 21, 250);
+
+  const quotedVignette = `“${disp.vignette}”`;
+  const vigInnerW = vigW - 34;
+  const fontSpecs: Array<{ size: number; lineH: number; maxLines: number }> = [
+    { size: 15, lineH: 22, maxLines: 3 },
+    { size: 14, lineH: 20, maxLines: 4 },
+    { size: 13, lineH: 17.5, maxLines: 5 },
+  ];
+  let chosenFont = fontSpecs[fontSpecs.length - 1];
+  let wrappedLines: string[] = [];
+  for (const spec of fontSpecs) {
+    g.font = `500 ${spec.size}px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+    const res = wrapShareCardText(quotedVignette, s => g.measureText(s).width, vigInnerW, spec.maxLines);
+    chosenFont = spec;
+    wrappedLines = res.lines;
+    if (!res.truncated) break;
+  }
+  g.font = `500 ${chosenFont.size}px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+  g.fillStyle = '#f1f5f9';
+  g.textAlign = 'left';
+  const bodyZoneTop = vigY + 30;
+  const bodyZoneH = vigH - 38;
+  const totalTextH = wrappedLines.length * chosenFont.lineH;
+  const firstBaseline = bodyZoneTop + Math.max(0, (bodyZoneH - totalTextH) / 2) + chosenFont.size;
+  wrappedLines.forEach((ln, idx) => {
+    g.fillText(ln, vigX + 18, firstBaseline + idx * chosenFont.lineH, vigInnerW);
+  });
+
+  // Bottom 2-Column Row: Left = 6-Axis Radar + Axis Values | Right = 12x12 Optical Binary Seal
+  const rowY = 618;
+  const rowH = 310;
+  const radX = 28;
+  const radW = 368;
+  drawRoundedPanel(g, radX, rowY, radW, rowH, 6, 'rgba(10, 13, 21, 0.76)', 'rgba(226, 232, 240, 0.22)');
+
+  g.textAlign = 'left';
+  g.font = 'bold 12.5px "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#f1f5f9';
+  g.fillText(zh ? '校准六维古生物属性' : '6-AXIS PALEOBIOLOGY', radX + 16, rowY + 22);
+
+  g.textAlign = 'right';
+  g.font = 'bold 12.5px ui-monospace, Menlo, monospace';
+  g.fillStyle = '#fde68a';
+  g.fillText(zh ? `综合 ${disp.score}` : `SCORE ${disp.score}`, radX + radW - 16, rowY + 22);
+
+  g.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(radX + 14, rowY + 31);
+  g.lineTo(radX + radW - 14, rowY + 31);
+  g.stroke();
+
+  // 6-Spoke Hexagonal Radar Polygon + Vertex Labels & Scores
+  const cx = radX + radW / 2; // 212
+  const cy = rowY + 113;      // 731
+  const rMax = 49;
+  const axes = disp.axes;
+  const nAxes = axes.length;
+  const radarPt = (i: number, norm: number): [number, number] => {
+    const ang = -Math.PI / 2 + (i * Math.PI * 2) / nAxes;
+    return [cx + Math.cos(ang) * rMax * norm, cy + Math.sin(ang) * rMax * norm];
+  };
+
+  for (const frac of [0.33, 0.66, 1.0]) {
+    g.beginPath();
+    axes.forEach((_, i) => {
+      const [px, py] = radarPt(i, frac);
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    });
+    g.closePath();
+    g.strokeStyle = 'rgba(203, 213, 225, 0.24)';
+    g.lineWidth = 1;
+    g.stroke();
+  }
+
+  axes.forEach((_, i) => {
+    const [xEnd, yEnd] = radarPt(i, 1.0);
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(xEnd, yEnd);
+    g.strokeStyle = 'rgba(203, 213, 225, 0.24)';
+    g.lineWidth = 1;
+    g.stroke();
+  });
+
+  const polyStrokes = ['#94a3b8', '#60a5fa', '#c084fc', '#fbbf24', '#f472b6'];
+  const polyFills = [
+    'rgba(148, 163, 184, 0.30)',
+    'rgba(96, 165, 250, 0.32)',
+    'rgba(192, 132, 252, 0.32)',
+    'rgba(251, 191, 36, 0.34)',
+    'rgba(244, 114, 182, 0.34)',
+  ];
+  const axisValueColors = ['#e2e8f0', '#93c5fd', '#d8b4fe', '#fde68a', '#f9a8d4'];
+  const polyStroke = polyStrokes[card.tier] ?? '#fbbf24';
+  const polyFill = polyFills[card.tier] ?? 'rgba(251, 191, 36, 0.32)';
+
+  g.beginPath();
+  axes.forEach((ax, i) => {
+    const norm = Math.max(0.12, Math.min(1, ax.score / 155));
+    const [px, py] = radarPt(i, norm);
+    if (i === 0) g.moveTo(px, py);
+    else g.lineTo(px, py);
+  });
+  g.closePath();
+  g.fillStyle = polyFill;
+  g.fill();
+  g.strokeStyle = polyStroke;
+  g.lineWidth = 2.2;
+  g.stroke();
+
+  axes.forEach((ax, i) => {
+    const norm = Math.max(0.12, Math.min(1, ax.score / 155));
+    const [px, py] = radarPt(i, norm);
+    g.beginPath();
+    g.arc(px, py, 2.8, 0, Math.PI * 2);
+    g.fillStyle = '#ffffff';
+    g.fill();
+    g.strokeStyle = polyStroke;
+    g.lineWidth = 1.4;
+    g.stroke();
+  });
+
+  const shortEn = ['VOL', 'DUR', 'TAP', 'ABN', 'ECO', 'DST'];
+  g.font = 'bold 12px ui-monospace, "Noto Sans SC", Menlo, sans-serif';
+  axes.forEach((ax, i) => {
+    const shortLbl = zh ? (AXIS_NAMES_ZH[ax.key]?.short ?? ax.name) : (shortEn[i] ?? ax.name.slice(0, 3).toUpperCase());
+    const [vx, vy] = radarPt(i, 1.0);
+    let lx = vx;
+    let ly = vy;
+    if (i === 0) {
+      g.textAlign = 'center';
+      ly = vy - 10;
+    } else if (i === 3) {
+      g.textAlign = 'center';
+      ly = vy + 18;
+    } else if (i === 1 || i === 2) {
+      g.textAlign = 'left';
+      lx = vx + 8;
+      ly = vy + 4;
+    } else {
+      g.textAlign = 'right';
+      lx = vx - 8;
+      ly = vy + 4;
+    }
+    g.fillStyle = axisValueColors[ax.tier] ?? '#e2e8f0';
+    g.fillText(`${shortLbl} ${ax.score}`, lx, ly, 92);
+  });
+
+  // Separator + 2x3 Full-Axis Value & Progress Bar Grid
+  g.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(radX + 14, rowY + 193);
+  g.lineTo(radX + radW - 14, rowY + 193);
+  g.stroke();
+
+  const gridTop = rowY + 202;
+  const colW = 160;
+  axes.forEach((ax, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const cellX = radX + 16 + col * (colW + 16);
+    const cellY = gridTop + row * 33;
+    const axTierKey = RARITY_META[ax.tier]?.key ?? 'N';
+
+    g.textAlign = 'left';
+    g.font = '500 12px "Noto Sans SC", system-ui, sans-serif';
+    g.fillStyle = '#cbd5e1';
+    g.fillText(ax.name, cellX, cellY + 13, 98);
+
+    g.textAlign = 'right';
+    g.font = 'bold 12px ui-monospace, Menlo, monospace';
+    g.fillStyle = axisValueColors[ax.tier] ?? '#e2e8f0';
+    g.fillText(`${axTierKey} ${ax.score}`, cellX + colW, cellY + 13, 60);
+
+    g.fillStyle = 'rgba(30, 41, 59, 0.9)';
+    g.fillRect(cellX, cellY + 18, colW, 5);
+    const barW = Math.max(6, Math.min(colW, Math.round((ax.score / 160) * colW)));
+    g.fillStyle = polyStrokes[ax.tier] ?? '#94a3b8';
+    g.fillRect(cellX, cellY + 18, barW, 5);
+  });
+
+  // Right Column: 12x12 Binary Optical Seal Panel
+  const sealPanelX = 408;
+  const sealPanelW = 204;
+  drawRoundedPanel(g, sealPanelX, rowY, sealPanelW, rowH, 6, 'rgba(10, 13, 21, 0.76)', 'rgba(226, 232, 240, 0.22)');
+
+  g.textAlign = 'center';
+  g.font = 'bold 12.5px "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#f1f5f9';
+  g.fillText(zh ? '12×12 光学标本印章' : '12×12 OPTICAL SEAL', sealPanelX + sealPanelW / 2, rowY + 22);
+
+  g.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(sealPanelX + 12, rowY + 31);
+  g.lineTo(sealPanelX + sealPanelW - 12, rowY + 31);
+  g.stroke();
+
+  // 12x12 Binary Seal Matrix (1-cell #000000 border inside a pure #ffffff quiet zone for readSealFromImage!)
+  const { cell, n, quietX, quietY, quietSize, matrixX, matrixY, matrixSize } = SHARE_SEAL_GEOMETRY;
   g.fillStyle = '#ffffff';
-  g.fillRect(mx - cell * 2, my - cell * 2, size + cell * 4, size + cell * 4);
+  g.fillRect(quietX, quietY, quietSize, quietSize);
   g.fillStyle = '#000000';
-  g.fillRect(mx - cell, my - cell, size + cell * 2, size + cell * 2);
+  g.fillRect(matrixX - cell, matrixY - cell, matrixSize + cell * 2, matrixSize + cell * 2);
   g.fillStyle = '#ffffff';
-  g.fillRect(mx, my, size, size);
+  g.fillRect(matrixX, matrixY, matrixSize, matrixSize);
 
   const bits = sealToBits(code);
   g.fillStyle = '#000000';
   for (let i = 0; i < n * n; i++) {
     const bit = i < 125 ? bits[i] : i % 2;
     if (bit) {
-      g.fillRect(mx + (i % n) * cell, my + Math.floor(i / n) * cell, cell, cell);
+      g.fillRect(matrixX + (i % n) * cell, matrixY + Math.floor(i / n) * cell, cell, cell);
     }
   }
 
+  const sealCenterX = sealPanelX + sealPanelW / 2;
+  g.textAlign = 'center';
+  g.font = 'bold 11.5px ui-monospace, Menlo, monospace';
+  g.fillStyle = '#fde68a';
+  g.fillText(
+    zh ? `标本号 #${card.speciesId.toLocaleString()}` : `NO. #${card.speciesId.toLocaleString()}`,
+    sealCenterX,
+    872,
+    186
+  );
+  g.font = '500 11.5px "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#cbd5e1';
+  g.fillText(disp.lithology, sealCenterX, 893, 186);
+  g.font = '600 10.5px "Noto Sans SC", system-ui, sans-serif';
+  g.fillStyle = '#94a3b8';
+  g.fillText(zh ? '扫码复刻收录同款标本' : 'SCAN TO CATALOG REPLICA', sealCenterX, 913, 186);
+
+  // Full 25-Char Base32 Seal Code & Monograph Footer
+  g.textAlign = 'center';
   g.fillStyle = '#f8fafc';
-  g.font = 'bold 18px ui-monospace, Menlo, Consolas, monospace';
-  g.fillText(code, W / 2, 792);
-  g.font = '500 13px "Noto Sans SC", system-ui, sans-serif';
+  g.font = 'bold 17.5px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText(code, W / 2, 954);
+  g.font = '500 12.5px "Noto Sans SC", system-ui, sans-serif';
   g.fillStyle = '#94a3b8';
   g.fillText(
-    lang === 'zh'
-      ? '地层志：五十亿分之一 · 古生物标本数字印章'
-      : 'STRATA: 1 IN 5 BILLION · SPECIMEN ARCHIVE SEAL',
+    zh
+      ? '地层志：五十亿分之一 · 古生物标本数字印章图版'
+      : 'STRATA: 1 IN 5 BILLION · PALEOBIOLOGICAL SPECIMEN SEAL PLATE',
     W / 2,
-    815
+    975
   );
 
   return { canvas: c, code };
