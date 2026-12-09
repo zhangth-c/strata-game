@@ -2711,259 +2711,132 @@ label {
   animation: plate-pop 0.22s ease;
 }
 
-/* Elaborated Pixel-Art Level-Up Ceremony */
-.top-bar.levelup-flash {
-  animation: topbar-surge 0.9s ease;
+/* Compact Non-Blocking Level-Up Notification Banner */
+.top-bar.levelup-flash .lv-pill {
+  animation: lvpill-pulse 0.45s ease-out;
 }
 
-@keyframes topbar-surge {
-  0% { border-color: var(--line-hi); box-shadow: var(--shadow-px); }
-  30% { border-color: #fde047; box-shadow: 0 0 28px rgba(250, 204, 21, 0.55), var(--shadow-px); }
-  100% { border-color: var(--line-hi); box-shadow: var(--shadow-px); }
+@keyframes lvpill-pulse {
+  0% { border-color: var(--brass); }
+  40% { border-color: #fde047; background: rgba(250, 204, 21, 0.22); }
+  100% { border-color: var(--brass); }
 }
 
-.levelup-backdrop {
+.levelup-banner {
   position: fixed;
-  inset: 0;
-  z-index: 85;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: radial-gradient(circle at 50% 44%, rgba(88, 28, 135, 0.68), rgba(6, 9, 15, 0.9));
-  overflow: hidden;
-  animation: lv-fade-in 0.2s ease-out;
-}
-
-.levelup-backdrop.milestone {
-  background: radial-gradient(circle at 50% 44%, rgba(180, 83, 9, 0.62), rgba(49, 16, 66, 0.85), rgba(6, 9, 15, 0.92));
-}
-
-@keyframes lv-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.levelup-fx-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.levelup-card {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 470px;
+  top: 66px;
+  right: 16px;
+  z-index: 65;
+  width: min(336px, calc(100vw - 24px));
   background: var(--bg-1);
-  border: 3px solid #fde047;
-  box-shadow:
-    0 0 0 3px #78350f,
-    0 0 44px rgba(245, 158, 11, 0.48),
-    0 12px 0 rgba(0, 0, 0, 0.65);
-  padding: 20px 18px 16px;
-  text-align: center;
-  animation: lv-card-entrance 0.42s cubic-bezier(0.16, 1.22, 0.3, 1);
+  border: 2px solid var(--brass);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: auto;
+  animation: lv-banner-in 0.16s ease-out;
 }
 
-.levelup-card.milestone {
+.levelup-banner.is-milestone {
   border-color: #f472b6;
-  box-shadow:
-    0 0 0 3px #f59e0b,
-    0 0 56px rgba(236, 72, 153, 0.6),
-    0 12px 0 rgba(0, 0, 0, 0.65);
 }
 
-@keyframes lv-card-entrance {
-  0% { opacity: 0; transform: scale(0.68) translateY(28px); }
-  65% { opacity: 1; transform: scale(1.04) translateY(-4px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-.levelup-kicker {
-  display: inline-block;
-  padding: 3px 10px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #171208;
-  background: linear-gradient(90deg, #fde047, #f59e0b);
-  border: 2px solid #fffbeb;
-  margin-bottom: 8px;
-}
-
-.levelup-card.milestone .levelup-kicker {
-  color: #fff;
-  background: linear-gradient(90deg, #ec4899, #f59e0b, #06b6d4);
-}
-
-.levelup-crest-wrap {
-  position: relative;
-  width: 124px;
-  height: 124px;
-  margin: 4px auto 8px;
-  display: grid;
-  place-items: center;
-}
-
-.levelup-crest-canvas {
-  width: 116px;
-  height: 116px;
-  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.45));
-}
-
-.levelup-numbers {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 4px 0 12px;
-  font-weight: 900;
-}
-
-.lv-old {
-  font-size: 18px;
-  color: var(--ink-2);
-}
-
-.lv-arrow {
-  font-size: 18px;
-  color: var(--brass);
-  animation: lv-arrow-pulse 0.7s infinite alternate;
-}
-
-@keyframes lv-arrow-pulse {
-  from { transform: translateX(-2px); }
-  to { transform: translateX(3px); }
-}
-
-.lv-new {
-  font-size: 32px;
-  line-height: 1;
-  color: #fde047;
-  text-shadow: 0 3px 0 #78350f;
-}
-
-[data-theme='light'] .levelup-card {
-  border-color: #d97706;
-  box-shadow:
-    0 0 0 3px #92400e,
-    0 0 36px rgba(217, 119, 6, 0.35),
-    0 10px 0 rgba(0, 0, 0, 0.35);
-}
-
-[data-theme='light'] .levelup-card.milestone {
-  border-color: #db2777;
-}
-
-[data-theme='light'] .lv-new {
-  color: #b45309;
-  text-shadow: 0 2px 0 rgba(253, 224, 71, 0.8);
-}
-
-.levelup-rewards-list {
-  display: grid;
-  gap: 8px;
-  text-align: left;
-  margin-bottom: 14px;
-}
-
-.lv-reward-row {
-  background: var(--bg-2);
-  border: 2px solid var(--line-hi);
-  padding: 8px 11px;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.levelup-banner.is-leaving {
   opacity: 0;
-  animation: lv-row-slide 0.28s ease forwards;
+  transform: translateY(-6px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.lv-reward-row.highlight {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.12);
-}
-
-[data-theme='light'] .lv-reward-row.highlight {
-  border-color: #d97706;
-  background: rgba(245, 158, 11, 0.14);
-}
-
-.lv-reward-row.lv-row-milestone {
-  border-color: #f472b6;
-}
-
-[data-theme='light'] .lv-reward-row.lv-row-milestone {
-  border-color: #db2777;
-  background: rgba(219, 39, 119, 0.08);
-}
-
-.lv-reward-title {
-  font-weight: 800;
-  font-size: 14px;
-  color: var(--ink-0);
-}
-
-.lv-title-gold {
-  color: #fde047;
-}
-
-.lv-title-emerald {
-  color: #34d399;
-}
-
-.lv-title-sky {
-  color: #60a5fa;
-}
-
-.lv-title-rose {
-  color: #f9a8d4;
-}
-
-[data-theme='light'] .lv-title-gold {
-  color: #92400e;
-}
-
-[data-theme='light'] .lv-title-emerald {
-  color: #047857;
-}
-
-[data-theme='light'] .lv-title-sky {
-  color: #1d4ed8;
-}
-
-[data-theme='light'] .lv-title-rose {
-  color: #be185d;
-}
-
-@keyframes lv-row-slide {
-  from { opacity: 0; transform: translateY(8px); }
+@keyframes lv-banner-in {
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.lv-loot-pills-wrap {
+.levelup-banner-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.lv-loot-pill {
-  display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  font-size: 11.5px;
-  font-weight: 800;
-  border: 1px solid currentColor;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.levelup-actions {
+.levelup-banner-title {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.levelup-badge-up {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--brass);
+}
+
+.levelup-geode-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: rgba(192, 132, 252, 0.16);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  color: #d8b4fe;
+}
+
+[data-theme='light'] .levelup-geode-tag {
+  color: #6b21a8;
+  background: rgba(147, 51, 234, 0.10);
+}
+
+.levelup-banner-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.levelup-mini-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  min-height: 24px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-hi);
+  background: var(--bg-2);
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.levelup-mini-btn.primary {
+  border-color: var(--brass);
+  color: var(--brass);
+  background: rgba(224, 166, 70, 0.12);
+}
+
+.levelup-mini-btn:hover {
+  color: var(--ink-0);
+  border-color: var(--brass);
+}
+
+.levelup-banner-sub {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.levelup-banner-unlocks {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ok);
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 2px;
 }
 
 /* ==========================================================================
