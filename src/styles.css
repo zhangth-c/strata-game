@@ -1106,6 +1106,25 @@ label {
   gap: 10px 16px;
 }
 
+.plate-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .plate-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .plate-header-actions [data-role="top-pri-btn"] {
+    flex: 1 1 auto;
+  }
+}
+
 .plate-workstation-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

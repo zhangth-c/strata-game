@@ -445,6 +445,7 @@ async function executeNoduleSplit(packKey: string, batchQty = 1): Promise<void> 
     sourcePackId: kind.id,
     batchQty: qty,
   };
+  window.scrollTo({ top: 0 });
   renderApp();
 }
 
@@ -561,6 +562,7 @@ async function executeFullTrayBatchSplit(): Promise<void> {
     customSourceZh: `托盘连劈（共劈开 ${totalNodulesOpened} 枚结核）`,
     customSourceEn: `Tray Batch Cleave (${totalNodulesOpened} nodules)`,
   };
+  window.scrollTo({ top: 0 });
   renderApp();
 }
 
@@ -1701,6 +1703,8 @@ function renderRevealView(main: HTMLElement): void {
 
   const session = revealSession;
   const activeCard = session.cards[session.index];
+  const hasNextInSession = session.index + 1 < session.cards.length;
+  const moreNodules = totalQueuedNodules(state) > 0;
 
   let srcLabel: string;
   if (session.customSourceZh || session.customSourceEn) {
@@ -1754,7 +1758,15 @@ function renderRevealView(main: HTMLElement): void {
                 }</button>`
               : ''
           }
-          <button type="button" class="px-btn" data-role="finish-batch">${zh ? '完成 → 返回露头台' : 'Done → Bench'}</button>
+          <button type="button" class="px-btn" data-role="finish-batch">${
+            moreNodules
+              ? zh
+                ? '⛏ 继续劈开下一枚结核'
+                : '⛏ Next Nodule on Bench'
+              : zh
+              ? '完成 → 返回露头台'
+              : 'Done → Bench'
+          }</button>
         </div>
       </div>
       <div class="batch-thumbs">
@@ -1798,6 +1810,7 @@ function renderRevealView(main: HTMLElement): void {
     strip.querySelector('[data-role="finish-batch"]')!.addEventListener('click', () => {
       sfx.nav();
       revealSession = null;
+      window.scrollTo({ top: 0 });
       renderApp();
     });
     strip.querySelector<HTMLElement>('.batch-thumb-btn.selected')?.scrollIntoView({
@@ -1810,9 +1823,6 @@ function renderRevealView(main: HTMLElement): void {
   plateHost.style.width = '100%';
   plateHost.style.minWidth = '0';
   main.appendChild(plateHost);
-
-  const hasNextInSession = session.index + 1 < session.cards.length;
-  const moreNodules = totalQueuedNodules(state) > 0;
 
   unmountPlateCleanup = mountSpecimenPlate(plateHost, {
     card: activeCard,
@@ -1838,9 +1848,16 @@ function renderRevealView(main: HTMLElement): void {
     },
     secondaryAction: hasNextInSession
       ? {
-          label: zh ? '返回露头台' : 'Return to Outcrop',
+          label: moreNodules
+            ? zh
+              ? '⛏ 下一枚结核'
+              : '⛏ Next Nodule'
+            : zh
+            ? '返回露头台'
+            : 'Return to Outcrop',
           onClick: () => {
             revealSession = null;
+            window.scrollTo({ top: 0 });
             renderApp();
           },
         }
@@ -1852,6 +1869,7 @@ function renderRevealView(main: HTMLElement): void {
             : `Next Specimen (${session.index + 2}/${session.cards.length}) →`,
           onClick: () => {
             session.index += 1;
+            window.scrollTo({ top: 0 });
             renderApp();
           },
         }
@@ -1865,6 +1883,7 @@ function renderRevealView(main: HTMLElement): void {
             : 'Return to Outcrop Bench',
           onClick: () => {
             revealSession = null;
+            window.scrollTo({ top: 0 });
             renderApp();
           },
         },
@@ -3218,10 +3237,12 @@ window.addEventListener('keydown', ev => {
       if (revealSession.index + 1 < revealSession.cards.length) {
         sfx.nav();
         revealSession.index += 1;
+        window.scrollTo({ top: 0 });
         renderApp();
       } else {
         sfx.nav();
         revealSession = null;
+        window.scrollTo({ top: 0 });
         renderApp();
       }
     } else if (totalQueuedNodules(state) > 0) {

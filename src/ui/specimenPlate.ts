@@ -146,12 +146,14 @@ export function mountSpecimenPlate(
   const statusDagger = card.extinct ? '† ' : zh ? '🌿 现存 · ' : '🌿 Extant · ';
   const eraDisp = zh ? (ERA_ZH[card.era] ?? card.era) : card.era;
   const ageSpanStr = zh ? formatMaSpanZh(card.fadMa, card.ladMa) : formatMaSpanEn(card.fadMa, card.ladMa);
+  const isBackPrimary = Boolean(opts.primaryAction && opts.primaryAction.label.startsWith('←'));
+  const hasForwardPrimary = Boolean(opts.primaryAction && !isBackPrimary);
 
   el.innerHTML = `
     <header class="plate-context-header">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
         ${
-          opts.primaryAction && opts.primaryAction.label.startsWith('←')
+          isBackPrimary && opts.primaryAction
             ? `<button type="button" class="px-btn" data-role="top-pri-btn">${escapeHtml(opts.primaryAction.label)}</button>`
             : ''
         }
@@ -165,7 +167,7 @@ export function mountSpecimenPlate(
         </div>
       </div>
 
-      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="plate-header-actions">
         <div class="rarity-score-box">
           <span class="tier-badge tier-${card.tier}">${escapeHtml(card.tierKey)}</span>
           <div class="score-readout">
@@ -173,9 +175,19 @@ export function mountSpecimenPlate(
             <div class="score-sub">${escapeHtml(pctLabel)}</div>
           </div>
         </div>
-        <button type="button" class="px-btn primary" data-role="top-share-btn">
-          ${ICONS.share}<span>${zh ? '分享 125 位印章' : 'Share 125-Bit Seal'}</span>
+        <button type="button" class="px-btn ${hasForwardPrimary ? '' : 'primary'}" data-role="top-share-btn">
+          ${ICONS.share}<span>${zh ? '分享印章' : 'Share Seal'}</span>
         </button>
+        ${
+          opts.secondaryAction
+            ? `<button type="button" class="px-btn" data-role="top-sec-btn">${escapeHtml(opts.secondaryAction.label)}</button>`
+            : ''
+        }
+        ${
+          hasForwardPrimary && opts.primaryAction
+            ? `<button type="button" class="px-btn primary" data-role="top-pri-btn">${escapeHtml(opts.primaryAction.label)}</button>`
+            : ''
+        }
       </div>
     </header>
 
@@ -472,6 +484,10 @@ export function mountSpecimenPlate(
 
   if (opts.secondaryAction) {
     el.querySelector<HTMLButtonElement>('[data-role="sec-btn"]')?.addEventListener('click', () => {
+      sfx.nav();
+      opts.secondaryAction!.onClick();
+    });
+    el.querySelector<HTMLButtonElement>('[data-role="top-sec-btn"]')?.addEventListener('click', () => {
       sfx.nav();
       opts.secondaryAction!.onClick();
     });
